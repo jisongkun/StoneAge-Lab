@@ -71,7 +71,9 @@ test("adult task rejects parties and stops immediately if a party forms during r
   };
   try {
     const mounted = panel.mountQuestPanel(parent as unknown as HTMLElement, host as unknown as panel.QuestPanelHost);
-    const root = parent.children[0], adult = root.children.find(e=>e.textContent === "运行成人仪式")!;
+    const root = parent.children[0];
+    const descendants = (element: Element): Element[] => [element, ...element.children.flatMap(descendants)];
+    const adult = descendants(root).find(e=>e.textContent === "运行成人仪式")!;
     const status = root.children.find(e=>e.className === "assistant-tool-message")!;
     adult.click();
     await new Promise(resolve=>setTimeout(resolve,0));
@@ -92,7 +94,7 @@ test("adult task rejects parties and stops immediately if a party forms during r
     await new Promise(resolve=>setTimeout(resolve,0));
     assert.match(status.textContent,/单人|队伍/);
     resolveRoute=false;
-    const friendship = root.children.find(e=>e.textContent === "运行友谊任务")!;
+    const friendship = descendants(root).find(e=>e.textContent === "运行友谊任务")!;
     friendship.click();
     await new Promise(resolve=>setTimeout(resolve,0));
     mounted.partyChanged();

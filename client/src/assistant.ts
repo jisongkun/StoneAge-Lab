@@ -2,6 +2,7 @@
 export interface AssistantPanes {
   character: HTMLElement;
   pets: HTMLElement;
+  tasks: HTMLElement;
   knowledge: HTMLElement;
   records: HTMLElement;
 }
@@ -32,6 +33,7 @@ export function mountAssistant(run: (action: AssistantAction) => boolean, openKn
   const panes: AssistantPanes = {
     character: document.getElementById("assistant-character")!,
     pets: document.getElementById("assistant-pets")!,
+    tasks: document.getElementById("assistant-tasks")!,
     knowledge: document.getElementById("assistant-knowledge")!,
     records: document.getElementById("assistant-records")!,
   };

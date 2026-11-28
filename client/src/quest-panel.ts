@@ -2,7 +2,6 @@ import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram } from "./quest-script.ts";
-import { decodeAssaText } from "./quest-assa.ts";
 
 export const friendshipQuest = {
   id: 2,
@@ -45,21 +44,6 @@ export const friendshipScript = [
   'button("OK")',
 ].join("\n");
 
-const introductionScript = [
-  "-- 在萨姆吉尔村村长家向万事通询问操作方法",
-  "waitmap 1006,5",
-  "walkpos 18,25",
-  "dir(18, 26)",
-  'waitdlg("万事通")',
-  "button(2)",
-  'waitdlg("关于操作吗")',
-  "button(2)",
-  'waitdlg("移动’的方法")',
-  'button("NEXT")',
-  'waitdlg("持续按着左键")',
-  'button("OK")',
-].join("\n");
-
 export interface QuestPanelHost {
   open(friendship: boolean): QuestPort;
   adultState(): AdultQuestState | null;
@@ -75,21 +59,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const heading = document.createElement("h3");
   heading.textContent = "自动任务";
   const description = document.createElement("p");
-  description.textContent = "友谊任务适用于出生在萨姆吉尔且尚未接取任务的角色。成人仪式需单人、30 级及 15 个背包空位。将自动规划前往任务入口的普通道路。";
-  const scripts = document.createElement("details");
-  const scriptLabel = document.createElement("summary");
-  scriptLabel.textContent = "旧版兼容脚本";
-  const source = document.createElement("textarea");
-  source.setAttribute("aria-label", "SaSH 任务脚本");
-  source.className = "assistant-quest-source";
-  source.rows = 7;
-  source.spellcheck = false;
-  source.value = friendshipScript;
+  description.textContent = "选择任务后，将自动规划前往入口并执行。";
+  const current = document.createElement("p");
+  current.textContent = "尚未开始任务";
   const status = document.createElement("p");
   status.className = "assistant-tool-message";
   status.setAttribute("role", "status");
   let active: AbortController | null = null;
-  let activeQuest: "friendship" | "adult" | "custom" | null = null;
+  let activeQuest: "friendship" | "adult" | null = null;
   let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
@@ -107,66 +84,34 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const start = button("运行友谊任务", () => startPreset("friendship"));
   const adult = button("运行成人仪式", () => startPreset("adult"));
   const stop = button("停止任务", () => cancel("已手动停止任务"));
-  const example = button("载入万事通示例", () => { source.value = introductionScript; });
-  const submit = button("运行脚本", () => void run(source.value, source.value.trim() === friendshipScript ? "friendship" : "custom"));
-  const uploadLabel = document.createElement("label");
-  uploadLabel.textContent = "载入 .lua / .asc";
-  const encodingLabel = document.createElement("label");
-  encodingLabel.textContent = "文件编码";
-  const encoding = document.createElement("select");
-  encoding.setAttribute("aria-label", "文件编码");
-  for (const [value, label] of [["auto", "自动（UTF-8 / Big5）"], ["utf-8", "UTF-8"], ["big5", "Big5"], ["gb18030", "GB18030"]]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    encoding.append(option);
+  function card(title: string, summary: string, action: HTMLButtonElement) {
+    const element = document.createElement("section");
+    element.className = "assistant-quest-card";
+    const name = document.createElement("h4");
+    name.textContent = title;
+    const text = document.createElement("p");
+    text.textContent = summary;
+    element.append(name, text, action);
+    return element;
   }
-  encodingLabel.append(encoding);
-  const upload = document.createElement("input");
-  upload.type = "file";
-  upload.accept = ".lua,.asc,.txt";
-  uploadLabel.append(upload);
-  upload.addEventListener("change", async () => {
-    const file = upload.files?.[0];
-    if (!file || active) return;
-    try {
-      if (file.size > 128 * 1024) throw new Error("脚本文件超过 128 KiB");
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let selected = encoding.value as "auto" | "utf-8" | "big5" | "gb18030";
-      if (selected === "auto") {
-        try { source.value = decodeAssaText(bytes, "utf-8", { fatal: true }); selected = "utf-8"; }
-        catch { source.value = decodeAssaText(bytes, "big5", { fatal: true }); selected = "big5"; }
-      } else source.value = decodeAssaText(bytes, selected, { fatal: true });
-      status.textContent = `已载入 ${file.name}（${selected}）。请检查文字；编码无法可靠自动识别。`;
-    } catch (error) {
-      status.textContent = error instanceof RangeError || error instanceof TypeError
-        ? "读取失败，请选择正确的文件编码。"
-        : error instanceof Error ? error.message : "读取失败";
-    } finally {
-      upload.value = "";
-    }
-  });
   stop.disabled = true;
-  const inspect = button("检查脚本", () => {
-    try {
-      const program = parseQuestProgram(source.value);
-      status.textContent = `检查通过：${program.steps.length} 步可执行；运行时仍会核对角色状态。`;
-    } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
-  });
-  scripts.append(scriptLabel, source, encodingLabel, uploadLabel, example, inspect, submit);
-  panel.append(heading, description, start, adult, stop, scripts, status);
+  panel.append(heading, description,
+    card("弥生与日美子的友谊", "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。", start),
+    card("成人仪式", "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。", adult),
+    current, status, stop);
   parent.prepend(panel);
 
   function cancel(reason: string) {
     active?.abort(new Error(reason));
   }
 
-  async function run(text: string, quest: "friendship" | "adult" | "custom") {
+  async function run(text: string, quest: "friendship" | "adult") {
     if (active) return;
     const controller = new AbortController();
     active = controller;
     activeQuest = quest;
-    start.disabled = adult.disabled = submit.disabled = example.disabled = inspect.disabled = source.disabled = upload.disabled = encoding.disabled = true;
+    start.disabled = adult.disabled = true;
+    current.textContent = quest === "friendship" ? "正在执行：友谊任务" : "正在执行：成人仪式";
     stop.disabled = false;
     try {
       let program;
@@ -192,7 +137,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         // Validate prerequisites before embarking on a potentially long route.
         adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
       }
-      if (quest !== "custom") {
+      {
         status.textContent = "正在规划前往任务入口的路线…";
         const route = await host.route(quest, port, controller.signal);
         if (!route.ok) throw new Error(route.message || "没有可用路线");
@@ -224,7 +169,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       }
       const { steps, lines } = program;
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
-        status.textContent = `第 ${lines[index]} 行 · 第 ${index + 1} / ${steps.length} 步 · ${step.kind === "walk" ? `走路 ${step.x},${step.y}` : step.kind}`;
+        const action = step.kind === "walk" ? "前往目标" : step.kind === "waitmap" ? "确认地图" : "与角色对话";
+        status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
       if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";
@@ -234,8 +180,6 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "正在向服务器核对任务状态与奖励…";
         if (!await host.verifyFriendship(controller.signal)) throw new Error("没有收到任务完成状态和贝壳奖励");
         status.textContent = "任务已完成，已收到不可思议的贝壳";
-      } else {
-        status.textContent = "脚本步骤已执行完毕";
       }
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : String(error);
@@ -243,7 +187,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       active = null;
       activeQuest = null;
       activePort = null;
-      start.disabled = adult.disabled = submit.disabled = example.disabled = inspect.disabled = source.disabled = upload.disabled = encoding.disabled = false;
+      start.disabled = adult.disabled = false;
+      current.textContent = "当前没有运行中的任务";
       stop.disabled = true;
     }
   }

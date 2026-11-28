@@ -20,10 +20,10 @@ let focused: Element | null = null;
 const scroll = new Element("scroll");
 
 test("knowledge tab mounts once through keyboard or touch and exposes records navigation", () => {
-  const ids = ["assistant", "view", "assistant-status", "assistant-open", "assistant-close", ...["character", "pets", "knowledge", "records"].flatMap(name => [`assistant-${name}`, `assistant-tab-${name}`])];
+  const ids = ["assistant", "view", "assistant-status", "assistant-open", "assistant-close", ...["character", "pets", "tasks", "knowledge", "records"].flatMap(name => [`assistant-${name}`, `assistant-tab-${name}`])];
   const nodes = new Map(ids.map(id => [id, new Element(id)]));
   nodes.get("assistant")!.parentElement = new Element("workspace");
-  for (const name of ["character", "pets", "knowledge", "records"]) nodes.get(`assistant-${name}`)!.setAttribute("aria-labelledby", `assistant-tab-${name}`);
+  for (const name of ["character", "pets", "tasks", "knowledge", "records"]) nodes.get(`assistant-${name}`)!.setAttribute("aria-labelledby", `assistant-tab-${name}`);
   const previousDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
   const previousMedia = Object.getOwnPropertyDescriptor(globalThis, "matchMedia");
   Object.defineProperty(globalThis, "document", {value: {getElementById: (id: string) => nodes.get(id), activeElement: null}, configurable: true});
@@ -32,13 +32,19 @@ test("knowledge tab mounts once through keyboard or touch and exposes records na
     let mounts = 0;
     const assistant = mountAssistant(() => true, () => { mounts++; });
     assert.equal(mounts, 0);
-    const character = nodes.get("assistant-tab-character")!, pets = nodes.get("assistant-tab-pets")!, knowledge = nodes.get("assistant-tab-knowledge")!;
+    const character = nodes.get("assistant-tab-character")!, pets = nodes.get("assistant-tab-pets")!, tasks = nodes.get("assistant-tab-tasks")!, knowledge = nodes.get("assistant-tab-knowledge")!;
     character.fire("keydown", {key: "ArrowRight", preventDefault() {}});
     pets.fire("keydown", {key: "ArrowRight", preventDefault() {}});
+    assert.equal(focused, tasks);
+    assert.equal(mounts, 0);
+    tasks.fire("keydown", {key: "ArrowRight", preventDefault() {}});
     assert.equal(mounts, 1);
     assert.equal(focused, knowledge);
     assert.equal(knowledge.attributes["aria-selected"], "true");
     assert.equal(nodes.get("assistant-knowledge")!.hidden, false);
+    assistant.showPane("tasks");
+    assert.equal(nodes.get("assistant-tab-tasks")!.attributes["aria-selected"], "true");
+    assert.equal(focused, tasks);
     assistant.showPane("records");
     assert.equal(nodes.get("assistant-tab-records")!.attributes["aria-selected"], "true");
     assert.equal(focused, nodes.get("assistant-tab-records"));

@@ -188,6 +188,9 @@
   .assistant-tool h3 { margin: 0; color: var(--assistant-accent); font-size: 13px; }
   .assistant-tool p { margin: 0; }
   .assistant-tool p + p { margin-top: 3px; }
+  .assistant-quest-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--assistant-line); border-radius: 8px; }
+  .assistant-quest-card h4 { margin: 0; color: var(--assistant-text); font-size: 13px; }
+  .assistant-quest-card p { color: var(--assistant-muted); }
   .assistant-tool details { padding-block: 5px; border-block-start: 1px solid var(--assistant-line); }
   .assistant-tool details > * + * { margin-top: 6px; }
   .assistant-tool summary { cursor: pointer; color: var(--assistant-accent); }
@@ -204,6 +207,7 @@
   .assistant-tool-check input { flex: none; margin: 2px 0 0; accent-color: #d2ba83; }
   .assistant-copy-source { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   @media (max-width: 360px) {
+    .workspace:not(.assistant-docked) .assistant { width: 100vw; }
     .assistant-tabs { margin-inline: 4px; }
   }
   @media (pointer: coarse) {
@@ -229,8 +233,9 @@
       <button id="assistant-close" class="assistant-close" type="button" aria-label="关闭助手" hidden>×</button>
     </header>
     <div class="assistant-tabs" role="tablist" aria-label="助手工具">
-      <button id="assistant-tab-character" role="tab" type="button" aria-controls="assistant-character" aria-selected="true">角色与战斗</button>
+      <button id="assistant-tab-character" role="tab" type="button" aria-controls="assistant-character" aria-selected="true">角色</button>
       <button id="assistant-tab-pets" role="tab" type="button" aria-controls="assistant-pets" aria-selected="false" tabindex="-1">宠物</button>
+      <button id="assistant-tab-tasks" role="tab" type="button" aria-controls="assistant-tasks" aria-selected="false" tabindex="-1">任务</button>
       <button id="assistant-tab-knowledge" role="tab" type="button" aria-controls="assistant-knowledge" aria-selected="false" tabindex="-1">百科</button>
       <button id="assistant-tab-records" role="tab" type="button" aria-controls="assistant-records" aria-selected="false" tabindex="-1">记录</button>
     </div>
@@ -257,6 +262,7 @@
         <button class="assistant-button" data-assistant-action="petWindow" type="button" disabled>打开宠物窗口</button>
         <div id="assistant-pets-data"></div>
       </section>
+      <section id="assistant-tasks" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-tasks" tabindex="0" hidden></section>
       <section id="assistant-knowledge" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-knowledge" tabindex="0" hidden></section>
       <section id="assistant-records" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-records" tabindex="0" hidden></section>
     </div>
