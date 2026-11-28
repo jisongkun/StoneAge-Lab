@@ -22,6 +22,7 @@ import { BattleScreen } from "./battle.ts";
 import { Shop } from "./shop.ts";
 import { PetSkillShop, drawPetSelect } from "./petshop.ts";
 import { loadAi } from "./ai.ts";
+import { EncounterMode, driveEncounter } from "./encounter-mode.ts";
 import { AiMemory } from "./aismart.ts";
 import type { AddressEntry, CharSummary, GmEntry, GmItem, PartyMember, QuestEntry, S2CBattleEnd, S2CFamilyStatus, S2CGmDetail, S2CInventory, S2CNpcWindow, S2CPets, S2CStatus, ServerGroup } from "./proto.gen.ts";
 
@@ -246,6 +247,9 @@ function drawNpcWindow(win: S2CNpcWindow, lines: string[]) {
 
 // ---------------------------------------------------------------------------
 
+let activeEncounter: EncounterMode | null = null;
+let reconnectEncounter: EncounterMode | null = null;
+
 const app: App = {
   ui, canvas, net: null,
   groups: [] as ServerGroup[], lineName: "", chars: [] as CharSummary[], maxChars: 2,
@@ -256,6 +260,9 @@ const app: App = {
     c.onClose = (reason) => {
       if (app.net !== c) return;
       app.net = null;
+      reconnectEncounter = activeEncounter;
+      reconnectEncounter?.pause();
+      activeEncounter = null;
       field = null;
       battle = null;
       app.go(new LoginScreen(app));
@@ -337,6 +344,7 @@ const app: App = {
       assistantBattle.start(m);
       assistantTools.battle(m, field.self ? { x: field.self.x, y: field.self.y } : undefined);
       const back = screen;
+      back.pauseEncounter();
       field.target = null;
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
       const quick = settings.quickBattle && !m.watch && !m.pvp; // 观战一定看画面；玩家决斗（PK）也一定看画面，不走快速战斗
@@ -609,6 +617,7 @@ class FieldScreen implements Screen {
     petDrop: (slot) => app.confirm("确定要丢出你的宠物吗？", (yes) => { if (yes) app.net?.send({ t: "PetDrop", slot }); }),
     canvas,
     logout: () => {
+      reconnectEncounter = activeEncounter = null;
       app.net?.send({ t: "Logout" });
       field = null;
       battle = null;
@@ -632,8 +641,8 @@ class FieldScreen implements Screen {
     place: () => [field?.floor ?? -1, field?.self?.x ?? 0, field?.self?.y ?? 0],
   });
   private seenSavedAt = 0;
-  // 自动遇敌（额外新功能，像外挂的"原地遇敌"）：开启时站的格子与旁边一格之间来回走；target 是这次自己设的目的地
-  private enc: { floor: number; x: number; y: number; dir: number; target: [number, number] | null } | null = null;
+  private enc: EncounterMode | null = null;
+  private encCorrections = 0;
 
   get autoEncount() { return this.enc !== null; }
   get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
@@ -644,7 +653,8 @@ class FieldScreen implements Screen {
   }
 
   prepareQuestAutomation() {
-    this.enc = null;
+    reconnectEncounter = null;
+    this.stopEncounter();
     this.talkTarget = null;
     this.moveMode = false;
   }
@@ -666,28 +676,54 @@ class FieldScreen implements Screen {
     return true;
   }
 
+  pauseEncounter() { this.enc?.pause(); }
+
+  private stopEncounter() {
+    if (this.enc && field && this.enc.owns(field.target)) field.target = null;
+    if (activeEncounter === this.enc) activeEncounter = null;
+    this.enc = null;
+  }
+
   private setAutoEncount(on: boolean) {
-    const s = field?.self;
-    this.enc = on && s && field ? { floor: field.floor, x: s.x, y: s.y, dir: (s.dir + 4) & 7, target: null } : null;
+    this.stopEncounter();
+    reconnectEncounter = null;
+    const s = field?.self, status = selfStatus;
+    if (on && s && field && status && status.name === s.name) {
+      const ai = loadAi(status.name), auto = ai.encounterDir === -1;
+      this.enc = new EncounterMode(status.name, field.floor, s.x, s.y,
+        auto ? (s.dir + 4) & 7 : ai.encounterDir, ai.encounterDistance, ai.encounterIntervalMs, auto);
+      this.encCorrections = field.corrections;
+      activeEncounter = this.enc;
+    }
     chat(this.enc ? "开始自动遇敌！" : "停止自动遇敌！", FONT.RED);
   }
 
-  /** 自动遇敌的一帧：站定、没有战斗与窗口时，下一步走到另一格；被手动移动、换地图、耐久力太低就停 */
   private encountFrame(f: Field, now: number) {
-    const e = this.enc, s = f.self;
-    if (!e || !s) return;
-    const stop = (why: string) => { this.enc = null; chat(`自动遇敌停止：${why}`, FONT.RED); };
-    if (f.floor !== e.floor) return stop("换了地图");
-    if (f.wantDir >= 0 || (f.target !== null && f.target !== e.target)) return stop("手动移动");
-    if (battle || modal || this.input || f.follower || s.moving(now) || f.target !== null) return;
-    if (selfStatus && selfStatus.maxHp > 0 && selfStatus.hp * 5 < selfStatus.maxHp) return stop("耐久力太低");
-    if (s.x !== e.x || s.y !== e.y) { e.target = [e.x, e.y]; f.target = e.target; return; }
-    // 先试上次的方向，再按顺序找旁边一格能走、不是传送点的
-    for (let k = 0; k < 8; k++) {
-      const d = (e.dir + k) & 7, nx = e.x + MOVE[d][0], ny = e.y + MOVE[d][1];
-      if (f.plainWalkable(nx, ny)) { e.dir = d; e.target = [nx, ny]; f.target = e.target; return; }
+    const s = f.self, status = selfStatus;
+    if (!s || !status) return;
+    if (!this.enc && reconnectEncounter) {
+      const candidate = reconnectEncounter;
+      // 新场景的地图块和角色状态到齐后才尝试恢复，不使用断线前的坐标。
+      const view = f.floorView(f.floor);
+      const known = view && s.x >= 0 && s.y >= 0 && s.x < view.w && s.y < view.h && view.walk[s.y * view.w + s.x] !== 0;
+      if (candidate.name !== status.name || candidate.floor !== f.floor) reconnectEncounter = null;
+      else if (known && status.name === s.name) {
+        this.enc = candidate; activeEncounter = candidate; reconnectEncounter = null; this.encCorrections = f.corrections;
+        chat("正在核对自动遇敌位置。", FONT.RED);
+      }
     }
-    stop("旁边没有可以走的格子");
+    const e = this.enc;
+    if (!e || status.name !== s.name) return;
+    if (f.corrections !== this.encCorrections) {
+      this.stopEncounter(); chat("自动遇敌停止：位置被服务器修正", FONT.RED); return;
+    }
+    const result = driveEncounter(e, f, {
+      name: status.name, floor: f.floor, x: s.x, y: s.y, hp: status.hp, maxHp: status.maxHp,
+      manual: f.wantDir >= 0 || (!ui.overUi() && (mouse.clicked || mouse.rightClicked)),
+      busy: !!battle || !!modal || !!this.input || !!this.chatWnd || this.openCount() > 0 || f.follower || f.locked,
+      moving: s.moving(now), target: f.target, now, walkable: (x, y) => f.plainWalkable(x, y),
+    });
+    if (result.stop) { this.stopEncounter(); chat(`自动遇敌停止：${result.stop}`, FONT.RED); }
   }
 
   leave() { this.input?.remove(); this.input = null; this.menus.leave(); }

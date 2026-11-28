@@ -18,6 +18,9 @@ export interface AiAction { kind: "auto" | "attack" | "guard" | "magic" | "skill
 
 export interface AiSettings {
   v: 2;
+  encounterDir: number; // -1 沿用自动选相邻格，0..7 为指定方向
+  encounterDistance: number;
+  encounterIntervalMs: number;
   presentation: "normal" | "server"; // 演出速度；快速战斗仍是独立开关
   autoDelayMs: number | null; // null 沿用现有自动出手等待
   resultHoldMs: number; // 0 为手动关闭
@@ -52,7 +55,7 @@ export function parseCaptureFilters(name: string, min: string, max: string): Cap
 }
 
 export function defaultAi(): AiSettings {
-  return { v: 2, presentation: "server", autoDelayMs: null, resultHoldMs: 3000, healAt: 30, escape: true, magic: true, capture: false, meat: false,
+  return { v: 2, encounterDir: -1, encounterDistance: 1, encounterIntervalMs: 0, presentation: "server", autoDelayMs: null, resultHoldMs: 3000, healAt: 30, escape: true, magic: true, capture: false, meat: false,
     captureName: "", captureMinHp: null, captureMaxHp: null,
     first: { ...AUTO }, then: { ...AUTO }, petFirst: { ...AUTO }, petThen: { ...AUTO } };
 }
@@ -75,7 +78,10 @@ export function loadAi(name: string): AiSettings {
       const hp = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null;
       const captureMinHp = hp(s.captureMinHp), captureMaxHp = hp(s.captureMaxHp);
       const validRange = captureMinHp === null || captureMaxHp === null || captureMinHp <= captureMaxHp;
-      return { v: 2, presentation: s.presentation === "normal" ? "normal" : "server",
+      return { v: 2, encounterDir: Number.isInteger(s.encounterDir) && s.encounterDir >= -1 && s.encounterDir <= 7 ? s.encounterDir : -1,
+        encounterDistance: [1, 2, 3, 4, 5].includes(s.encounterDistance) ? s.encounterDistance : 1,
+        encounterIntervalMs: [0, 500, 1000, 2000, 5000].includes(s.encounterIntervalMs) ? s.encounterIntervalMs : 0,
+        presentation: s.presentation === "normal" ? "normal" : "server",
         autoDelayMs: [0, 500, 1000, 2000, 5000].includes(s.autoDelayMs) ? s.autoDelayMs : null,
         resultHoldMs: [0, 3000, 5000, 10000].includes(s.resultHoldMs) ? s.resultHoldMs : 3000,
         healAt: n(s.healAt, d.healAt), escape: b(s.escape, d.escape), magic: b(s.magic, d.magic), capture: b(s.capture, d.capture),

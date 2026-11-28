@@ -28,7 +28,7 @@ export interface AiHost {
 const W = 8, H = 9;                 // 512×432
 const X = (800 - W * 64) / 2, Y = 60;
 const INNER = W * 64 - 56;          // 文字可用的宽度
-const TABS = ["基本", "人物", "宠物", "其他", "抓宠", "节奏"] as const;
+const TABS = ["基本", "人物", "宠物", "其他", "抓宠", "节奏", "遇敌"] as const;
 const FILTER_LABELS = ["目标宠名", "最大耐久下限", "最大耐久上限"] as const;
 type Tab = typeof TABS[number];
 
@@ -129,6 +129,7 @@ export class AiWindow {
       case "其他": this.otherTab(x, y + 74); break;
       case "抓宠": this.captureTab(x, y + 74); break;
       case "节奏": this.pacingTab(x, y + 74); break;
+      case "遇敌": this.encounterTab(x, y + 74); break;
     }
     if (ui.text(x + W * 32 - 28, y + H * 48 - 36, "关　闭", FONT.AQUA, "ai-close")) this.close();
   }
@@ -169,7 +170,7 @@ export class AiWindow {
     ry += this.toggleRow(x, ry, "ai-quick", "快速战斗", this.host.quickBattle(),
       "遇敌不进战斗画面、不播动画，照这里的设定自动打完直接回地图（经验写在聊天栏）。", () => this.host.toggleQuick());
     ry += this.toggleRow(x, ry, "ai-enc", "自动遇敌", this.host.autoEncount(),
-      "在站的格子与旁边一格之间来回走引来敌人；手动移动、换地图或耐久力太低就停。", () => this.host.setAutoEncount(!this.host.autoEncount()));
+      "按遇敌页的方向和距离来回走；手动移动、换地图或耐久力太低就停。", () => this.host.setAutoEncount(!this.host.autoEncount()));
     ry += this.row(x, ry, "ai-heal", "补血时机", `耐久力低于 ${s.healAt}％`,
       "自己、宠物或队友的 HP 低于这个比例、或预计会被打死，就先补血（肉优先，再挑够补满的精灵或道具）。",
       (d) => { s.healAt = Math.max(0, Math.min(100, s.healAt + 5 * d)); this.save(); });
@@ -178,6 +179,25 @@ export class AiWindow {
   }
 
   // ---------------- 人物 / 宠物的行动 ----------------
+
+  private encounterTab(x: number, y: number) {
+    const s = this.s;
+    let ry = y;
+    const labels = ["自动", "南", "西南", "西", "西北", "北", "东北", "东", "东南"];
+    ry += this.row(x, ry, "ai-enc-dir", "遇敌方向", labels[s.encounterDir + 1],
+      "自动按面向寻找安全的相邻格；指定方向受阻时停止。重新开启后生效。", d => {
+        s.encounterDir = ((s.encounterDir + 1 + d + 9) % 9) - 1; this.save();
+      });
+    ry += this.row(x, ry, "ai-enc-distance", "往返距离", `${s.encounterDistance} 格`,
+      "逐格检查安全地面并返回起点；遇到障碍或传送点停止。重新开启后生效。", d => {
+        s.encounterDistance = ((s.encounterDistance - 1 + d + 5) % 5) + 1; this.save();
+      });
+    const intervals = [0, 500, 1000, 2000, 5000];
+    this.row(x, ry, "ai-enc-interval", "步间隔", s.encounterIntervalMs ? `${s.encounterIntervalMs / 1000} 秒` : "无额外等待",
+      "每步之间的最短间隔；服务器步速限制仍然生效。重新开启后生效。", d => {
+        s.encounterIntervalMs = intervals[(intervals.indexOf(s.encounterIntervalMs) + d + intervals.length) % intervals.length]; this.save();
+      });
+  }
 
   private pacingTab(x: number, y: number) {
     const s = this.s;
