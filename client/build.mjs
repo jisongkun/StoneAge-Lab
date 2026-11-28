@@ -26,7 +26,11 @@ function build(rel) {
 
 build("main.ts");
 const htmlPath = join(dirname(fileURLToPath(import.meta.url)), "index.html");
-writeFileSync(htmlPath, readFileSync(htmlPath, "utf8").replace(/src="dist\/main\.js[^"]*"/, `src="dist/main.js?v=${version}"`));
+const escapeHTML = text => text.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+const title = "石器时代 H5" + (process.env.RELEASE_VERSION ? ` · ${escapeHTML(process.env.RELEASE_VERSION)}` : "");
+writeFileSync(htmlPath, readFileSync(htmlPath, "utf8")
+  .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`)
+  .replace(/src="dist\/main\.js[^"]*"/, `src="dist/main.js?v=${version}"`));
 const releasePath = join(dirname(htmlPath), "release.json");
 if (process.env.RELEASE_VERSION) {
   if (!process.env.RELEASE_COMMIT) throw new Error("RELEASE_COMMIT is required for a release build");

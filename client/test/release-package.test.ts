@@ -54,6 +54,7 @@ test("release workflow produces an offline archive with matching version and kno
     const client = join(unpack, "saserver-v1.2.3-linux-amd64/client");
     const required = ["index.html", "dist/main.js", "release.json", "knowledge/catalog.json", "knowledge/coverage.json"];
     assert.deepEqual(required.filter(path => !existsSync(join(client, path))), [], "archive must include offline files");
+    assert.match(readFileSync(join(client, "index.html"), "utf8"), /<title>石器时代 H5 · v1\.2\.3<\/title>/);
     assert.deepEqual(JSON.parse(readFileSync(join(client, "release.json"), "utf8")), {
       version: "v1.2.3", commit: "abc1234", knowledgeVersion: JSON.parse(readFileSync(join(root, "client/knowledge/catalog.json"), "utf8")).version,
     });
@@ -73,6 +74,20 @@ test("release workflow produces an offline archive with matching version and kno
     delete env.RELEASE_COMMIT;
     execFileSync(process.execPath, ["client/build.mjs"], { cwd: temp, env, stdio: "pipe" });
     assert.equal(existsSync(join(temp, "client/release.json")), false, "development builds must not retain stale release metadata");
+    assert.match(readFileSync(join(temp, "client/index.html"), "utf8"), /<title>石器时代 H5<\/title>/);
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
+
+test("release version is escaped in the game title without changing its manifest value", () => {
+  const temp = mkdtempSync(join(tmpdir(), "stoneage-release-title-"));
+  try {
+    for (const path of ["client/src", "client/knowledge"]) cpSync(join(root, path), join(temp, path), { recursive: true });
+    for (const path of ["client/build.mjs", "client/index.html"]) cpSync(join(root, path), join(temp, path));
+    const release = `v1</title><script>alert("x")</script>&'`;
+    execFileSync(process.execPath, ["client/build.mjs"], { cwd: temp, env: { ...process.env, RELEASE_VERSION: release, RELEASE_COMMIT: "abc1234" }, stdio: "pipe" });
+    const html = readFileSync(join(temp, "client/index.html"), "utf8");
+    assert.ok(html.includes("<title>石器时代 H5 · v1&lt;/title&gt;&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;&#39;</title>"));
+    assert.equal(JSON.parse(readFileSync(join(temp, "client/release.json"), "utf8")).version, release);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
 
