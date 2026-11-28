@@ -1220,49 +1220,56 @@ async function verifyLocalQuest(signal: AbortSignal, completed: () => boolean): 
   return false;
 }
 
+export function openQuestPort(friendship: boolean): import("./quest-runner.ts").QuestPort {
+  const f = field, net = app.net;
+  if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {
+    throw new Error("请先登录角色，并在地图上停下后运行任务");
+  }
+  if (!selfStatus || !inventoryReady || !questReady) throw new Error("还未收到角色状态、背包与任务记录");
+  if (friendship && selfStatus?.hometown !== friendshipQuest.hometown) {
+    throw new Error("请用萨姆吉尔村出生的角色");
+  }
+  if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
+  screen.prepareQuestAutomation();
+  const selfId = f.self.id;
+  return {
+    view() {
+      const self = f.self;
+      if (field !== f || app.net !== net || self?.id !== selfId) return null;
+      return {
+        floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
+        fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
+      };
+    },
+    walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
+    say(text) {
+      if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
+          || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
+      return sendChatText("near", text);
+    },
+    interact(x, y) {
+      const self = f.self;
+      if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;
+      const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
+      if (targets.length !== 1) return null;
+      const npc = targets[0];
+      self.dir = dirTo(x - self.x, y - self.y);
+      net.send({ t: "Turn", dir: self.dir });
+      net.send({ t: "Talk", id: npc.id });
+      return npc.id;
+    },
+    reply(window, button, data) {
+      if (app.net !== net || battle || modal?.kind !== "npc" || modal.win !== window) return false;
+      modal = null;
+      net.send({ t: "NpcWindowReply", id: window.id, seq: window.seq, button, data });
+      return true;
+    },
+    stop() { f.stopQuestWalk(); },
+  };
+}
+
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
-  open(friendship) {
-    const f = field, net = app.net;
-    if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {
-      throw new Error("请先登录角色，并在地图上停下后运行任务");
-    }
-    if (!selfStatus || !inventoryReady || !questReady) throw new Error("还未收到角色状态、背包与任务记录");
-    if (friendship && selfStatus?.hometown !== friendshipQuest.hometown) {
-      throw new Error("请用萨姆吉尔村出生的角色");
-    }
-    if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
-    screen.prepareQuestAutomation();
-    const selfId = f.self.id;
-    return {
-      view() {
-        const self = f.self;
-        if (field !== f || app.net !== net || self?.id !== selfId) return null;
-        return {
-          floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
-          fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
-        };
-      },
-      walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
-      interact(x, y) {
-        const self = f.self;
-        if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;
-        const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
-        if (targets.length !== 1) return null;
-        const npc = targets[0];
-        self.dir = dirTo(x - self.x, y - self.y);
-        net.send({ t: "Turn", dir: self.dir });
-        net.send({ t: "Talk", id: npc.id });
-        return npc.id;
-      },
-      reply(window, button, data) {
-        if (app.net !== net || battle || modal?.kind !== "npc" || modal.win !== window) return false;
-        modal = null;
-        net.send({ t: "NpcWindowReply", id: window.id, seq: window.seq, button, data });
-        return true;
-      },
-      stop() { f.stopQuestWalk(); },
-    };
-  },
+  open: openQuestPort,
   inParty: partyActive,
   adultState: localQuestState,
   async route(quest, port, signal) {
@@ -1272,17 +1279,21 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     const request = ++routeRequest;
     let result: import("./proto.gen.ts").S2CQuestRouteResult | null = null;
     const off = net.on("QuestRouteResult", m => { if (m.request === request) result = m; });
+    const verifyPosition = () => {
+      const current = port.view();
+      if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
+    };
     try {
       net.send({t:"QuestRouteReq", request, quest});
       const end = performance.now() + 15000;
       while (!result && performance.now() < end) {
         signal.throwIfAborted();
-        const current = port.view();
-        if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
+        verifyPosition();
         await new Promise(resolve => setTimeout(resolve, 40));
       }
       signal.throwIfAborted();
       if (!result) throw new Error("路线规划超时");
+      verifyPosition();
       return result;
     } finally { off(); }
   },

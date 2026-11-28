@@ -1,6 +1,6 @@
 # Offline preset browser regression
 
-`quest-e2e.cjs` batch-tests all four currently runnable presets through the browser and real game server. `quest-batch.ts` scans archived scripts separately. A static `candidate` still needs an in-game run.
+`quest-e2e.cjs` batch-tests all currently runnable presets through the browser and real game server. `quest-batch.ts` scans archived scripts separately. A static `candidate` still needs an in-game run.
 
 Use a trusted local source snapshot, game data and assets. A built browser client can be supplied via `--client` and a built native server via `--server`. Otherwise the tool copies and builds the client in a temporary directory and builds the server with Go's network access disabled (`GOPROXY=off`, `GOSUMDB=off`, `GOTOOLCHAIN=local`, `-mod=readonly`). No dependencies are installed. Node needs built-in TypeScript stripping and WebSocket support. The Playwright module and Chromium must already exist locally.
 
@@ -14,7 +14,7 @@ node client/tools/quest-e2e.cjs \
   --parallel 2 --out /path/to/report
 ```
 
-If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases friendship,adult,herb,axe,letter,battle,pet` selects scenarios. The default includes all scenarios except `pet`.
+If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say` selects scenarios. The default omits `pet` and `shop-say`.
 
 The JSON report is written to `quest-e2e-report.json` under `--out`; its status and the process exit code fail if any scenario fails. It records the supplied source/client/server paths, source revision when available, release manifest when available, SHA-256 hashes of the served main bundle and server binary, fixture setup and per-case results. Resumed scenarios report movement counts separately for the initial and resumed browser sessions. Temporary run directories and server logs are retained at the report's `runDir` for diagnosis. A source revision does not prove that an independently supplied client or server came from that revision: check the supplied artifacts and release manifest.
 
@@ -25,6 +25,8 @@ Every case starts its own loopback-only server, fresh SQLite database, generated
 - `herb`: complete the real task and check event 1, herb consumption and amulet 2427.
 - `axe`, `letter`: stop after a real intermediate item, relog and resume; check events 3 and 5 and reward 2448 without restarting the first exchange.
 - `battle`: trigger a real encounter during entrance travel, verify no route movement or automatic player command, escape manually, and check replanning and movement resume. It does not complete the quest.
+- `scenic`: search using the original script alias, approach the route entrance from an adjacent tile, and confirm the server reports floor 1000 (78,69) on arrival.
 - `pet`: seed a temporary pair of ordinary pets, enable the in-game switch and verify a server-confirmed automatic rotation before encounter movement.
+- `shop-say`: execute the literal `say buy` through the shared runner and the normal nearby chat function. Verify the server's purchase window and native goods list.
 
 Case definitions live in `CASES`; adding a preset requires real fixture preconditions and outcome checks through the common executor. A task with different interactions requires a new scenario implementation rather than assuming its completion from a script ending. Server rule values and fixture prepositioning are test conditions, not claims about a live server.

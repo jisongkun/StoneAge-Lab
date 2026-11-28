@@ -10,8 +10,13 @@ test('invalid concurrency and unknown or duplicate cases are rejected before lau
 
 test('default browser batch includes every currently runnable preset', () => {
   const { cases } = parseArgs([]);
-  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle']) assert.ok(cases.includes(id), id);
+  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic']) assert.ok(cases.includes(id), id);
   assert.deepEqual(parseArgs(['--cases', 'friendship,adult']).cases, ['friendship', 'adult']);
+});
+
+test('original shop command can be selected for isolated browser verification', () => {
+  assert.deepEqual(parseArgs(['--cases', 'shop-say']).cases, ['shop-say']);
+  assert.ok(!parseArgs([]).cases.includes('shop-say'));
 });
 
 test('batch limits concurrency, preserves case order and reports every failure', async () => {

@@ -6,7 +6,7 @@ import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic";
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -27,6 +27,9 @@ export const runnableTasks = [
   { id: "herb", title: "塔姆塔姆的药草", action: "运行塔姆塔姆的药草", name: "塔姆塔姆的药草", category: "南岛",
     aliases: ["草药任务", "药草任务", "塔姆塔姆草药"], locations: ["塔姆塔姆村", "森林洞窟"], rewards: ["老爷爷的护身符", "护身符"],
     summary: "从塔姆塔姆村上山取药，送回小姑娘处。需要一个背包空位，奖励老爷爷的护身符。" },
+  { id: "scenic", title: "萨姆吉尔村看风景", action: "运行萨姆吉尔村看风景", name: "萨姆吉尔村看风景", category: "南岛",
+    aliases: ["10级MM看风景", "萨村看风景"], locations: ["萨姆吉尔村", "萨村"], rewards: [],
+    summary: "自动前往萨姆吉尔村，沿村内路线走到（78,69）。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -108,9 +111,18 @@ export const friendshipScript = [
   'button("OK")',
 ].join("\n");
 
+const scenicStart = { floor: 1000, x: 90, y: 99 } as const;
+const scenicEnd = { floor: 1000, x: 78, y: 69 } as const;
+const scenicScript = [
+  `waitmap ${scenicStart.floor},5`,
+  "walkpos 85,96", "walkpos 85,88", "walkpos 85,79", "walkpos 86,70",
+  `walkpos ${scenicEnd.x},${scenicEnd.y}`,
+  "end",
+].join("\n");
+
 export function questStepLabel(step: QuestStep): string {
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
-    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤" };
+    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
 }
 
@@ -160,6 +172,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
     yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
+    scenic: [scenicStart],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -240,6 +253,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     try {
       let program;
       if (quest === "friendship") program = parseQuestProgram(friendshipScript);
+      if (quest === "scenic") program = parseQuestProgram(scenicScript);
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -248,6 +262,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         return {
           view() { solo(); return port.view(); },
           walk(x: number, y: number, direct?: boolean) { solo(); return port.walk(x, y, direct); },
+          say(text: string) { solo(); return port.say?.(text) ?? false; },
           interact(x: number, y: number) { solo(); return port.interact(x, y); },
           reply(window: Parameters<QuestPort["reply"]>[0], button: number, data: string) { solo(); return port.reply(window, button, data); },
           stop() { port.stop(); },
@@ -303,7 +318,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
-      if (quest === "adult") {
+      if (quest === "scenic") {
+        status.textContent = "正在向服务器核对终点坐标…";
+        const { ok, origin } = await host.route(quest, port, controller.signal);
+        if (!ok || origin.floor !== scenicEnd.floor || origin.x !== scenicEnd.x || origin.y !== scenicEnd.y) {
+          throw new Error("服务器尚未确认抵达终点");
+        }
+        status.textContent = `已到达萨姆吉尔村（${scenicEnd.x},${scenicEnd.y}）`;
+      } else if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";
         if (!await host.verifyAdult(controller.signal)) throw new Error("服务器尚未确认成人仪式完成并换得仪之兜");
         status.textContent = "成人仪式已完成，已收到仪之兜";

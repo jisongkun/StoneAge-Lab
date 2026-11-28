@@ -21,8 +21,10 @@ const CASES = {
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
+  'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
+  scenic: { title: '运行萨姆吉尔村看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic'];
 
 function parseArgs(args) {
   const options = {};
@@ -148,6 +150,25 @@ async function login(page, url, trace, floor) {
 function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !m.items.some(i => def.consumed.includes(i.id)); }
 function hasEvents(m, def) { return def.events.every(id => m.quests?.some(q => q.id === id && q.state === '已完成')); }
 async function checkComplete(trace, def) { await trace.evt('Inventory', m => hasReward(m,def)); await trace.evt('QuestLog', m => hasEvents(m,def)); }
+
+async function checkShopSay(page, trace) {
+  await page.evaluate(async () => {
+    const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
+    const { openQuestPort } = await import(entry);
+    const { parseQuestProgram } = await import(new URL('./quest-script.js', entry));
+    const { runQuestSteps } = await import(new URL('./quest-runner.js', entry));
+    const { steps, lines } = parseQuestProgram('waitmap 5001,2\nsay buy\nend');
+    await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, undefined, lines);
+  });
+  const purchaseList = await trace.evt('ShopWindow', m => m.mode === 'buy');
+  assert.equal(purchaseList.title, '巫女');
+  assert.ok(purchaseList.items.some(item => /^精[灵靈]的羽毛$/.test(item.name) && item.price === 2000));
+  await page.waitForFunction(() => window.sa?.shop.open && window.sa.shop.win?.mode === 'buy');
+  assert.equal(trace.sent.filter(m => m.t === 'Chat' && m.channel === 'near' && m.text === 'buy').length, 1);
+  assert.ok(!trace.sent.some(m => m.t === 'Talk' || m.t === 'NpcWindowReply'));
+  return {shop:purchaseList.title, mode:purchaseList.mode};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -158,7 +179,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -179,7 +200,9 @@ async function runCase(id, opts) {
     await login(page,url,trace,def.floor);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
-    if (def.kind === 'pet') {
+    if (def.kind === 'shop-say') {
+      shop = await checkShopSay(page, trace);
+    } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
       await page.getByRole('button',{name:'打开宠物窗口',exact:true}).click(); await clickHit(page,'pet-auto-rotate');
@@ -193,8 +216,16 @@ async function runCase(id, opts) {
     } else {
       await page.locator('#assistant-tab-tasks').click();
       const stop = page.getByRole('button',{name:'停止任务',exact:true}), status = page.locator('#assistant-tasks p[role=status]').first();
+      if (def.kind === 'scenic') await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill('10级MM看风景');
       await page.getByRole('button',{name:def.title,exact:true}).click();
-      if (def.kind === 'battle') {
+      if (def.kind === 'scenic') {
+        await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && m.segments?.length > 0);
+        await waitForPreset(stop, status, '已到达萨姆吉尔村（78,69）', 30000);
+        const terminal = await trace.evt('QuestRouteResult', m => m.request === 3);
+        assert.deepEqual(terminal.origin, def.end);
+        assert.ok(trace.sent.filter(m => m.t === 'Move').length >= 39);
+        assert.ok(!trace.sent.some(m => m.t === 'Chat' || m.t === 'Talk' || m.t === 'NpcWindowReply'));
+      } else if (def.kind === 'battle') {
         await trace.evt('BattleStart', m => !m.watch && !m.event, 30000);
         await status.filter({hasText:'战斗中'}).waitFor({timeout:10000});
         const count = trace.sent.filter(m => m.t === 'Move').length; assert.equal(count,1);
@@ -252,6 +283,8 @@ async function runCase(id, opts) {
       encounter:def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
+      ...(shop ? {shop} : {}),
+      ...(def.end ? {destination:def.end} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
     if (page && !page.isClosed()) {
@@ -296,7 +329,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,pet]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

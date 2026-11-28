@@ -50,9 +50,11 @@ test("only runnable tasks appear, with an accessible category index", () => {
     app.find("北岛").dispatch("click");
     assert.deepEqual(app.titles(), ["成人仪式", "亚姆亚姆的斧头"]);
     app.find("南岛").dispatch("click");
-    assert.deepEqual(app.titles(), ["塔姆塔姆的药草"]);
+    assert.deepEqual(app.titles(), ["塔姆塔姆的药草", "萨姆吉尔村看风景"]);
     app.find("全部").dispatch("click");
     assert.equal(app.titles().length, 4);
+    app.find("下一页").dispatch("click");
+    assert.deepEqual(app.titles(), ["萨姆吉尔村看风景"]);
     assert.ok(!app.root.all().some(e => e.visible() && /待核|不可用|ASSA|STW/.test(e.textContent)));
     assert.ok(!app.root.all().some(e => e.visible() && (e.tag === "textarea" || e.type === "file")));
   } finally { app.restore(); }
@@ -64,7 +66,7 @@ test("searches aliases, traditional characters, places, rewards and a bounded ty
     const search = app.find("搜索任务");
     for (const [query, title] of [
       ["成人禮", "成人仪式"], ["卡坦村", "亚姆亚姆的斧头"], ["護身符", "塔姆塔姆的药草"],
-      ["亚姆亚姆斧的头", "亚姆亚姆的斧头"], ["儀之兜", "成人仪式"],
+      ["亚姆亚姆斧的头", "亚姆亚姆的斧头"], ["儀之兜", "成人仪式"], ["10级MM看风景", "萨姆吉尔村看风景"],
     ]) {
       search.value = query; search.dispatch("input");
       assert.equal(app.titles()[0], title, query);
