@@ -8,6 +8,12 @@ test('invalid concurrency and unknown or duplicate cases are rejected before lau
   assert.throws(() => parseArgs(['--cases','herb,herb']), /case/);
 });
 
+test('default browser batch includes every currently runnable preset', () => {
+  const { cases } = parseArgs([]);
+  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle']) assert.ok(cases.includes(id), id);
+  assert.deepEqual(parseArgs(['--cases', 'friendship,adult']).cases, ['friendship', 'adult']);
+});
+
 test('batch limits concurrency, preserves case order and reports every failure', async () => {
   let active = 0, max = 0;
   const out = await runJobs(['a','b','c'], 2, async name => {

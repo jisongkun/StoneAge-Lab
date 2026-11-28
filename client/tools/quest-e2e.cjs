@@ -12,13 +12,17 @@ const { setTimeout: delay } = require('node:timers/promises');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2],
+    expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
+  adult: { title: '运行成人仪式', floor: 10202, x: 29, y: 13, level: 30, kind: 'complete', reward: 2418, consumed: [2417], events: [4],
+    expected: '成人仪式已完成，已收到仪之兜', minMoves: 200, floorSequence: [10202, 10204], relogFloor: 10204 },
   herb: { title: '运行塔姆塔姆的药草', floor: 3110, x: 15, y: 17, kind: 'complete', reward: 2427, consumed: [2401], events: [1], expected: '任务已完成，已收到老爷爷的护身符', minMoves: 550 },
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
 };
-const DEFAULT_CASES = ['herb', 'axe', 'letter', 'battle'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle'];
 
 function parseArgs(args) {
   const options = {};
@@ -163,14 +167,17 @@ async function runCase(id, opts) {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
     }
-    execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${petSql} WHERE id=${Number(charId)}`]);
+    if (!def.naturalStart) {
+      const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${petSql} WHERE id=${Number(charId)}`]);
+    }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
     await context.routeWebSocket(u => u.hostname !== '127.0.0.1' || Number(u.port) !== port, ws => ws.close());
     page = await context.newPage(); trace = traceSocket(page, errors, port);
     await login(page,url,trace,def.floor);
-    const initial = await trace.evt('Status'); assert.equal(initial.level,1);
+    const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
@@ -221,16 +228,30 @@ async function runCase(id, opts) {
         assert.equal(resumed.received.filter(m => m.t === 'NpcWindow' && m.text.includes('你能不能听听我的请求')).length,0);
         assert.ok(!resumed.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
       } else {
-        await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && m.segments.length > 0);
+        await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && (def.naturalStart || m.segments?.length > 0));
         await waitForPreset(stop, status, def.expected, 180000);
-        await checkComplete(trace,def); assert.ok(trace.sent.filter(m => m.t === 'Move').length >= def.minMoves);
+        await checkComplete(trace,def);
+        initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+        assert.ok(initialMoves >= def.minMoves);
+        if (def.floorSequence) assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), def.floorSequence);
+        if (def.relogFloor) {
+          assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+          assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+          await page.close();
+          page = await context.newPage(); trace = traceSocket(page, errors, port);
+          await login(page, url, trace, def.relogFloor);
+          await checkComplete(trace, def);
+        }
       }
     }
     assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
     assert.ok(!trace.sent.some(m => m.t === 'GmCommand')); assert.deepEqual(errors,[]);
-    return {id,status:'passed',durationMs:Date.now()-started,scenario:def.kind,prepositioned:{floor:def.floor,x:def.x,y:def.y},
+    return {id,status:'passed',durationMs:Date.now()-started,scenario:def.kind,
+      ...(def.naturalStart ? {naturalSpawn:{floor:def.floor,x:def.x,y:def.y}} : {prepositioned:{floor:def.floor,x:def.x,y:def.y}}),
+      initialLevel:initial.level,
       encounter:def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
+      ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
     if (page && !page.isClosed()) {
@@ -275,7 +296,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases herb,axe,letter,battle,pet]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,pet]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

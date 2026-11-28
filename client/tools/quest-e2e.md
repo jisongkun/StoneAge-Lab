@@ -1,6 +1,6 @@
 # Offline preset browser regression
 
-`quest-e2e.cjs` runs a bounded set of **real preset scenarios**, not all files in the legacy archive. `quest-batch.ts` separately scans archive syntax; a static `candidate` is not an end-to-end pass.
+`quest-e2e.cjs` batch-tests all four currently runnable presets through the browser and real game server. `quest-batch.ts` scans archived scripts separately. A static `candidate` still needs an in-game run.
 
 Use a trusted local source snapshot, game data and assets. A built browser client can be supplied via `--client` and a built native server via `--server`. Otherwise the tool copies and builds the client in a temporary directory and builds the server with Go's network access disabled (`GOPROXY=off`, `GOSUMDB=off`, `GOTOOLCHAIN=local`, `-mod=readonly`). No dependencies are installed. Node needs built-in TypeScript stripping and WebSocket support. The Playwright module and Chromium must already exist locally.
 
@@ -14,12 +14,14 @@ node client/tools/quest-e2e.cjs \
   --parallel 2 --out /path/to/report
 ```
 
-If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases herb,axe,letter,battle,pet` selects scenarios; the default runs the first four. The optional `pet` fixture exercises automatic pet rotation.
+If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases friendship,adult,herb,axe,letter,battle,pet` selects scenarios. The default includes all scenarios except `pet`.
 
 The JSON report is written to `quest-e2e-report.json` under `--out`; its status and the process exit code fail if any scenario fails. It records the supplied source/client/server paths, source revision when available, release manifest when available, SHA-256 hashes of the served main bundle and server binary, fixture setup and per-case results. Resumed scenarios report movement counts separately for the initial and resumed browser sessions. Temporary run directories and server logs are retained at the report's `runDir` for diagnosis. A source revision does not prove that an independently supplied client or server came from that revision: check the supplied artifacts and release manifest.
 
-Every case starts its own loopback-only server, fresh SQLite database, generated test account and Chromium context. It creates an ordinary character through the game protocol, then prepositions only that temporary save near the task entrance. Encounter chance is zero except for `battle`, which constructs a temporary overlay with a controlled first-step encounter and does not modify source game data. Browser HTTP and WebSocket traffic is restricted to that case's loopback server. There are no GM accounts. Fixtures never open the repository's default database.
+Every case starts its own loopback-only server, fresh SQLite database, generated test account and Chromium context. It creates an ordinary character through the game protocol. Friendship uses the original spawn and level. The other cases set their temporary starting location and, for the adult ceremony, level 30. Encounter chance is zero except for `battle`, which uses a temporary game-data copy with a controlled first-step encounter. Browser HTTP and WebSocket traffic is restricted to that case's loopback server. There are no GM accounts. Fixtures never open the repository's default database.
 
+- `friendship`: start at the original Samgir spawn, verify the three map transitions, event 2 and reward 2414 with flower 2415 consumed. Reopen to confirm the event and reward persist.
+- `adult`: start one tile from the gate on floor 10202 with the minimum eligible level. Verify entrance to 10204, event 4 and reward 2418 with jade 2417 consumed. Reopen to confirm the event and reward persist.
 - `herb`: complete the real task and check event 1, herb consumption and amulet 2427.
 - `axe`, `letter`: stop after a real intermediate item, relog and resume; check events 3 and 5 and reward 2448 without restarting the first exchange.
 - `battle`: trigger a real encounter during entrance travel, verify no route movement or automatic player command, escape manually, and check replanning and movement resume. It does not complete the quest.

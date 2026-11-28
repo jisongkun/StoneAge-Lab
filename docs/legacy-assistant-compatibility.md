@@ -28,6 +28,7 @@
 - `waitdlg(...)` 检查本次 NPC 的 `NpcWindow`，匹配窗口文本或序号。
 - `button(...)` 使用实际窗口的 NPC ID、序号和按钮，发送 `NpcWindowReply`。一份窗口匹配只可消费一次。
 - ASSA `.asc` 支持 `walkpos x,y`、`chmap x,y` 和 `waitmap 楼层,秒数`。`waitmap` 超时可转到明确的标签或带符号的相对行，`goto` 也支持这两种目标。相对偏移仅在原物理行和解析后的指令行指向同一位置时执行，以避免因空行或注释跳错。SaSH 超时使用毫秒。文件支持 UTF-8 和 Big5。四列 `waitmap` 和带跳转的 ASSA `waitdlg` 尚未适配。[原版助手脚本生成器](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L399-L433)
+- `ifmap` 检查当前楼层，`ifpos` 检查当前格的确切坐标。符合条件时跳到指定标签或带符号的相对行，否则继续下一步。两个指令均使用当前角色的游戏状态。无明确语义的纯数字跳转目标尚未适配。[原版助手条件分支示例](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L94-L109)
 
 这是一套可审阅的逐行指令子集。使用文字常量，执行前解析完整脚本。Lua 表达式、循环、桌面操作及其余分支语法尚未适配。
 
@@ -67,7 +68,7 @@ node client/tools/quest-batch.ts --assa /path/to/assa --stw /path/to/stw --out /
 
 默认读取 BOM 或严格 UTF-8。原始文本编码已知时可指定 `--assa-encoding gb18030` 或 `--stw-encoding big5`。报告按来源记录物理行、脚本格式、阻塞指令和候选程序。完整符合受限语法的文件才输出候选。地图、任务前置和角色实际完成状态仍需本服实测。网页任务页只索引已经通过本服验收的预装路线。
 
-- 99ds 样本的 481 份 ASSA 中有 290,003 条指令行。加入三列 `waitmap` 和 `goto` 的带符号相对语法后，符合已实现语法的增至 247,524 行（85.35%，新增 5,484 行）。主要缺口是原客户端设置、面向 NPC 的发话和带跳转的对话。当前整份候选为 0。
+- 99ds 样本的 481 份 ASSA 中有 290,003 条指令行。三列 `waitmap` 和 `goto` 的带符号相对语法使覆盖增至 247,524 行。加入 `ifmap` 和 `ifpos` 后累计 248,351 行（85.64%，再新增 827 行）。主要缺口是原客户端设置、面向 NPC 的发话和带跳转的对话。当前整份候选为 0。
 - 包内全部 1,004 份 STW SEC 的前四字节为 `cc dd ee ff`，偏移 20 的四字节小端值等于从偏移 24 开始的负载长度。其负载解码尚未验证。第三方编辑器源码的可取得性仍待核对。
 - 两种来源报告分列，允许保留同名文件。已交付的本服路线统一使用原生指令及同一任务运行器。
 
