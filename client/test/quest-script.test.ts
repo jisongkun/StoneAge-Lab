@@ -61,7 +61,7 @@ test("imports ASSA .asc movement and distinguishes seconds from SaSH millisecond
   ]);
   for (const bad of [
     "waitmap 2009,3,-4 '瑪麗娜絲的便利商店", "waitmap 2000,5,傳漁村error",
-    "call 買魚", "label 巡迴繼續", "ifpos 25,15,肉店continue", "walkpos 20,26,5",
+    "call 買魚", "ifpos 25,15,肉店continue", "walkpos 20,26,5",
     "chmap(73,104)", "chmap -1,2", "chmap 1,1500", "waitmap 1,181", "waitmap 1,0",
     "walkpos 1.2,3", "walkpos 1,2; call x",
   ]) assert.throws(() => parseQuestScript("walkpos 20,26\n" + bad), /第 2 行/);
@@ -90,4 +90,16 @@ test("parses only bounded bare ASSA delays and end while validating later lines"
   for (const bad of ["delay 0", "delay 180001", "delay -1", "delay 10,1", "delay(10)", "end extra", "end()"])
     assert.throws(() => parseQuestScript(bad));
   assert.throws(() => parseQuestScript("end\ngoto x"), /第 2 行/);
+});
+
+test("resolves named jumps and map timeout targets before accepting a program", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  const program = parseQuestProgram("goto 出口\nlabel 重试\ndelay 10\nwaitmap 100,1,重试\nlabel 出口\nend");
+  assert.deepEqual(program.steps, [
+    {kind: "goto", target: 4}, {kind: "label", name: "重试"}, {kind: "delay", milliseconds: 10},
+    {kind: "waitmap", floor: 100, timeout: 1000, onTimeout: 1}, {kind: "label", name: "出口"}, {kind: "end"},
+  ]);
+  assert.deepEqual(program.lines, [1, 2, 3, 4, 5, 6]);
+  for (const bad of ["goto missing", "label A\nlabel A", "label A\nlabel AB\ngoto A", "label A\nlabel a\ngoto A", "goto +2", "goto -3", "waitmap 100,1,-2", "goto one,two\nlabel one", "waitmap 100,1,missing"])
+    assert.throws(() => parseQuestProgram(bad), /第 \d+ 行/);
 });

@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { parseQuestProgram } from "../src/quest-script.ts";
+import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
 import { scanAssaScript } from "../src/quest-assa.ts";
 
 type Group = "assa" | "stw";
@@ -70,8 +70,8 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap|delay|end)$/.test(instruction.command)) {
-      try { parseQuestProgram(source); return { line, source, status: "supported", command: instruction.command }; }
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|delay|end|label|goto)$/.test(instruction.command)) {
+      try { validateQuestLineSyntax(source); return { line, source, status: "supported", command: instruction.command }; }
       catch (error) { reason = String(error); }
     }
     return { line, source, status: "blocked", ...(instruction ? { command: instruction.command } : {}), reason: reason || "Command semantics are not supported for conversion." };
@@ -112,7 +112,7 @@ function main() {
     summary.groups[group] = { total: subset.length, statuses, instructionLines: subset.reduce((n, file) => n + (file.instructionLines || 0), 0), supportedLines: subset.reduce((n, file) => n + (file.supportedLines || 0), 0) };
   }
   for (const file of files) for (const blocker of file.blockers || []) { const key = blocker.command || "<malformed>"; summary.blockingCommands[key] = (summary.blockingCommands[key] || 0) + 1; }
-  const report = { version: 1, notice: "Syntax inventory and candidates only; map, quest and runtime correctness are not verified. Strict UTF-8 validity does not prove the original encoding. STW remains unverified without a decoder.", summary, files };
+  const report = { version: 1, notice: "Line coverage checks syntax only; labels and program limits are checked for complete candidates. Candidates do not verify map, quest or runtime correctness. Strict UTF-8 validity does not prove the original encoding. STW remains unverified without a decoder.", summary, files };
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
 }

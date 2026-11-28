@@ -1,21 +1,27 @@
-// SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、无跳转等待和结束指令。
+// SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 export type QuestStep =
-  | { kind: "waitmap"; floor: number; timeout: number }
+  | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number }
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "delay"; milliseconds: number }
-  | { kind: "end" };
+  | { kind: "end" }
+  | { kind: "label"; name: string }
+  | { kind: "goto"; target: number };
+
+type ParsedStep = Exclude<QuestStep, { kind: "goto" } | { kind: "waitmap" }>
+  | { kind: "goto"; label: string }
+  | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string };
 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
 const maxSteps = 128;
 const maxSource = 32768;
 
-function parseLine(line: string, lineNo: number): QuestStep | undefined {
+function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   let pos = 0;
   function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
   function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }
@@ -58,6 +64,14 @@ function parseLine(line: string, lineNo: number): QuestStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  const named = /^(label|goto)[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (named) return named[1].toLowerCase() === "label" ? { kind: "label", name: named[2] } : { kind: "goto", label: named[2] };
+  const waitWithLabel = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (waitWithLabel) {
+    const floor = Number(waitWithLabel[1]), seconds = Number(waitWithLabel[2]);
+    if (floor < 1 || floor > 65535 || seconds < 1 || seconds > 180) fail("waitmap 需要有效楼层和 1 至 180 秒的超时");
+    return { kind: "waitmap", floor, timeout: seconds * 1000, failureLabel: waitWithLabel[3] };
+  }
   if (/^end[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return { kind: "end" };
   const delay = /^delay[ \t]+(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (delay) {
@@ -141,18 +155,39 @@ export function parseQuestScript(source: string): QuestStep[] {
   return parseQuestProgram(source).steps;
 }
 
+/** Check one physical line's syntax without resolving cross-line targets. */
+export function validateQuestLineSyntax(source: string): void { parseLine(source, 1); }
+
 /** Retain physical source lines for progress and runtime errors. */
 export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: number[] } {
   if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
-  const steps: QuestStep[] = [];
+  const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
     const step = parseLine(line, index + 1);
     if (!step) continue;
-    if (steps.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
-    steps.push(step);
+    if (parsed.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
+    parsed.push(step);
     lines.push(index + 1);
   }
-  if (!steps.length) throw new Error("脚本中没有可执行指令");
+  const labels = new Map<string, number>();
+  for (const [index, step] of parsed.entries()) {
+    if (step.kind !== "label") continue;
+    const name = step.name.toLowerCase();
+    // Some legacy clients support fuzzy label lookup. Reject potentially ambiguous names.
+    if ([...labels.keys()].some(other => other.includes(name) || name.includes(other))) throw new Error(`第 ${lines[index]} 行：标签重复或可能产生模糊匹配：${step.name}`);
+    labels.set(name, index);
+  }
+  if (!parsed.some(step => step.kind !== "label")) throw new Error("脚本中没有可执行指令");
+  const resolveLabel = (name: string, index: number) => {
+    const target = labels.get(name.toLowerCase());
+    if (target === undefined || (parsed[target] as Extract<ParsedStep, {kind: "label"}>).name !== name) throw new Error(`第 ${lines[index]} 行：找不到完全匹配的标签：${name}`);
+    return target;
+  };
+  const steps: QuestStep[] = parsed.map((step, index) => {
+    if (step.kind === "goto") return { kind: "goto", target: resolveLabel(step.label, index) };
+    if (step.kind === "waitmap" && step.failureLabel !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveLabel(step.failureLabel, index) };
+    return step;
+  });
   return { steps, lines };
 }

@@ -103,3 +103,19 @@ test("batch candidates include supported delays and explicit termination", () =>
     assert.equal(report.files[1].candidate, undefined);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test("batch requires all named targets to resolve even when each line has valid syntax", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"); mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "goto 出口\nlabel 出口\nend\n");
+    writeFileSync(join(assa, "b.txt"), "goto 缺失\nend\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    const [valid, missing] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
+    assert.equal(valid.status, "candidate");
+    assert.equal(valid.candidate.steps[0].target, 1);
+    assert.equal(missing.status, "blocked");
+    assert.equal(missing.candidate, undefined);
+    assert.match(missing.reason, /第 1 行/);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

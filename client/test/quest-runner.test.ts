@@ -69,3 +69,44 @@ await assert.rejects(runQuestSteps([{kind: "delay", milliseconds: 2000}, {kind: 
 clearTimeout(timer);
 assert.deepEqual(interruptedProgress, [0]);
 assert.deepEqual(interruptedDelay.replies, ["stop"]);
+
+const controlFlow = game();
+const controlProgress: number[] = [];
+await runQuestSteps([
+  {kind: "goto", target: 2}, {kind: "button", choice: "OK"}, {kind: "label", name: "next"},
+  {kind: "waitmap", floor: 999, timeout: 15, onTimeout: 5}, {kind: "button", choice: "OK"},
+  {kind: "label", name: "timeout"}, {kind: "end"},
+], controlFlow.port, controlFlow.controller.signal, index => controlProgress.push(index));
+assert.deepEqual(controlProgress, [0, 2, 3, 5, 6]);
+assert.deepEqual(controlFlow.replies, ["stop"]);
+
+const boundedLoop = game();
+await assert.rejects(runQuestSteps([{kind: "label", name: "loop"}, {kind: "goto", target: 0}], boundedLoop.port, boundedLoop.controller.signal, undefined, [4, 5]), /第 [45] 行.*10000/);
+assert.deepEqual(boundedLoop.replies, ["stop"]);
+
+const cancelLoop = game();
+const cancelTimer = setTimeout(() => cancelLoop.controller.abort(new Error("loop stopped")), 1);
+await assert.rejects(runQuestSteps([{kind: "label", name: "loop"}, {kind: "goto", target: 0}], cancelLoop.port, cancelLoop.controller.signal), /loop stopped/);
+clearTimeout(cancelTimer);
+assert.deepEqual(cancelLoop.replies, ["stop"]);
+
+const successfulWait = game();
+const successProgress: number[] = [];
+await runQuestSteps([{kind: "waitmap", floor: 1000, timeout: 20, onTimeout: 2}, {kind: "end"}, {kind: "label", name: "failed"}, {kind: "button", choice: "OK"}], successfulWait.port, successfulWait.controller.signal, index => successProgress.push(index));
+assert.deepEqual(successProgress, [0, 1]);
+
+const missingView = game();
+missingView.port.view = () => null;
+await assert.rejects(runQuestSteps([{kind: "waitmap", floor: 999, timeout: 20, onTimeout: 1}, {kind: "label", name: "failed"}, {kind: "end"}], missingView.port, missingView.controller.signal, undefined, [8, 9, 10]), /第 8 行.*离开游戏/);
+assert.deepEqual(missingView.replies, ["stop"]);
+
+const invalidJump = game();
+await assert.rejects(runQuestSteps([{kind: "goto", target: 2}, {kind: "end"}], invalidJump.port, invalidJump.controller.signal, undefined, [12, 13]), /第 12 行.*目标无效/);
+assert.deepEqual(invalidJump.replies, ["stop"]);
+
+
+const cancelBeforeButton = game();
+await assert.rejects(runQuestSteps(steps, cancelBeforeButton.port, cancelBeforeButton.controller.signal, index => {
+  if (index === 4) cancelBeforeButton.controller.abort(new Error("stopped before reply"));
+}), /stopped before reply/);
+assert.deepEqual(cancelBeforeButton.replies, ["stop"]);

@@ -22,6 +22,8 @@ export interface QuestPort {
 }
 
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
+const maxInstructions = 10000;
+class QuestTimeout extends Error {}
 
 function sleep(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -48,7 +50,7 @@ async function wait<T>(
     signal.throwIfAborted();
     const result = check();
     if (result !== undefined) return result;
-    if (performance.now() >= end) throw new Error(error);
+    if (performance.now() >= end) throw new QuestTimeout(error);
     await nextTick(signal);
   }
 }
@@ -90,24 +92,43 @@ export async function runQuestSteps(
 
   let currentLine: number | undefined;
   try {
-    for (const [index, step] of steps.entries()) {
+    let executed = 0;
+    const hasJumps = steps.some(step => step.kind === "goto" || (step.kind === "waitmap" && step.onTimeout !== undefined));
+    for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
+      if (++executed > maxInstructions) throw new Error(`任务超过 ${maxInstructions} 条指令，已停止`);
+      // Yield so even a tight label/goto loop can be stopped by the player.
+      if (hasJumps && executed % 64 === 0) await sleep(0, signal);
+      const step = steps[index];
       progress?.(index, step);
+      signal.throwIfAborted();
       switch (step.kind) {
+        case "label":
+          break;
+        case "goto":
+          if (!Number.isInteger(step.target) || step.target < 0 || step.target >= steps.length || steps[step.target].kind !== "label") throw new Error("跳转目标无效");
+          index = step.target - 1;
+          break;
         case "delay":
           await sleep(step.milliseconds, signal);
           break;
         case "end":
           return;
         case "waitmap":
-          await wait(() => view().floor === step.floor && !view().fighting ? true : undefined,
-            step.timeout, "未到达地图 " + step.floor, signal);
+          try {
+            await wait(() => view().floor === step.floor && !view().fighting ? true : undefined,
+              step.timeout, "未到达地图 " + step.floor, signal);
+          } catch (error) {
+            if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
+            if (!Number.isInteger(step.onTimeout) || step.onTimeout < 0 || step.onTimeout >= steps.length || steps[step.onTimeout].kind !== "label") throw new Error("跳转目标无效");
+            index = step.onTimeout - 1;
+          }
           break;
         case "walk": {
           if (view().dialog) throw new Error("请先关闭当前对话");
           const { floor, corrected } = view();
-          const next = steps[index + 1];
+          const next = steps.slice(index + 1).find(candidate => candidate.kind !== "label");
           const destination = next?.kind === "waitmap" ? next.floor : floor;
           let requested = false;
           await wait(() => {
