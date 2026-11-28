@@ -100,3 +100,13 @@ PRD v1.1 补充的速度及日常便利功能已逐项排入 [速度与日常便
 - [ ] Review existing failing/passing core tests and write a new test that makes the configuration entry and its validation behavior observable. Check name input via simplified/traditional Chinese and inclusive minimum/maximum HP, clear settings, invalid bounds and two separate character saves.
 - [ ] Add an accessible setting through `AiWindow` using the existing Chinese-capable `InputBox` or existing DOM conventions. Preserve capture, automatic battle and escape behavior. Ensure inputs are removed when switching tabs, leaving the map, or closing the dialog. Mark what max HP filters and that the game server still decides whether capture succeeds.
 - [ ] Run focused and complete client tests. Confirm in Chromium with an isolated normal character that opening, setting, persisting and clearing filters is usable; report any actual target-selection exercise separately. Commit only the task files.
+
+### Task 8: 发布包的离线目录和版本标记
+
+**Files:** Modify: `.github/workflows/release.yml`、`client/build.mjs`，管理页版号元素与读取（`server/cmd/saserver/admin/index.html`、`settings.js`）；Tests: 独立构建或对应小型打包测试。主游戏版号显示由集成阶段使用相同 manifest。
+
+**Interfaces:** 继续用现有 GitHub 工作流的版本号及当前发布提交，元数据生成 `client/release.json`，字段 `version`、`commit`、`knowledgeVersion`，在同一实例的 `/release.json` 读取。未提供正式版本时保持开发构建可用。平台包同时包含原有 `client/index.html`、`client/dist/` 和离线运行要用的 `client/knowledge/catalog.json`、`coverage.json`。
+
+- [ ] 先做解包路径或共享打包命令的失败验收，确认缺百科和版本会报错。目录、版本文件均为本地读取。
+- [ ] 在既有发布步骤加入本地百科和 manifest，避免包里包含采集输入、存档、凭据和管理配置。管理页从同实例读取已打包版本号；缺 manifest 不干扰原管理操作。
+- [ ] 本机构建、打包、解包并检查上述文件和源码对应关系。各平台用原工作流，正式标签在整体发布前验证。记录换机用到的代码、资源与独立存档差异。只提交所属文件，不执行发布。
