@@ -223,6 +223,8 @@ export class BattleScreen {
   private me: number;
   private watch = false;         // 观战（BattleStart.watch）：没有指令面板，只看；"离开观战"送 BattleCommand leave
   private turnMs: number;
+  private serverSpeed: number;
+  private playbackDeadline = 0; // 上一回合演出最迟结束的真实时间
   private surprise: number;
   private tiles: Uint16Array | null = null;
   private startAt = performance.now();
@@ -306,7 +308,8 @@ export class BattleScreen {
     this.pvp = m.pvp;
     this.event = m.event;
     this.turnMs = m.turnTime;
-    speedMul = host.aiSettings?.().presentation === "normal" ? 1 : m.speed > 0 ? Math.max(0.25, Math.min(16, m.speed / 100)) : 1;
+    this.serverSpeed = m.speed > 0 ? Math.max(0.25, Math.min(16, m.speed / 100)) : 1;
+    speedMul = host.aiSettings?.().presentation === "normal" ? 1 : this.serverSpeed;
     this.surprise = m.surprise;
     for (const f of m.fighters) {
       album.seen(f.sprite); // CheckBattleNewPet
@@ -335,6 +338,10 @@ export class BattleScreen {
   onTurn(m: S2CBattleTurn) {
     this.menuAt = 0; this.selecting = false; this.turns++;
     const ev = m.events;
+    // 服务端下一回合的时限从现在起约为 turnTime + 1500ms/事件 + 5s。
+    // 留两秒网络余量，超时只快进剩下的演出，保留完整手动指令时间。
+    const limit = performance.now() + ev.length * 1500 + 3000;
+    this.playbackDeadline = this.playbackDeadline ? Math.min(this.playbackDeadline, limit) : limit;
     // 智能战斗：看这回合的结果学习（敌人一次打我方多少、自己与宠物这回合的行动打掉多少）；观战不学
     if (!this.watch) {
       const mem = this.host.aiMemory(), mySide = (s: number) => (s < 10) === (this.me < 10);
@@ -1101,7 +1108,7 @@ export class BattleScreen {
     const rate = playbackSpeed();
     const dt = rate === 1 && this.vnow < this.slowUntil ? rdt / 4 : rdt * rate;
     this.vnow += dt;
-    const now = this.vnow;
+    let now = this.vnow;
     for (const f of this.fighters.values()) {
       if (f.gone) continue;
       if (f.fly) {
@@ -1133,7 +1140,12 @@ export class BattleScreen {
       }
     }
     while (this.queue.length > 0 && this.queue[0](now)) this.queue.shift();
+    if (!this.end && this.queue.length && this.playbackDeadline && realNow >= this.playbackDeadline) {
+      this.drainOverdue();
+      now = this.vnow;
+    }
     const idle = this.queue.length === 0;
+    if (idle) this.playbackDeadline = 0;
     if (idle && !this.end && this.menuAt === 0 && this.tiles !== null && !(this.surprise === 2 && this.turns === 0)) this.openMenu(now, realNow);
 
     this.drawBackground();
@@ -1168,6 +1180,21 @@ export class BattleScreen {
     }
     const fade = 1 - Math.min(1, (now - this.startAt) / 400);
     if (fade > 0) ui.box(0, 0, 800, 600, `rgba(0,0,0,${fade.toFixed(2)})`, true);
+  }
+
+  /** 快进超出服务端宽限的尾部，仍执行每个事件；虚拟时钟与手动倒数分开。 */
+  private drainOverdue() {
+    const mute = sfx;
+    setSfx(() => {});
+    let n = 0;
+    try {
+      while (this.queue.length && n++ < 200000) {
+        for (const f of this.fighters.values()) if (!f.gone) f.frame(this.host.assets, this.vnow);
+        if (this.queue[0](this.vnow)) this.queue.shift();
+        else this.vnow += 50;
+      }
+    } finally { setSfx(mute); }
+    this.fx = [];
   }
 
   /** 快速战斗的一帧：播完排队的动画（静音、快进），轮到下指令就马上照战斗设定下；打完回到地图。只在画面上方写一行字 */
@@ -1321,7 +1348,7 @@ export class BattleScreen {
       const rest = Math.max(0, this.deadline - realNow);
       this.countdown(rest);
       if (rest <= 0) { this.submit("none", -1); return; }
-      if (this.host.auto() && this.turnMs - rest >= (this.host.aiSettings().autoDelayMs ?? (playbackSpeed() > 1 ? 500 : 2000))) { this.autoCommand(); return; }
+      if (this.host.auto() && this.turnMs - rest >= (this.host.aiSettings().autoDelayMs ?? (this.serverSpeed > 8 ? 500 : 2000))) { this.autoCommand(); return; }
     }
     ui.image(CG.BTN_BASE, bx, by); // 底板在下（DISP_PRIO_MENU），按钮在上（DISP_PRIO_IME3）
     const btn = (num: number, id: string, on: boolean) => {

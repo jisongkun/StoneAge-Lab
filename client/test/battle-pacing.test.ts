@@ -24,7 +24,7 @@ import type { BattleEvent, BattleFighter, S2CBattleEnd } from "../src/proto.gen.
 
 const fighters: BattleFighter[] = [0, 10].map(slot => ({ slot, name: String(slot), sprite: 1, level: 1, hp: 100, maxHp: 100, mp: 0, maxMp: 0, rideName: "", rideLevel: 0, rideHp: 0, rideMaxHp: 0, fallSprite: 0 }));
 const end: S2CBattleEnd = { t: "BattleEnd", result: "win", exp: 25, levelUp: 1, level: 2, items: ["肉"], pets: [] };
-function battleFor(presentation: "normal" | "server", quick: boolean, delay: number | null, auto = true) {
+function battleFor(presentation: "normal" | "server", quick: boolean, delay: number | null, auto = true, turnTime = 30000) {
   const commands: string[] = [], results: S2CBattleEnd[] = [];
   const memory = new AiMemory("pacing-test");
   const settings = { ...defaultAi(), presentation, autoDelayMs: delay, escape: false };
@@ -34,7 +34,7 @@ function battleFor(presentation: "normal" | "server", quick: boolean, delay: num
     pets: () => null, inventory: () => ({ items: [] }), myAtk: () => 30, place: () => [1, 0, 0],
     send: (kind: string) => commands.push(kind), sendPet() {}, chat() {}, finish: (e: S2CBattleEnd) => results.push(e),
   } as unknown as BattleHost;
-  const battle = new BattleScreen(host, { t: "BattleStart", field: 1, mySlot: 0, turnTime: 30000, surprise: 0, fighters, pvp: false, event: false, watch: false, speed: 1200 });
+  const battle = new BattleScreen(host, { t: "BattleStart", field: 1, mySlot: 0, turnTime, surprise: 0, fighters, pvp: false, event: false, watch: false, speed: 1200 });
   return { battle, commands, results };
 }
 
@@ -133,4 +133,34 @@ test("quick battle waits only when an explicit automatic delay is selected", () 
   const defaultQuick = battleFor("server", true, null);
   defaultQuick.battle.quickFrame(100);
   assert.deepEqual(defaultQuick.commands, ["attack"]);
+});
+
+
+test("normal playback retains the server-speed default auto delay before a short deadline", () => {
+  const { battle, commands } = battleFor("normal", false, null, true, 1000);
+  const b = battle as unknown as { openMenu(now: number, realNow: number): void; menu(now: number, realNow: number): void };
+  b.openMenu(100, 100);
+  b.menu(200, 599);
+  assert.deepEqual(commands, []);
+  b.menu(200, 600);
+  assert.deepEqual(commands, ["attack"]);
+});
+
+test("overlong normal playback opens the next menu before the server grace ends and applies all hits", () => {
+  const { battle, commands } = battleFor("normal", false, null, true, 1000);
+  const b = battle as unknown as { tiles: Uint16Array; fighters: Map<number, { hp: number }>; menuAt: number; queue: unknown[] };
+  b.tiles = new Uint16Array(0);
+  const hit = (hp: number): BattleEvent => ({ actor: 0, kind: "attack", target: 10, result: "hit", damage: 10, hp, dead: false, ok: true,
+    skill: "", status: 0, guardian: -1, combo: false, actorHp: 100, mpDamage: 0, guarded: false, petDamage: 0,
+    rideHp: 0, fall: false, effect: 0, actorMp: 0, shoot: 0, fly: 0, name: "", sprite: 0, level: 0, maxHp: 0, att: "" });
+  const start = performance.now();
+  battle.onTurn({ t: "BattleTurn", turn: 1, events: [hit(90), hit(80), hit(70), hit(60)] });
+  for (let elapsed = 0; elapsed <= 3000; elapsed += 100) battle.frame(start + elapsed);
+  assert.ok(b.queue.length > 0, "ordinary animation continues before the budget");
+  assert.notEqual(b.fighters.get(10)?.hp, 60);
+  for (let elapsed = 3100; elapsed <= 9100; elapsed += 100) battle.frame(start + elapsed);
+  assert.equal(b.fighters.get(10)?.hp, 60);
+  assert.ok(b.menuAt > 0, "menu opens within playback budget");
+  for (let elapsed = 9200; elapsed <= 9600; elapsed += 100) battle.frame(start + elapsed);
+  assert.deepEqual(commands, ["attack"]);
 });
