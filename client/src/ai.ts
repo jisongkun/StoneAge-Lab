@@ -18,6 +18,9 @@ export interface AiAction { kind: "auto" | "attack" | "guard" | "magic" | "skill
 
 export interface AiSettings {
   v: 2;
+  presentation: "normal" | "server"; // 演出速度；快速战斗仍是独立开关
+  autoDelayMs: number | null; // null 沿用现有自动出手等待
+  resultHoldMs: number; // 0 为手动关闭
   healAt: number;      // 补血时机：HP 低于这个百分比就补（0..100，5 一格）
   escape: boolean;     // 打不过就逃跑
   magic: boolean;      // 智能判断时攻击精灵也算进候选
@@ -49,7 +52,7 @@ export function parseCaptureFilters(name: string, min: string, max: string): Cap
 }
 
 export function defaultAi(): AiSettings {
-  return { v: 2, healAt: 30, escape: true, magic: true, capture: false, meat: false,
+  return { v: 2, presentation: "server", autoDelayMs: null, resultHoldMs: 3000, healAt: 30, escape: true, magic: true, capture: false, meat: false,
     captureName: "", captureMinHp: null, captureMaxHp: null,
     first: { ...AUTO }, then: { ...AUTO }, petFirst: { ...AUTO }, petThen: { ...AUTO } };
 }
@@ -72,7 +75,10 @@ export function loadAi(name: string): AiSettings {
       const hp = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null;
       const captureMinHp = hp(s.captureMinHp), captureMaxHp = hp(s.captureMaxHp);
       const validRange = captureMinHp === null || captureMaxHp === null || captureMinHp <= captureMaxHp;
-      return { v: 2, healAt: n(s.healAt, d.healAt), escape: b(s.escape, d.escape), magic: b(s.magic, d.magic), capture: b(s.capture, d.capture),
+      return { v: 2, presentation: s.presentation === "normal" ? "normal" : "server",
+        autoDelayMs: [0, 500, 1000, 2000, 5000].includes(s.autoDelayMs) ? s.autoDelayMs : null,
+        resultHoldMs: [0, 3000, 5000, 10000].includes(s.resultHoldMs) ? s.resultHoldMs : 3000,
+        healAt: n(s.healAt, d.healAt), escape: b(s.escape, d.escape), magic: b(s.magic, d.magic), capture: b(s.capture, d.capture),
         captureName: typeof s.captureName === "string" ? s.captureName.trim().slice(0, 40) : d.captureName,
         captureMinHp: validRange ? captureMinHp : d.captureMinHp, captureMaxHp: validRange ? captureMaxHp : d.captureMaxHp,
         meat: b(s.meat, d.meat), first: action(s.first), then: action(s.then), petFirst: action(s.petFirst), petThen: action(s.petThen) };

@@ -10,6 +10,7 @@
 import type { InvItem, PetSkill } from "./proto.gen.ts";
 import { AUTO, TARGET_LABEL, defaultAi, loadAi, parseCaptureFilters, saveAi, type AiAction, type AiSettings, type AiTarget } from "./ai.ts";
 import { FONT, InputBox, measure, type Ui } from "./ui.ts";
+import { STEP_MS } from "./field.ts";
 
 export interface AiHost {
   ui: Ui;
@@ -27,7 +28,7 @@ export interface AiHost {
 const W = 8, H = 9;                 // 512×432
 const X = (800 - W * 64) / 2, Y = 60;
 const INNER = W * 64 - 56;          // 文字可用的宽度
-const TABS = ["基本", "人物", "宠物", "其他", "抓宠"] as const;
+const TABS = ["基本", "人物", "宠物", "其他", "抓宠", "节奏"] as const;
 const FILTER_LABELS = ["目标宠名", "最大耐久下限", "最大耐久上限"] as const;
 type Tab = typeof TABS[number];
 
@@ -127,6 +128,7 @@ export class AiWindow {
       case "宠物": this.actorTab(x, y + 74, true); break;
       case "其他": this.otherTab(x, y + 74); break;
       case "抓宠": this.captureTab(x, y + 74); break;
+      case "节奏": this.pacingTab(x, y + 74); break;
     }
     if (ui.text(x + W * 32 - 28, y + H * 48 - 36, "关　闭", FONT.AQUA, "ai-close")) this.close();
   }
@@ -176,6 +178,27 @@ export class AiWindow {
   }
 
   // ---------------- 人物 / 宠物的行动 ----------------
+
+  private pacingTab(x: number, y: number) {
+    const s = this.s;
+    let ry = y;
+    ry += this.row(x, ry, "ai-presentation", "战斗演出", s.presentation === "server" ? "按服倍率" : "原速",
+      "只改变战斗画面的演出速度；快速战斗是基本页的独立开关。", () => {
+        s.presentation = s.presentation === "server" ? "normal" : "server"; this.save();
+      });
+    const delays = [null, 0, 500, 1000, 2000, 5000] as const;
+    ry += this.row(x, ry, "ai-delay", "自动出手等待", s.autoDelayMs === null ? "沿用默认" : `${s.autoDelayMs / 1000} 秒`,
+      "从指令面板出现起等待；不改变手动指令时限。默认快速战斗立即出手。", d => {
+        s.autoDelayMs = delays[(delays.indexOf(s.autoDelayMs as typeof delays[number]) + d + delays.length) % delays.length]; this.save();
+      });
+    const holds = [3000, 5000, 10000, 0];
+    ry += this.row(x, ry, "ai-result", "胜利结果停留", s.resultHoldMs === 0 ? "手动关闭" : `${s.resultHoldMs / 1000} 秒`,
+      "控制地图上的胜利结果窗口；也可随时按关闭钮。", d => {
+        s.resultHoldMs = holds[(holds.indexOf(s.resultHoldMs) + d + holds.length) % holds.length]; this.save();
+      });
+    this.row(x, ry, "ai-walk", "当前走路", `${STEP_MS} 毫秒/格（${(260 / STEP_MS).toFixed(2)} 倍）`,
+      "显示服务端下发的当前步速，以 260 毫秒/格为 1 倍；个人设置不能改变实际步速。", null);
+  }
 
   private actorTab(x: number, y: number, pet: boolean) {
     const s = this.s, ui = this.host.ui;

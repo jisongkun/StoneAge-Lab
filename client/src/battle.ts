@@ -306,7 +306,7 @@ export class BattleScreen {
     this.pvp = m.pvp;
     this.event = m.event;
     this.turnMs = m.turnTime;
-    speedMul = m.speed > 0 ? Math.max(0.25, Math.min(16, m.speed / 100)) : 1;
+    speedMul = host.aiSettings?.().presentation === "normal" ? 1 : m.speed > 0 ? Math.max(0.25, Math.min(16, m.speed / 100)) : 1;
     this.surprise = m.surprise;
     for (const f of m.fighters) {
       album.seen(f.sprite); // CheckBattleNewPet
@@ -1185,7 +1185,10 @@ export class BattleScreen {
     }
     if (this.end) { this.host.finish(this.end); return; }
     if (this.menuAt === 0 && !(this.surprise === 2 && this.turns === 0)) this.openMenu(now);
-    if (this.menuAt > 0 && !this.sent) this.autoCommand();
+    if (this.menuAt > 0 && !this.sent) {
+      if (now >= this.deadline) this.submit("none", -1);
+      else if (this.turnMs - (this.deadline - now) >= (this.host.aiSettings().autoDelayMs ?? 0)) this.autoCommand();
+    }
     // "快速战斗中"的提示只在打得久的时候显示（等队友下指令、服务端慢）：一般一场几百毫秒就打完，
     // 一出现就消失看起来像弹窗闪了一下
     if (this.quickAt === 0) this.quickAt = now;
@@ -1318,7 +1321,7 @@ export class BattleScreen {
       const rest = Math.max(0, this.deadline - realNow);
       this.countdown(rest);
       if (rest <= 0) { this.submit("none", -1); return; }
-      if (this.host.auto() && this.turnMs - rest >= (playbackSpeed() > 1 ? 500 : 2000)) { this.autoCommand(); return; }
+      if (this.host.auto() && this.turnMs - rest >= (this.host.aiSettings().autoDelayMs ?? (playbackSpeed() > 1 ? 500 : 2000))) { this.autoCommand(); return; }
     }
     ui.image(CG.BTN_BASE, bx, by); // 底板在下（DISP_PRIO_MENU），按钮在上（DISP_PRIO_IME3）
     const btn = (num: number, id: string, on: boolean) => {

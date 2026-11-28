@@ -20,6 +20,7 @@ import { VendorWindow } from "./vendor.ts";
 import type { Field } from "./field.ts";
 import type { Assets } from "./assets.ts";
 import { AiWindow } from "./aisetting.ts";
+import { loadAi } from "./ai.ts";
 import { GmWindow } from "./gm.ts";
 import { QuestWindow } from "./quests.ts";
 import { album } from "./album.ts";
@@ -495,7 +496,8 @@ export class Menus {
 
   private resultWindow() {
     const ui = this.ui, r = this.result!;
-    if (performance.now() - r.at > 3000) { this.result = null; return; }
+    const hold = loadAi(r.name).resultHoldMs;
+    if (hold > 0 && performance.now() - r.at > hold) { this.result = null; return; }
     const wx = 240, wy = 180, mx = wx + 160;
     ui.window(wx, wy, 5, 6, "result-wnd");
     ui.image(CG.WND_TITLE_RESULT, wx + 5 * 32, wy + 27);
