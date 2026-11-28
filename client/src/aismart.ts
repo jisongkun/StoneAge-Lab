@@ -214,6 +214,7 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
     && (!captureName || simplified(e.name.trim()).toLowerCase() === captureName)
     && (s.captureMinHp === null || e.maxHp >= s.captureMinHp)
     && (s.captureMaxHp === null || e.maxHp <= s.captureMaxHp)) : undefined;
+  const protectedTarget = captureTarget && (captureName || s.captureMinHp !== null || s.captureMaxHp !== null) ? captureTarget : undefined;
   const plans: Plan[] = [];
   for (const e of enemies) {
     if (captureTarget && e.slot === captureTarget.slot) continue;
@@ -283,9 +284,11 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
       const skills = c.pet.skills.filter((x) => x.field !== 2);
       const sk = pact.kind === "attack" ? skills.find((x) => x.id === 1) : pact.kind === "guard" ? skills.find((x) => x.id === 2) : skills.find((x) => x.name === pact.name);
       const live = enemies.filter((e) => (hp.get(e.slot) ?? 0) > 0 && !(captureTarget && e.slot === captureTarget.slot));
-      const petEnemy = () => (live.sort((a, b) => threat(b) - threat(a))[0] ?? enemies[0])?.slot ?? -1;
+      const petEnemy = () => (live.sort((a, b) => threat(b) - threat(a))[0] ?? (protectedTarget ? undefined : enemies[0]))?.slot ?? -1;
       const t = sk ? petTargetSlot(sk.target, pact.target, me, pet, side, otherSide, petEnemy) : -1;
-      if (sk && t >= 0) { out.pet = [sk.slot, t]; out.petKey = `pet:${c.pet.name}:${sk.id}`; return out; }
+      const hitsProtected = protectedTarget && sk && sk.func !== PET_MERCY
+        && (t === protectedTarget.slot || sk.target === 3 || sk.target === 4);
+      if (sk && t >= 0 && !hitsProtected) { out.pet = [sk.slot, t]; out.petKey = `pet:${c.pet.name}:${sk.id}`; return out; }
       out.chat.push(`宠物无法使用 ${pact.kind === "attack" ? "攻击" : pact.kind === "guard" ? "防御" : pact.name}，改用智能判断`);
     }
     const pplans: { value: number; slot: number; target: number; key: string }[] = [];
@@ -308,6 +311,7 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
       const live = enemies.filter((e) => (hp.get(e.slot) ?? 0) > 0 && !(captureTarget && e.slot === captureTarget.slot));
       if (!live.length) continue;
       if (sk.target === 3 || sk.target === 4) {
+        if (protectedTarget) continue;
         let v = 0;
         for (const e of live) v += Math.min(d, hp.get(e.slot)!) + (d >= hp.get(e.slot)! ? threat(e) * 2 : 0);
         pplans.push({ value: v, slot: sk.slot, target: sk.target === 4 ? 22 : otherSide, key });
