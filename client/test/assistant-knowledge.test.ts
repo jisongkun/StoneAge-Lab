@@ -73,7 +73,7 @@ test("finds named local records and renders the matching section first", async (
     ["精灵魔法", "治癒的精靈", "治愈的精灵 Lv1（0）", "耐久力回复 80"],
     ["宠物", "烏力", "乌力（1）", "成长参数"],
     ["地图", "群魔之境", "群魔之境（1）", "地图宽 25 格"],
-    ["任务", "洛林", "流程", "洛林"],
+    ["任务", "洛林", "哭泣的石头少女", "洛林"],
   ]) {
     category.value = kind;
     category.dispatch("change");
@@ -154,4 +154,104 @@ test("numeric IDs surface the exact record before incidental numbers in other fa
   search.dispatch("input");
   find("奥卡洛斯（100）").dispatch("click");
   assert.ok(find("返回结果"));
+});
+
+test("default search ranks names ahead of incidental body matches and keeps distinct directory records", async () => {
+  const { root, mounted, find } = setup();
+  await mounted.ready;
+  const search = find("搜索百科");
+  search.value = "治癒的精靈";
+  search.dispatch("input");
+  const results = () => root.all().filter(e => e.tagName === "button" && !["上一页", "下一页"].includes(e.textContent));
+  assert.equal(results()[0].textContent, "治愈的精灵 Lv1（0）");
+  assert.ok(results().some(e => e.textContent === "治愈的精灵 Lv2（1）"));
+  search.value = "烏力";
+  search.dispatch("input");
+  assert.equal(results()[0].textContent, "乌力（1）");
+  assert.ok(results().some(e => e.textContent === "乌力乌力（2）"));
+  find("乌力（1）").dispatch("click");
+  assert.match(root.textContent, /成长参数/);
+});
+
+test("a quest is one result even when its heading and multiple sections match", async () => {
+  const { root, mounted, find } = setup();
+  await mounted.ready;
+  const search = find("搜索百科");
+  search.value = "彌生";
+  search.dispatch("input");
+  const matchingRows = root.all().filter(e => e.tagName === "div" && e.children.some(child => child.tagName === "p" && child.textContent.includes("quest-mission-v182-003")));
+  assert.equal(matchingRows.length, 1);
+  find("弥生与日美子").dispatch("click");
+  const headings = root.all().filter(e => e.tagName === "h5").map(e => e.textContent);
+  assert.equal(headings[0], "流程");
+});
+
+test("load failure remains visible during edits and retries the local catalog", async () => {
+  const requests: string[] = [];
+  let attempts = 0;
+  const { root, mounted, find } = setup({ fetch: async (url: string) => {
+    requests.push(url);
+    assert.ok(url === "/knowledge/catalog.json" || url === "/knowledge/coverage.json");
+    if (url.endsWith("catalog.json") && ++attempts === 1) throw new Error("temporary failure");
+    return { ok: true, json: async () => url.endsWith("catalog.json") ? catalog : coverage };
+  } });
+  await mounted.ready;
+  assert.match(root.textContent, /加载失败/);
+  const search = find("搜索百科");
+  search.value = "烏力";
+  search.dispatch("input");
+  find("百科分类").dispatch("change");
+  assert.match(root.textContent, /加载失败/);
+  find("重试").dispatch("click");
+  for (let i = 0; i < 20 && !root.all().some(e => e.tagName === "button" && e.textContent === "乌力（1）"); i++) {
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  find("乌力（1）").dispatch("click");
+  assert.match(root.textContent, /成长参数/);
+  assert.deepEqual(requests, ["/knowledge/catalog.json", "/knowledge/coverage.json", "/knowledge/catalog.json", "/knowledge/coverage.json"]);
+});
+
+test("a superseded retry is aborted and cannot overwrite the newer result", async () => {
+  let attempts = 0;
+  let resolveStale!: (value: { ok: boolean; json(): Promise<unknown> }) => void;
+  let staleSignal: AbortSignal | undefined;
+  const { root, mounted, find } = setup({ fetch: async (url: string, options: { signal: AbortSignal }) => {
+    if (url === "/knowledge/coverage.json") return { ok: true, json: async () => coverage };
+    assert.equal(url, "/knowledge/catalog.json");
+    attempts++;
+    if (attempts === 1) throw new Error("temporary failure");
+    if (attempts === 2) {
+      staleSignal = options.signal;
+      return new Promise(resolve => { resolveStale = resolve; });
+    }
+    return { ok: true, json: async () => catalog };
+  } });
+  await mounted.ready;
+  const search = find("搜索百科");
+  search.value = "乌力";
+  search.dispatch("input");
+  const retry = find("重试");
+  retry.dispatch("click");
+  await new Promise(resolve => setImmediate(resolve));
+  retry.dispatch("click");
+  for (let i = 0; i < 20 && !root.all().some(e => e.textContent === "乌力（1）"); i++) await new Promise(resolve => setImmediate(resolve));
+  assert.ok(staleSignal?.aborted);
+  find("乌力（1）");
+  resolveStale({ ok: true, json: async () => ({ version: 1, entries: [] }) });
+  await new Promise(resolve => setImmediate(resolve));
+  find("乌力（1）");
+});
+
+test("a merged quest opens its strongest matching section", async () => {
+  const entry = { id: "quest-example", category: "任务", era: "本服", title: "示例任务", aliases: [], summary: "",
+    sections: [{ title: "准备", text: "稍后查看收益" }, { title: "收益", text: "获得贝壳" }], sources: [] };
+  const { root, mounted, find } = setup({ fetch: async (url: string) => ({
+    ok: true, json: async () => url.endsWith("catalog.json") ? { version: 1, entries: [entry] } : { version: 1, entries: [], sources: [] },
+  }) });
+  await mounted.ready;
+  const search = find("搜索百科");
+  search.value = "收益";
+  search.dispatch("input");
+  find("示例任务").dispatch("click");
+  assert.equal(root.all().find(e => e.tagName === "h5")?.textContent, "收益");
 });

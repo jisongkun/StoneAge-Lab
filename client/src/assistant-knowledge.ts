@@ -14,7 +14,7 @@ export interface KnowledgeEntry {
 
 type CoverageRow = { id: string; status: string; reason?: string };
 type SourceCoverage = { url: string; status: string; reason?: string };
-type Fetcher = (url: string) => Promise<{ ok: boolean; json(): Promise<any> }>;
+type Fetcher = (url: string, options?: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<any> }>;
 export interface KnowledgeHost {
   fetch?: Fetcher;
   /** Return true only for a quest whose execution path is verified by the host. */
@@ -23,8 +23,8 @@ export interface KnowledgeHost {
   openQuestLog?: (questLogId: number) => void;
 }
 
-type IndexedEntry = { entry: KnowledgeEntry; header: string; sections: string[] };
-type Hit = { indexed: IndexedEntry; section?: number };
+type IndexedEntry = { entry: KnowledgeEntry; names: string[]; header: string; sections: { name: string; text: string }[] };
+type Hit = { indexed: IndexedEntry; section?: number; rank?: number };
 const pageSize = 15;
 const normalize = (text: string) => simplified(text.normalize("NFKC")).toLocaleLowerCase();
 
@@ -53,7 +53,10 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   let coverage = new Map<string, CoverageRow>();
   let sourceCoverage = new Map<string, SourceCoverage>();
   let removed = false;
-  const fetchLocal: Fetcher = host.fetch ?? (url => fetch(url));
+  let loaded = false;
+  let generation = 0;
+  let controller: AbortController | null = null;
+  const fetchLocal: Fetcher = host.fetch ?? ((url, options) => fetch(url, options));
   const make = (tag: string, text: string) => {
     const element = document.createElement(tag);
     element.textContent = text;
@@ -97,7 +100,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     if (!hits.length) content.append(make("p", "没有找到相关资料"));
     for (const hit of hits.slice(page * pageSize, (page + 1) * pageSize)) {
       const { entry } = hit.indexed;
-      const label = hit.section === undefined ? entry.title : entry.sections[hit.section].title;
+      const label = hit.section === undefined || entry.category === "任务" ? entry.title : entry.sections[hit.section].title;
       const row = document.createElement("div");
       row.append(button(label, () => showDetail(hit)), make("p", `${entry.category} · ${entry.title} · ${entry.id}`));
       content.append(row);
@@ -107,51 +110,79 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   }
 
   function update() {
+    if (!loaded) return;
     const query = normalize(search.value.trim());
     const wanted = category.value;
-    hits = [];
-    const exactIds: Hit[] = [];
+    const ranks: Hit[][] = [[], [], [], [], []];
+    const numeric = /^\d+$/.test(query);
+    const rankName = (name: string) => name === query ? 1 : name.startsWith(query) ? 2 : name.includes(query) ? 3 : 5;
     for (const indexed of entries) {
-      if (wanted && indexed.entry.category !== wanted) continue;
-      if (!query || indexed.header.includes(query)) hits.push({ indexed });
-      if (query) indexed.sections.forEach((text, section) => {
-        if (!text.includes(query)) return;
-        const hit = { indexed, section };
-        if (/^\d+$/.test(query) && normalize(indexed.entry.sections[section].title).endsWith(`(${query})`)) exactIds.push(hit);
-        else hits.push(hit);
+      const { entry } = indexed;
+      if (wanted && entry.category !== wanted) continue;
+      if (!query) { ranks[4].push({ indexed }); continue; }
+      let headerRank = 5;
+      for (const name of indexed.names) headerRank = Math.min(headerRank, rankName(name));
+      if (indexed.header.includes(query)) headerRank = Math.min(headerRank, 4);
+      let questHit: Hit | undefined = headerRank < 5 ? { indexed, rank: headerRank } : undefined;
+      let questSectionRank = 5;
+      indexed.sections.forEach((part, section) => {
+        if (!part.text.includes(query)) return;
+        const rank = numeric && part.name.endsWith(`(${query})`) ? 0 : Math.min(4, rankName(part.name.replace(/\s*\(\d+\)$/, "")));
+        const hit = { indexed, section, rank };
+        if (entry.category === "任务") {
+          if (!questHit) questHit = { indexed, rank };
+          if (rank < questHit.rank!) questHit.rank = rank;
+          // Choose the strongest matching section independently of the header.
+          if (rank < questSectionRank) { questHit.section = section; questSectionRank = rank; }
+        } else ranks[rank].push(hit);
       });
+      if (entry.category === "任务") {
+        if (questHit) ranks[questHit.rank!].push(questHit);
+      } else if (headerRank < 5) ranks[headerRank].push({ indexed, rank: headerRank });
     }
-    hits = exactIds.concat(hits);
+    hits = ranks.flat();
     page = 0;
     renderResults();
   }
   search.addEventListener("input", update);
   category.addEventListener("change", update);
-  status.textContent = "正在加载本地资料…";
-  const ready = (async () => {
+  async function load() {
+    const current = ++generation;
+    controller?.abort();
+    controller = new AbortController();
+    const options = { signal: controller.signal };
+    loaded = false;
+    status.textContent = "正在加载本地资料…";
+    content.replaceChildren();
     try {
       const [catalogResponse, coverageResponse] = await Promise.all([
-        fetchLocal("/knowledge/catalog.json"),
-        fetchLocal("/knowledge/coverage.json").catch(() => null),
+        Promise.resolve().then(() => fetchLocal("/knowledge/catalog.json", options)),
+        Promise.resolve().then(() => fetchLocal("/knowledge/coverage.json", options)).catch(() => null),
       ]);
       if (!catalogResponse.ok) throw new Error("目录不可用");
       const catalog = await catalogResponse.json();
       if (catalog.version !== 1 || !Array.isArray(catalog.entries)) throw new Error("目录格式不受支持");
+      let nextCoverage = new Map<string, CoverageRow>();
+      let nextSourceCoverage = new Map<string, SourceCoverage>();
       if (coverageResponse?.ok) {
         try {
           const data = await coverageResponse.json();
           if (data.version === 1) {
-            coverage = new Map((data.entries ?? []).map((row: CoverageRow) => [row.id, row]));
-            sourceCoverage = new Map((data.sources ?? []).map((row: SourceCoverage) => [row.url, row]));
+            nextCoverage = new Map((data.entries ?? []).map((row: CoverageRow) => [row.id, row]));
+            nextSourceCoverage = new Map((data.sources ?? []).map((row: SourceCoverage) => [row.url, row]));
           }
         } catch { /* The catalog is usable without optional coverage. */ }
       }
-      if (removed) return;
+      if (removed || current !== generation) return;
+      coverage = nextCoverage;
+      sourceCoverage = nextSourceCoverage;
       entries = (catalog.entries as KnowledgeEntry[]).map(entry => ({
         entry,
-        header: normalize([entry.id, entry.category, entry.era, entry.title, ...entry.aliases, entry.summary, String(entry.local?.questLogId ?? "")].join(" ")),
-        sections: entry.sections.map(part => normalize(`${part.title} ${part.text}`)),
+        names: [entry.id, entry.title, ...entry.aliases, String(entry.local?.questLogId ?? "")].map(normalize),
+        header: normalize([entry.category, entry.era, entry.summary].join(" ")),
+        sections: entry.sections.map(part => ({ name: normalize(part.title), text: normalize(`${part.title} ${part.text}`) })),
       }));
+      category.replaceChildren();
       const all = document.createElement("option");
       all.value = "";
       all.textContent = "全部分类";
@@ -162,10 +193,14 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
         option.textContent = name;
         category.append(option);
       }
+      loaded = true;
       update();
     } catch {
-      if (!removed) status.textContent = "本地百科加载失败，请稍后重试。";
+      if (removed || current !== generation) return;
+      status.textContent = "本地百科加载失败，请重试。";
+      content.replaceChildren(button("重试", () => { void load(); }));
     }
-  })();
-  return { ready, destroy() { removed = true; section.remove(); } };
+  }
+  const ready = load();
+  return { ready, destroy() { removed = true; generation++; controller?.abort(); section.remove(); } };
 }
