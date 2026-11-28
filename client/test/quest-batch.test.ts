@@ -23,7 +23,8 @@ test("reports complete candidates and blocks unsupported lines without partial c
     assert.deepEqual(candidate.candidate, {steps: [{kind: "walk", x: 1, y: 2, timeout: 5000}, {kind: "waitmap", floor: 100, timeout: 5000}], lines: [2, 3]});
     assert.equal(blocked.status, "blocked");
     assert.equal(blocked.candidate, undefined);
-    assert.deepEqual(blocked.blockers.map((item: any) => [item.line, item.command]), [[2, "goto"], [3, "waitmap"]]);
+    assert.deepEqual(blocked.blockers, []);
+    assert.match(blocked.reason, /第 2 行/);
     assert.equal(binary.status, "needs-decoder");
     assert.equal(binary.format, "stw-sec-ccddeeff");
     assert.equal(report.summary.groups.assa.total, 2);
@@ -117,5 +118,23 @@ test("batch requires all named targets to resolve even when each line has valid 
     assert.equal(missing.status, "blocked");
     assert.equal(missing.candidate, undefined);
     assert.match(missing.reason, /第 1 行/);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("batch admits signed branches only after validating the entire program and targets", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"); mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "walkpos 41,11\nwalkpos 41,10\ndelay 500\nwaitmap 702,5,-3\ngoto +2\nend\nend\n");
+    writeFileSync(join(assa, "b.txt"), "goto +2\n' comment\nend\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    const [valid, ambiguous] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
+    assert.equal(valid.status, "candidate");
+    assert.equal(valid.candidate.steps[3].onTimeout, 0);
+    assert.equal(valid.candidate.steps[4].target, 6);
+    assert.equal(ambiguous.status, "blocked");
+    assert.equal(ambiguous.candidate, undefined);
+    assert.match(ambiguous.reason, /第 1 行/);
+    assert.equal(ambiguous.blockers.length, 0);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });

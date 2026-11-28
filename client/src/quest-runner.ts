@@ -89,6 +89,11 @@ export async function runQuestSteps(
     if (!current) throw new Error("当前角色已离开游戏");
     return current;
   }
+  function checkJump(target: number, relative?: true) {
+    if (!Number.isInteger(target) || target < 0 || target >= steps.length || (!relative && steps[target].kind !== "label")) {
+      throw new Error("跳转目标无效");
+    }
+  }
 
   let currentLine: number | undefined;
   try {
@@ -107,7 +112,7 @@ export async function runQuestSteps(
         case "label":
           break;
         case "goto":
-          if (!Number.isInteger(step.target) || step.target < 0 || step.target >= steps.length || steps[step.target].kind !== "label") throw new Error("跳转目标无效");
+          checkJump(step.target, step.relative);
           index = step.target - 1;
           break;
         case "delay":
@@ -121,7 +126,7 @@ export async function runQuestSteps(
               step.timeout, "未到达地图 " + step.floor, signal);
           } catch (error) {
             if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
-            if (!Number.isInteger(step.onTimeout) || step.onTimeout < 0 || step.onTimeout >= steps.length || steps[step.onTimeout].kind !== "label") throw new Error("跳转目标无效");
+            checkJump(step.onTimeout, step.relative);
             index = step.onTimeout - 1;
           }
           break;

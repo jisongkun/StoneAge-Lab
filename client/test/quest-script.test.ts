@@ -103,3 +103,22 @@ test("resolves named jumps and map timeout targets before accepting a program", 
   for (const bad of ["goto missing", "label A\nlabel A", "label A\nlabel AB\ngoto A", "label A\nlabel a\ngoto A", "goto +2", "goto -3", "waitmap 100,1,-2", "goto one,two\nlabel one", "waitmap 100,1,missing"])
     assert.throws(() => parseQuestProgram(bad), /第 \d+ 行/);
 });
+
+test("resolves signed ASSA offsets only when physical and instruction rows agree", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  const program = parseQuestProgram("' heading\ngoto +2\nend\nwalkpos 41,11\nwalkpos 41,10\ndelay 500\nwaitmap 702,5,-3\nend");
+  assert.deepEqual(program.steps[0], {kind: "goto", target: 2, relative: true});
+  assert.deepEqual(program.steps[5], {kind: "waitmap", floor: 702, timeout: 5000, onTimeout: 2, relative: true});
+  assert.deepEqual(parseQuestProgram("goto +1\nlabel x\nend").steps[0], {kind: "goto", target: 1, relative: true});
+  for (const bad of [
+    "goto +2\n' comment\nend", "goto +2\n\nend",
+    "end\nwaitmap 702,5,-2", "goto +999999999999999999999\nend",
+    "goto 2\nend", "waitmap 702,5,2\nend", "waitmap 702,5,-1,1\nend",
+    "goto +3\nend\n' comment\nend\nend",
+  ]) assert.throws(() => parseQuestProgram(bad), /第 \d+ 行/);
+});
+
+test("rejects zero relative offsets without established legacy semantics", () => {
+  assert.throws(() => parseQuestScript("goto +0"), /第 1 行/);
+  assert.throws(() => parseQuestScript("waitmap 702,5,-0"), /第 1 行/);
+});

@@ -110,3 +110,39 @@ await assert.rejects(runQuestSteps(steps, cancelBeforeButton.port, cancelBeforeB
   if (index === 4) cancelBeforeButton.controller.abort(new Error("stopped before reply"));
 }), /stopped before reply/);
 assert.deepEqual(cancelBeforeButton.replies, ["stop"]);
+
+// Signed source offsets compile to bounded instruction indices and execute both branches.
+const { parseQuestProgram } = await import("../src/quest-script.ts");
+const relativeProgram = parseQuestProgram("goto +2\nend\nwaitmap 999,1,+2\nend\nwalkpos 12,13\nend");
+const relativeWait = relativeProgram.steps[2];
+if (relativeWait.kind !== "waitmap") throw new Error("expected waitmap");
+relativeWait.timeout = 15;
+const relativeGame = game();
+const relativeProgress: number[] = [];
+await runQuestSteps(relativeProgram.steps, relativeGame.port, relativeGame.controller.signal, index => relativeProgress.push(index), relativeProgram.lines);
+assert.deepEqual(relativeProgress, [0, 2, 4, 5]);
+assert.deepEqual(relativeGame.replies, ["stop"]);
+
+const retryProgram = parseQuestProgram("walkpos 12,13\nwaitmap 999,1,-1\nend");
+const retryWait = retryProgram.steps[1];
+if (retryWait.kind !== "waitmap") throw new Error("expected waitmap");
+retryWait.timeout = 15;
+const retryGame = game();
+const originalView = retryGame.port.view;
+let attempts = 0;
+retryGame.port.view = () => {
+  const current = originalView();
+  return current && attempts === 2 ? { ...current, floor: 999 } : current;
+};
+const retryProgress: number[] = [];
+await runQuestSteps(retryProgram.steps, retryGame.port, retryGame.controller.signal, index => {
+  retryProgress.push(index);
+  if (index === 1) attempts++;
+}, retryProgram.lines);
+assert.deepEqual(retryProgress, [0, 1, 0, 1, 2]);
+
+const relativeLoop = game();
+const loopProgram = parseQuestProgram("goto +1\ngoto -1");
+const loopTimer = setTimeout(() => relativeLoop.controller.abort(new Error("relative stopped")), 1);
+await assert.rejects(runQuestSteps(loopProgram.steps, relativeLoop.port, relativeLoop.controller.signal), /relative stopped/);
+clearTimeout(loopTimer);

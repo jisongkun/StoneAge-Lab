@@ -2,7 +2,7 @@
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 export type QuestStep =
-  | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number }
+  | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
   | { kind: "waitdlg"; match: string | number; timeout: number }
@@ -10,11 +10,12 @@ export type QuestStep =
   | { kind: "delay"; milliseconds: number }
   | { kind: "end" }
   | { kind: "label"; name: string }
-  | { kind: "goto"; target: number };
+  | { kind: "goto"; target: number; relative?: true };
 
 type ParsedStep = Exclude<QuestStep, { kind: "goto" } | { kind: "waitmap" }>
   | { kind: "goto"; label: string }
-  | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string };
+  | { kind: "goto"; offset: number }
+  | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number };
 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
@@ -66,6 +67,19 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   if (pos === line.length || comment() || line[pos] === "'") return;
   const named = /^(label|goto)[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (named) return named[1].toLowerCase() === "label" ? { kind: "label", name: named[2] } : { kind: "goto", label: named[2] };
+  const relativeGoto = /^goto[ \t]+([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
+  if (relativeGoto) {
+    const offset = Number(relativeGoto[1]);
+    if (!Number.isSafeInteger(offset) || offset === 0) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "goto", offset };
+  }
+  const relativeWait = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
+  if (relativeWait) {
+    const floor = Number(relativeWait[1]), seconds = Number(relativeWait[2]), offset = Number(relativeWait[3]);
+    if (floor < 1 || floor > 65535 || seconds < 1 || seconds > 180) fail("waitmap 需要有效楼层和 1 至 180 秒的超时");
+    if (!Number.isSafeInteger(offset) || offset === 0) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "waitmap", floor, timeout: seconds * 1000, offset };
+  }
   const waitWithLabel = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (waitWithLabel) {
     const floor = Number(waitWithLabel[1]), seconds = Number(waitWithLabel[2]);
@@ -184,8 +198,19 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (target === undefined || (parsed[target] as Extract<ParsedStep, {kind: "label"}>).name !== name) throw new Error(`第 ${lines[index]} 行：找不到完全匹配的标签：${name}`);
     return target;
   };
+  const resolveOffset = (offset: number, index: number) => {
+    const target = index + offset;
+    if (!Number.isSafeInteger(target) || target < 0 || target >= parsed.length ||
+        lines[target] !== lines[index] + offset) {
+      throw new Error(`第 ${lines[index]} 行：相对跳转目标无效或行号含糊`);
+    }
+    return target;
+  };
   const steps: QuestStep[] = parsed.map((step, index) => {
-    if (step.kind === "goto") return { kind: "goto", target: resolveLabel(step.label, index) };
+    if (step.kind === "goto") return "offset" in step
+      ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
+      : { kind: "goto", target: resolveLabel(step.label, index) };
+    if (step.kind === "waitmap" && step.offset !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveOffset(step.offset, index), relative: true };
     if (step.kind === "waitmap" && step.failureLabel !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveLabel(step.failureLabel, index) };
     return step;
   });
