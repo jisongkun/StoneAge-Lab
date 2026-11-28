@@ -269,3 +269,17 @@ test('batch promotes evidenced turns and quick battle only, and retains unsuppor
   assert.equal(invalid.status, 'blocked'); assert.deepEqual(invalid.blockers.map((x: any) => x.command), ['w', 'set']);
  } finally { rmSync(root, {recursive:true, force:true}); }
 });
+
+test('batch recognizes only evidenced LL numeric forms', () => {
+ const root = mkdtempSync(join(tmpdir(), 'quest-batch-ll-'));
+ try {
+  const assa = join(root,'assa'), out = join(root,'out'); mkdirSync(assa);
+  writeFileSync(join(assa,'a.txt'), 'LL 1,2,1|5|9\nend\n');
+  writeFileSync(join(assa,'b.txt'), 'LL 0,料理,肉|水\nend\n');
+  writeFileSync(join(assa,'c.txt'), 'LL 1,2,1|11-14\nend\n');
+  execFileSync(process.execPath, ['client/tools/quest-batch.ts','--assa',assa,'--out',out], {stdio:'pipe'});
+  const [valid, names, range] = JSON.parse(readFileSync(join(out,'report.json'),'utf8')).files;
+  assert.equal(valid.status,'candidate'); assert.equal(valid.candidate.steps[0].kind,'assaMix');
+  assert.equal(names.blockers[0].command,'ll'); assert.equal(range.blockers[0].command,'ll');
+ } finally { rmSync(root,{recursive:true,force:true}); }
+});

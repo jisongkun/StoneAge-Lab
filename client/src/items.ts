@@ -121,6 +121,7 @@ export class ItemWindow {
   private selPet = -1;     // nSelectPet：宠物页显示的宠物格位
   private mix = new Map<number, number>(); // ItemBuffer.mixFlag：格位 → 标记种类（MIX）
   private anim: MixAnim | null = null;     // pActPet2：合成中的宠物
+  private scriptMix: Pick<MixAnim, "pet" | "skill"> | null = null;
   private jigsaw = -1;                     // JigsawIdx：打开着的拼图底板格位（-1 没开）
   private lastClick = { slot: -1, at: 0 };
   private host: ItemHost;
@@ -362,7 +363,7 @@ export class ItemWindow {
    */
   startMix(pet: PetInfo, sk: PetSkill): boolean {
     const kind = MIX_SKILL[sk.id];
-    if (kind === undefined || this.anim) return false;
+    if (kind === undefined || this.anim || this.scriptMix) return false;
     const slots = [...this.mix.entries()].filter(([, f]) => f === kind).map(([s]) => s).sort((a, b) => a - b);
     if (slots.length < 2) return false;
     this.anim = { pet: pet.slot, skill: sk.slot, sprite: pet.sprite, x: 750, y: 240, spd: 11, target: slots[0], last: false,
@@ -375,13 +376,24 @@ export class ItemWindow {
     const pet = this.host.petList().find(entry => entry.slot === petSlot);
     const skill = pet && cookingSkill(pet);
     const selected = [...new Set(slots)];
-    if (!pet || !skill || this.anim || this.held >= 0 || selected.length < 2) return false;
+    if (!pet || !skill || this.anim || this.scriptMix || this.held >= 0 || selected.length < 2) return false;
     if (!selected.every(slot => this.inv.items.some(item => item.slot === slot && isCookingMaterial(item)))) return false;
     if (!this.open) this.toggle();
     this.setPetPage(false);
     this.wndNo = 0;
     this.mix = new Map(selected.map(slot => [slot, MIX.COOK]));
     return this.startMix(pet, skill);
+  }
+
+  requestScriptMix(pet: number, skill: number, slots: readonly number[]): boolean {
+    if (this.anim || this.scriptMix || this.held >= 0 || this.mix.size > 0) return false;
+    this.scriptMix = { pet, skill };
+    this.host.petSkill(pet, skill, slots.join("|"));
+    return true;
+  }
+
+  finishScriptMix(pet: number, skill: number) {
+    if (this.scriptMix?.pet === pet && this.scriptMix.skill === skill) this.scriptMix = null;
   }
 
   /** lssproto_PS_recv：结果为 0 时"失败！"，然后宠物走回去 */

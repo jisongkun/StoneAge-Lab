@@ -1,4 +1,4 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
 import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay } from "./quest-assa.ts";
@@ -34,6 +34,7 @@ export interface QuestPort {
   closeShop?(window: S2CShopWindow): boolean;
   renamePet?(pets: S2CPets, slot: number, name: string): boolean;
   setBattlePet?(pets: S2CPets, slot: number): boolean;
+  mix?(inventory: S2CInventory, pets: S2CPets, petSlot: number, skillSlot: number, slots: readonly number[], signal: AbortSignal): Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>;
   stop(): void;
 }
 
@@ -45,6 +46,31 @@ function petAt(pets: S2CPets | null | undefined, slot: number): PetInfo | undefi
   return all.find(p => (p.slot ?? 0) === slot);
 }
 function idleForPet(view: QuestView): boolean { return !view.moving && !view.fighting && !view.dialog && !view.shop; }
+
+// A single newly marked item must explain the entire inventory delta after
+// consuming one from every selected slot. An unmarked stack is ambiguous.
+function confirmsMix(before: S2CInventory, after: S2CInventory, slots: readonly number[]): boolean {
+  if ((after.gold ?? 0) !== (before.gold ?? 0) || !validInventory(after)) return false;
+  const selected = new Set(slots);
+  const expected = before.items.flatMap(item => selected.has(item.slot)
+    ? item.pile === 1 ? [] : [{...item, pile: item.pile - 1}]
+    : [item]);
+  const canonical = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
+  const remaining = (items: InvItem[]) => items.map(canonical).sort();
+  const expectedText = JSON.stringify(remaining(expected));
+  return after.items.some((item, index) => {
+    const old = before.items.find(entry => entry.slot === item.slot);
+    return item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 45 && item.merged === true && item.pile === 1 &&
+      (!old || canonical(old) !== canonical(item)) && JSON.stringify(remaining(after.items.filter((_, i) => i !== index))) === expectedText;
+  });
+}
+
+function validInventory(inventory: S2CInventory): boolean {
+  if (!Array.isArray(inventory.items) || !Number.isSafeInteger(inventory.gold ?? 0)) return false;
+  const slots = inventory.items.map(item => item.slot ?? 0);
+  return new Set(slots).size === slots.length && inventory.items.every(item => Number.isInteger(item.slot ?? 0) && (item.slot ?? 0) >= 0 && (item.slot ?? 0) < EQUIP_SLOTS + 45 &&
+    Number.isSafeInteger(item.id) && item.id > 0 && Number.isSafeInteger(item.pile) && item.pile >= 1);
+}
 
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
 const maxInstructions = 10000;
@@ -209,6 +235,34 @@ export async function runQuestSteps(
             if (!result || result.name !== pet.name || result.sprite !== pet.sprite || (next.pets.battle ?? 0) !== step.slot || result.state !== "battle") throw new Error("切换战宠结果不符");
             return true;
           }, 5000, "等待战宠切换结果超时", signal);
+          break;
+        }
+        case "assaMix": {
+          const current = view(), before = current.inventory, pets = current.pets;
+          const slots = step.slots;
+          if (!Number.isInteger(step.petSlot) || step.petSlot < 0 || step.petSlot > 4 || !Number.isInteger(step.skillSlot) || step.skillSlot < 0 || step.skillSlot > 6 ||
+              !Array.isArray(slots) || slots.length < 2 || slots.length > 15 || slots.some(slot => !Number.isInteger(slot) || slot < 9 || slot > 23) || new Set(slots).size !== slots.length) throw new Error("LL 槽位无效");
+          if (!idleForPet(current) || !before || !pets || !validInventory(before)) throw new Error("加工需要背包、宠物和空闲角色");
+          const pet = petAt(pets, step.petSlot);
+          if (!pet || !(pet.hp > 0) || pet.state === "mail" || pet.state === "ride" || (pets.ride ?? 0) === step.petSlot || !Array.isArray(pet.skills)) throw new Error("加工宠物不可用");
+          const skills = pet.skills.filter(skill => (skill.slot ?? 0) === step.skillSlot);
+          if (skills.length !== 1 || (skills[0].id !== 200 && skills[0].id !== 201)) throw new Error("指定技能不是加工或料理");
+          const cooking = skills[0].id === 201;
+          if (before.items.filter(item => item.slot >= 9 && item.slot < 54).length >= 45) throw new Error("加工需要空背包格");
+          for (const slot of slots) {
+            const item = before.items.find(entry => entry.slot === slot);
+            if (!item || !Number.isInteger(item.flags) || !(item.flags & 2) || !!(item.flags & 4) !== cooking) throw new Error("加工材料无效或类型不符");
+          }
+          if (!port.mix) throw new Error("加工不可用");
+          const ordered = [...slots].sort((a, b) => a - b);
+          const response = await port.mix(before, pets, step.petSlot, step.skillSlot, ordered, signal);
+          signal.throwIfAborted();
+          const after = view();
+          if (!idleForPet(after) || after.floor !== current.floor || after.floorRevision !== current.floorRevision ||
+              after.x !== current.x || after.y !== current.y || after.corrected !== current.corrected ||
+              after.pets !== pets || response.inventory === before || after.inventory !== response.inventory ||
+              !response.result || response.result.t !== "PetSkillResult" || !response.result.ok || (response.result.pet ?? 0) !== step.petSlot || (response.result.skill ?? 0) !== step.skillSlot ||
+              !confirmsMix(before, response.inventory, ordered)) throw new Error("加工结果失败或无法确认，已停止");
           break;
         }
         case "delay":

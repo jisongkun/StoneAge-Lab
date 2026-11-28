@@ -16,6 +16,7 @@ export type QuestStep =
   | { kind: "assaUseItem"; text: string }
   | { kind: "assaRenamePet"; slot: number; name: string }
   | { kind: "assaBattlePet"; slot: number }
+  | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[] }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
   | { kind: "end" }
@@ -113,6 +114,12 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   if (renamePet && isPlainAssaPetName(renamePet[2])) return { kind: "assaRenamePet", slot: Number(renamePet[1]) - 1, name: renamePet[2] };
   const battlePet = /^chpet[ \t]+([1-5])[ \t]*$/iu.exec(line.slice(pos));
   if (battlePet) return { kind: "assaBattlePet", slot: Number(battlePet[1]) - 1 };
+  const mix = /^ll[ \t]+([1-5])[ \t]*,[ \t]*([1-7])[ \t]*,[ \t]*(\d+(?:[ \t]*\|[ \t]*\d+)+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (mix) {
+    const slots = mix[3].split("|").map(value => Number(value.trim()));
+    if (slots.some(slot => !Number.isInteger(slot) || slot < 1 || slot > 15) || new Set(slots).size !== slots.length) fail("LL 需要至少两个不重复的 1 至 15 背包格");
+    return { kind: "assaMix", petSlot: Number(mix[1]) - 1, skillSlot: Number(mix[2]) - 1, slots: slots.map(slot => slot + 8).sort((a, b) => a - b) };
+  }
   const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (ifitem && isPlainAssaItemText(ifitem[1])) {
     const target = ifitem[2];

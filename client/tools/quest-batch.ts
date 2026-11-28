@@ -90,7 +90,7 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifpet|chname|chpet|w|set)$/.test(instruction.command)) {
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifpet|chname|chpet|w|set|ll)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source);
         if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1))) throw new Error("No supported feather name or description matches this literal.");

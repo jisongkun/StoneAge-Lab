@@ -9,6 +9,7 @@ import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestSteps } from "./quest-runner.ts";
+import type { S2CPetSkillResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
 import { herbQuestComplete } from "./quest-herb.ts";
@@ -661,6 +662,14 @@ class FieldScreen implements Screen {
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
   }
 
+  requestQuestMix(pet: number, skill: number, slots: readonly number[]) {
+    return this.menus.items.requestScriptMix(pet, skill, slots);
+  }
+
+  finishQuestMix(pet: number, skill: number) {
+    this.menus.items.finishScriptMix(pet, skill);
+  }
+
   prepareQuestAutomation() {
     reconnectEncounter = null;
     this.stopEncounter();
@@ -1225,6 +1234,7 @@ let questRevision = 0;
 let questReady = false, inventoryReady = false;
 let floorRevision = 0;
 let routeRequest = 0;
+let mixPingSeq = 0;
 function localQuestState(): AdultQuestState | null {
   if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
   return { floor: field.floor, level: selfStatus.level, items: inventory.items, quests: questLog };
@@ -1324,6 +1334,55 @@ export function openQuestPort(friendship: boolean, { manageMovement = true } = {
       if (!pet || pet.hp <= 0 || pet.state === "ride" || expected.ride === slot) return false;
       net.send({ t: "PetState", slot, state: "battle" });
       return true;
+    },
+    async mix(expectedInventory, expectedPets, petSlot, skillSlot, slots, signal) {
+      const active = currentQuestScreen();
+      signal.throwIfAborted();
+      if (!active || !inventoryReady || inventory !== expectedInventory || pets !== expectedPets) throw new Error("宠物或背包已变化");
+      return new Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>((resolve, reject) => {
+        const seq = --mixPingSeq; // 连接的定时心跳使用正数。
+        let fenceRetry: ReturnType<typeof setInterval> | undefined;
+        const endWait = () => {
+          clearTimeout(timer);
+          signal.removeEventListener("abort", abort);
+        };
+        const fail = (reason: unknown) => { endWait(); reject(reason); };
+        const abort = () => fail(signal.reason);
+        const timer = setTimeout(() => fail(new Error("等待合成回执超时")), 5000);
+        const unlisten = () => { offResult(); offPong(); };
+        const settleRequest = () => {
+          clearInterval(fenceRetry);
+          unlisten();
+          active.finishQuestMix(petSlot, skillSlot);
+        };
+        const offResult = net.on("PetSkillResult", result => {
+          if (result.pet !== petSlot || result.skill !== skillSlot) return;
+          settleRequest();
+          endWait();
+          if (field !== f || app.net !== net || f.self?.id !== selfId || !inventoryReady) {
+            reject(new Error("角色已变化"));
+          } else {
+            resolve({ result, inventory });
+          }
+        });
+        const offPong = net.on("Pong", pong => {
+          if (pong.seq !== seq) return;
+          settleRequest();
+          fail(new Error("服务器未返回合成结果"));
+        });
+        signal.addEventListener("abort", abort, { once: true });
+        if (!active.requestQuestMix(petSlot, skillSlot, slots)) {
+          unlisten();
+          fail(new Error("请先结束当前的道具操作或合成"));
+          return;
+        }
+        // 服务端顺序处理这两条消息。限流可能丢掉 Ping，只补发 Ping，绝不重发合成。
+        fenceRetry = setInterval(() => {
+          if (app.net === net) net.send({ t: "Ping", seq });
+          else { settleRequest(); fail(new Error("角色已变化")); }
+        }, 1000);
+        net.send({ t: "Ping", seq });
+      });
     },
     interact(x, y) {
       const self = f.self;

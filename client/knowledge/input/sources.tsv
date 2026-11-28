@@ -312,3 +312,5 @@ STW 历史情报	STW 6.0 任务情报摘记	repo:/client/knowledge/input/stw-v60
 本地资料	本服任务敌人与战斗组	repo:/gamedata/battle/enemy1.txt	quest-mission-v60-001,quest-mission-v60-008	needs-check	静态敌人记录，不证明可触发战斗。
 本地资料	本服任务战斗组	repo:/gamedata/battle/group1.txt	quest-mission-v60-001,quest-mission-v60-008	needs-check	静态战斗组记录，不证明可触发战斗。
 本地资料	本服任务日志配置	repo:/gamedata/jobdaily.txt	quest-mission-v60-008,quest-mission-v60-009	needs-check	日志事件状态映射，不证明任务入口及全流程可用。
+STW 历史情报	STW 7.0 任务情报摘记	repo:/client/knowledge/input/stw-v70-notes.md	quest-mission-v70-006,quest-mission-v70-012,quest-mission-v70-019,quest-mission-v70-020	needs-check	历史攻略存在内部差异，本服任务流程未验证。
+本地资料	本服任务与料理物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v70-006,quest-mission-v70-012,quest-mission-v70-019,quest-mission-v70-020	needs-check	静态物品记录不证明任务交付、奖励或配方可用。

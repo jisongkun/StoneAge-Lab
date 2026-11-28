@@ -40,7 +40,7 @@ const knownCommands = new Set([
   "ifitem", "ifpet", "ifpos", "ifmap", "print", "end", "set", "say", "nearpos",
   "walkpos", "delay", "waitmap", "w", "waitdlg", "button", "pause", "goto",
   "label", "cls", "call", "useitem", "buy", "doffitem", "sellitem", "lclick",
-  "moveitem", "chname", "chmap", "chpet",
+  "moveitem", "chname", "chmap", "chpet", "ll",
 ]);
 const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
 const ambiguousCommands = new Set(["ifitem", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label"]);

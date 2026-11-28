@@ -28,6 +28,8 @@ const CASES = {
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
+  'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
+  'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -307,6 +309,28 @@ async function checkAssaTurnAndQuick(page, trace, observerTrace) {
   return {directions:want,observerConfirmed:true,quickBattleOnOff:true};
 }
 
+async function checkAssaMix(page, trace, fixture) {
+  const loadout = await trace.evt('Pets', m => m.pets?.some(p => (p.slot ?? 0) === fixture.pet));
+  const selected = loadout.pets.find(p => (p.slot ?? 0) === fixture.pet);
+  assert.ok(selected.skills.some(skill => (skill.slot ?? 0) === fixture.skill && skill.id === fixture.skillId));
+  const before = await trace.evt('Inventory', m => m.items?.length === fixture.materials.length);
+  assert.deepEqual(before.items.map(({slot,id}) => [slot,id]),fixture.materials);
+  const first = trace.received.length;
+  assert.deepEqual(await executeFixtureScript(page,fixture.source + '\nend'),[1,2]);
+  const receipt = await trace.evt('PetSkillResult', m => (m.pet ?? 0) === fixture.pet && (m.skill ?? 0) === fixture.skill);
+  assert.equal(receipt.ok,true);
+  const index = trace.received.indexOf(receipt);
+  const after = trace.received.slice(first,index).find(m => m.t === 'Inventory' && m.items?.length === 1 && m.items[0].merged);
+  assert.ok(after, 'Native inventory must record the remaining item before the result frame');
+  const item = after.items[0];
+  assert.equal(item.pile ?? 1,1);
+  assert.equal(after.gold ?? 0,before.gold ?? 0);
+  const requests = trace.sent.filter(m => m.t === 'PetSkillUse').map(({pet,skill,data}) => ({pet:pet ?? 0,skill:skill ?? 0,data}));
+  assert.deepEqual(requests,[{pet:fixture.pet,skill:fixture.skill,data:fixture.materials.map(([slot]) => slot).join('|')}]);
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand' || m.t === 'Move' || m.t === 'ItemMove'));
+  return {used:fixture.materials.map(([slot,id]) => ({slot,id})), output:{slot:item.slot,id:item.id,name:item.name}, refundedMaterial:fixture.materials.some(([,id]) => id === item.id)};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -317,20 +341,27 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
-    let petSql = '';
-    if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch') {
+    let petSql = '', itemSql = '';
+    if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch' || def.mix) {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
       if (def.kind === 'pet-assa') pets[0].free = '玛蕾菲雅';
+      if (def.mix) {
+        const {pet,skill,skillId,materials} = def.mix;
+        pets[pet].skills[skill] = skillId;
+        const items = Array(54).fill(null);
+        for (const [slot,id] of materials) items[slot] = {id,n:1};
+        itemSql = ",items='" + JSON.stringify(items) + "'";
+      }
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
     }
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
-      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql} WHERE id=${Number(charId)}`]);
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
       const observerId = await seedCharacter(url,observer);
@@ -384,6 +415,14 @@ async function runCase(id, opts) {
       const watcher = await context.newPage(), observerTrace = traceSocket(watcher, errors, port);
       await login(watcher,url,observerTrace,def.floor,observer);
       turn = await checkAssaTurnAndQuick(page, trace, observerTrace);
+    } else if (def.kind === 'mix-assa') {
+      mix = await checkAssaMix(page, trace, def.mix);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page,url,trace,def.relogFloor);
+      const persisted = await trace.evt('Inventory', m => m.items?.length === 1 && m.items[0].id === mix.output.id);
+      assert.equal(persisted.items[0].slot,mix.output.slot);
+      assert.equal(persisted.items[0].merged,true);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -485,6 +524,7 @@ async function runCase(id, opts) {
       ...(petScript ? {petScript} : {}),
       ...(petBatch ? {petBatch} : {}),
       ...(turn ? {turn} : {}),
+      ...(mix ? {mix} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
