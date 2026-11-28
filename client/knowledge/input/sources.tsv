@@ -296,3 +296,8 @@ We Love SA	火城精灵召唤	https://bbs.welovesa.com/mission.php?mission_id=61
 本服	水城爱情故事 NPC 配置	repo:/gamedata/npc/add80/eden2/love.create	quest-mission-v30-005,quest-mission-v30-007	ready
 本服	水城爱情故事旧脚本	repo:/gamedata/npc/add80/eden2/love	quest-mission-v30-005,quest-mission-v30-007	ready
 本服	水城手环与任务道具	repo:/gamedata/item/itemset6.txt	quest-mission-v30-005,quest-mission-v30-007	ready
+本服	风城王子 NPC 配置及任务脚本	repo:/gamedata/npc/eden3/prince	quest-mission-v40-004	ready
+本服	水城公主 NPC 配置及任务脚本	repo:/gamedata/npc/eden3/princess	quest-mission-v40-008	ready
+本服	伊塔工作室吉德任务脚本	repo:/gamedata/npc/eden3/karo/kidd	quest-mission-v40-008	ready
+本服	伊甸任务道具	repo:/gamedata/item/itemset6.txt	quest-mission-v40-004,quest-mission-v40-008	ready
+历史客户端	STW 任务情报核对记录	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v40-004,quest-mission-v40-008	ready
