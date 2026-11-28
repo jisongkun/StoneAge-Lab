@@ -11,6 +11,7 @@ export type QuestStep =
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "assaButton"; choice: "confirm" }
   | { kind: "assaBuy"; index: number; quantity: number }
+  | { kind: "assaUseItem"; text: string }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
   | { kind: "end" }
@@ -105,6 +106,8 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
   }
   if (/^button[ \t]+(?:确定|確定)[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return { kind: "assaButton", choice: "confirm" };
+  const useItem = /^useitem[ \t]+\?([^\s,]+)[ \t]*$/iu.exec(line.slice(pos));
+  if (useItem && isPlainAssaItemText(useItem[1])) return { kind: "assaUseItem", text: useItem[1] };
   const buy = /^buy[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (buy) {
     const index = Number(buy[1]), quantity = Number(buy[2]);

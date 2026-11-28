@@ -1,8 +1,9 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
 import { isPlainAssaItemText, isPlainAssaSay } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
+import { featherDestinations } from "./quest-feathers.ts";
 
 export interface QuestView {
   floor: number;
@@ -24,6 +25,7 @@ export interface QuestPort {
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
+  useWarpItem?(inventory: S2CInventory, item: InvItem): boolean;
   closeShop?(window: S2CShopWindow): boolean;
   stop(): void;
 }
@@ -258,6 +260,34 @@ export async function runQuestSteps(
             return next.inventory && next.inventory !== before && next.shop && next.shop !== window ? next.shop : undefined;
           }, 5000, "等待购买结果超时", signal);
           buyShop = refreshed; purchasedShop = refreshed;
+          break;
+        }
+        case "assaUseItem": {
+          if (!isPlainAssaItemText(step.text)) throw new Error("useitem 文字无效");
+          const current = view(), before = current.inventory;
+          if (!before || current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) throw new Error("使用羽毛需要背包和空闲角色");
+          const text = simplifyCharacters(step.text);
+          const matches = before.items.filter(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
+            (simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text)));
+          if (matches.length !== 1) throw new Error("背包中没有唯一匹配的道具");
+          const item = matches[0], destination = featherDestinations[item.id];
+          if (!destination || !item.usable || item.type !== 16 || item.field !== 2 || (item.target ?? 0) !== 0 || item.equip !== -1 ||
+              !Number.isSafeInteger(item.pile) || item.pile < 1 || before.items.filter(other => other.slot === item.slot).length !== 1) throw new Error("匹配的道具不是可用的单人传送羽毛");
+          const [floor, x, y] = destination, revision = current.floorRevision!, pile = item.pile, slot = item.slot, id = item.id;
+          if (!port.useWarpItem || !port.useWarpItem(before, item)) throw new Error("使用羽毛不可用或背包已变化");
+          await wait(() => {
+            const next = view();
+            if (next.moving || next.fighting || next.dialog || next.shop) throw new Error("传送期间角色或窗口已变化");
+            if (!Number.isSafeInteger(next.floorRevision)) throw new Error("传送期间地图回执不可用");
+            const arrived = next.floorRevision !== revision;
+            if (arrived && (next.floor !== floor || next.x !== x || next.y !== y)) throw new Error("羽毛传送落点不符");
+            const updated = next.inventory && next.inventory !== before;
+            if (updated) {
+              const remaining = next.inventory!.items.filter(entry => entry.slot === slot);
+              if (pile === 1 ? remaining.length !== 0 : remaining.length !== 1 || remaining[0].id !== id || remaining[0].pile !== pile - 1) throw new Error("羽毛消耗结果不符");
+            }
+            return arrived && updated ? true : undefined;
+          }, 5000, "等待羽毛传送和消耗结果超时", signal);
           break;
         }
         case "waitdlg":

@@ -1258,6 +1258,15 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
       modal = null;
       return true;
     },
+    useWarpItem(expectedInventory, item) {
+      if (field !== f || app.net !== net || f.self?.id !== selfId || partyActive() || f.locked || f.questMoving(performance.now())
+          || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()
+          || !inventoryReady || inventory !== expectedInventory || inventory.items.find(entry => entry.slot === item.slot) !== item) {
+        return false;
+      }
+      net.send({ t: "ItemUse", slot: item.slot, target: 0 });
+      return true;
+    },
     interact(x, y) {
       const self = f.self;
       if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;

@@ -1,6 +1,7 @@
 package world
 
 import (
+	"fmt"
 	"sa/server/internal/data"
 	"sa/server/internal/proto"
 	"testing"
@@ -94,5 +95,41 @@ func TestQuestRouteScenicUsesVerifiedStart(t *testing.T) {
 	result, ok := find[*proto.QuestRouteResult](cl.take())
 	if !ok || !result.OK || result.Request != 47 || result.Origin != (proto.RoutePoint{Floor: 1000, X: 90, Y: 99}) || len(result.Segments) != 0 {
 		t.Fatalf("expected arrival at the verified scenic route start: %+v", result)
+	}
+}
+
+func TestQuestRouteHotelKatanUsesVerifiedEntrance(t *testing.T) {
+	for _, tc := range []struct{ x, y int }{{27, 23}, {27, 24}} {
+		t.Run(fmt.Sprintf("%d_%d", tc.x, tc.y), func(t *testing.T) {
+			w, db, _ := setup(t)
+			c := newChar(t, db, "routehotel", 1300, tc.x, tc.y)
+			cl := &fakeClient{}
+			w.Enter(c, cl)
+			cl.take()
+			w.QuestRoute(int(c.ID), cl, 48, "hotel-katan")
+			result, ok := find[*proto.QuestRouteResult](cl.take())
+			if !ok || !result.OK || result.Origin != (proto.RoutePoint{Floor: 1300, X: tc.x, Y: tc.y}) {
+				t.Fatalf("expected valid route to hotel entrance: %+v", result)
+			}
+			if tc.y == 23 && len(result.Segments) != 0 {
+				t.Fatalf("expected zero-step route: %+v", result)
+			}
+			if tc.y == 24 && (len(result.Segments) == 0 || result.Segments[len(result.Segments)-1].To != (proto.RoutePoint{Floor: 1300, X: 27, Y: 23})) {
+				t.Fatalf("wrong entrance: %+v", result)
+			}
+		})
+	}
+}
+
+func TestQuestRouteHotelKatanCanConfirmDestination(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routehotelend", 1400, 74, 102)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 49, "hotel-katan")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Origin != (proto.RoutePoint{Floor: 1400, X: 74, Y: 102}) {
+		t.Fatalf("expected server-confirmed destination: %+v", result)
 	}
 }

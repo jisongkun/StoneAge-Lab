@@ -10,7 +10,7 @@ test('invalid concurrency and unknown or duplicate cases are rejected before lau
 
 test('default browser batch includes every currently runnable preset', () => {
   const { cases } = parseArgs([]);
-  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic']) assert.ok(cases.includes(id), id);
+  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan']) assert.ok(cases.includes(id), id);
   assert.deepEqual(parseArgs(['--cases', 'friendship,adult']).cases, ['friendship', 'adult']);
 });
 

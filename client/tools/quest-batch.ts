@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFile
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
 import { scanAssaScript } from "../src/quest-assa.ts";
+import { mayMatchFeather } from "../src/quest-feathers.ts";
 
 type Group = "assa" | "stw";
 type LineReport = { line: number; source: string; status: string; command?: string; reason?: string };
@@ -70,8 +71,12 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|end|label|goto|ifmap|ifpos|ifitem)$/.test(instruction.command)) {
-      try { validateQuestLineSyntax(source); return { line, source, status: "supported", command: instruction.command }; }
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem)$/.test(instruction.command)) {
+      try {
+        validateQuestLineSyntax(source);
+        if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1))) throw new Error("No supported feather name or description matches this literal.");
+        return { line, source, status: "supported", command: instruction.command };
+      }
       catch (error) { reason = String(error); }
     }
     return { line, source, status: "blocked", ...(instruction ? { command: instruction.command } : {}), reason: reason || "Command semantics are not supported for conversion." };

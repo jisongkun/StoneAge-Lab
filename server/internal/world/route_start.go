@@ -55,6 +55,8 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 1400, X: 70, Y: 90}}
 	case "herb":
 		goals = []data.RoutePoint{{Floor: 3110, X: 15, Y: 15}}
+	case "hotel-katan":
+		goals = []data.RoutePoint{{Floor: 1300, X: 27, Y: 23}}
 	case "scenic":
 		goals = []data.RoutePoint{{Floor: 1000, X: 90, Y: 99}}
 	default:

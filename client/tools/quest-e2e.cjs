@@ -23,10 +23,12 @@ const CASES = {
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
+  'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
-  scenic: { title: '运行萨姆吉尔村看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69} },
+  scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
+  'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan'];
 
 function parseArgs(args) {
   const options = {};
@@ -204,6 +206,22 @@ async function checkShopBuy(page, trace, gold) {
   return {shop:list.title, item:13065, goldBefore:before.gold, goldAfter:after.gold, continuedTo:{x:22,y:15}, verifiedDescriptionBranch:true};
 }
 
+async function checkWarpItem(page, trace) {
+  const feather = (await trace.evt('Inventory', m => m.items?.some(item => item.id === 13065)))
+    .items.find(item => item.id === 13065);
+  const before = trace.received.length;
+  const lines = await executeFixtureScript(page, 'useitem ?福爾德村\nwaitmap 5000,4\nend');
+  assert.deepEqual(lines,[1,2,3]);
+  const arrival = trace.received.slice(before).find(m => m.t === 'EnterFloor');
+  assert.ok(arrival);
+  assert.deepEqual({floor:arrival.floor,x:arrival.x,y:arrival.y},{floor:5000,x:45,y:53});
+  assert.ok(trace.received.slice(before).some(m => m.t === 'Inventory' && !m.items?.some(item => item.id === 13065)));
+  await assert.rejects(executeFixtureScript(page, 'useitem ?福爾德村\nend'), /背包|道具|羽毛/);
+  const requests = trace.sent.filter(m => m.t === 'ItemUse').map(({slot,target}) => ({slot,target:target ?? 0}));
+  assert.deepEqual(requests,[{slot:feather.slot,target:0}]);
+  return {slot:feather.slot,floor:arrival.floor,x:arrival.x,y:arrival.y,consumed:true};
+}
+
 async function checkNpcAssa(page, trace) {
   await page.waitForFunction(() => [...window.sa.field.actors.values()]
     .some(actor => actor.kind === 'npc' && actor.x === 57 && actor.y === 124));
@@ -256,8 +274,20 @@ async function runCase(id, opts) {
     if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
     if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
-    } else if (def.kind === 'shop-buy') {
+    } else if (def.kind === 'shop-buy' || def.kind === 'warp-item') {
       purchase = await checkShopBuy(page, trace, def.gold);
+      if (def.kind === 'warp-item') {
+        purchase.warp = await checkWarpItem(page, trace);
+        initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+        assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+        assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+        await page.close();
+        page = await context.newPage(); trace = traceSocket(page, errors, port);
+        await login(page,url,trace,def.relogFloor);
+        const arrival = await trace.evt('EnterFloor', m => m.floor === def.relogFloor);
+        assert.deepEqual({x:arrival.x,y:arrival.y},{x:45,y:53});
+        assert.ok(!(await trace.evt('Inventory')).items?.some(item => item.id === 13065));
+      }
     } else if (def.kind === 'npc-assa') {
       npc = await checkNpcAssa(page, trace);
     } else if (def.kind === 'pet') {
@@ -274,15 +304,16 @@ async function runCase(id, opts) {
     } else {
       await page.locator('#assistant-tab-tasks').click();
       const stop = page.getByRole('button',{name:'停止任务',exact:true}), status = page.locator('#assistant-tasks p[role=status]').first();
-      if (def.kind === 'scenic') await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill('10级MM看风景');
+      if (def.alias) await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(def.alias);
       await page.getByRole('button',{name:def.title,exact:true}).click();
-      if (def.kind === 'scenic') {
+      if (def.kind === 'scenic' || def.kind === 'travel') {
         await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && m.segments?.length > 0);
-        await waitForPreset(stop, status, '已到达萨姆吉尔村（78,69）', 30000);
+        await waitForPreset(stop, status, def.expected, def.kind === 'travel' ? 120000 : 30000);
         const terminal = await trace.evt('QuestRouteResult', m => m.request === 3);
         assert.deepEqual(terminal.origin, def.end);
-        assert.ok(trace.sent.filter(m => m.t === 'Move').length >= 39);
+        assert.ok(trace.sent.filter(m => m.t === 'Move').length >= def.minMoves);
         assert.ok(!trace.sent.some(m => m.t === 'Chat' || m.t === 'Talk' || m.t === 'NpcWindowReply'));
+        if (def.floorSequence) assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), def.floorSequence);
       } else if (def.kind === 'battle') {
         await trace.evt('BattleStart', m => !m.watch && !m.event, 30000);
         await status.filter({hasText:'战斗中'}).waitFor({timeout:10000});
