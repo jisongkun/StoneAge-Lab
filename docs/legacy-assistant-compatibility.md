@@ -27,9 +27,9 @@
 - `dir(x,y)` 定位相邻 NPC 并调用 `Turn`、`Talk`。
 - `waitdlg(...)` 检查本次 NPC 的 `NpcWindow`，匹配窗口文本或序号。
 - `button(...)` 使用实际窗口的 NPC ID、序号和按钮，发送 `NpcWindowReply`。一份窗口匹配只可消费一次。
-- ASSA `.asc` 兼容片段支持 `walkpos x,y`、`chmap x,y` 和 `waitmap 楼层,秒数`。SaSH 超时使用毫秒。文件可用 UTF-8 或 Big5 载入。带失败跳转的 ASSA 指令在执行前报告行号。
+- ASSA `.asc` 支持 `walkpos x,y`、`chmap x,y` 和 `waitmap 楼层,秒数`。`waitmap` 可以指定明确的失败标签，运行器在超时后转到该标签。SaSH 超时使用毫秒。文件支持 UTF-8 和 Big5。相对跳转和带跳转的 ASSA `waitdlg` 尚未适配。
 
-这是一套可审阅的逐行指令子集。使用文字常量，执行前解析完整脚本。Lua 表达式、循环、桌面操作和旧脚本的分支跳转需要后续逐项适配。
+这是一套可审阅的逐行指令子集。使用文字常量，执行前解析完整脚本。Lua 表达式、循环、桌面操作及其余分支语法尚未适配。
 
 ## 本服任务锚点
 
