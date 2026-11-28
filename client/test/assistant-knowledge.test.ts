@@ -340,3 +340,77 @@ test("destroy aborts optional coverage and ignores its late result", async () =>
   assert.equal(status.textContent, "条目状态：核对状态未知");
   assert.equal(root.children.length, 0);
 });
+
+test("browses task eras and opens an article without entering a query", async () => {
+  const { root, mounted, find } = setup();
+  await mounted.ready;
+  for (const name of ["任务", "物品装备", "宠物", "精灵魔法", "骑乘", "技能", "地图", "商店", "料理", "合成", "融合", "职业", "转生", "家族"]) find(name);
+  find("任务").dispatch("click");
+  const versions = root.all().filter(e => e.tagName === "button").map(e => e.textContent);
+  assert.ok(versions.indexOf("1.82") < versions.indexOf("8.0"));
+  assert.ok(versions.indexOf("8.0") < versions.indexOf("8.5（后续版本）"));
+  find("1.82").dispatch("click");
+  find("弥生与日美子").dispatch("click");
+  assert.match(root.textContent, /仙尼亚的花/);
+  find("返回任务列表").dispatch("click");
+  find("弥生与日美子");
+  find("返回版本目录").dispatch("click");
+  find("8.0").dispatch("click");
+  find("思念故乡的贝克").dispatch("click");
+  assert.match(root.textContent, /不可思议的贝壳/);
+  find("返回任务列表").dispatch("click");
+  find("返回版本目录").dispatch("click");
+  find("8.5（后续版本）").dispatch("click");
+  find("战斗的号角");
+});
+
+test("browses named records through volumes and restores context after search", async () => {
+  const { root, mounted, find } = setup();
+  await mounted.ready;
+  find("宠物").dispatch("click");
+  find("宠物目录 · 编号 0–49").dispatch("click");
+  find("乌力（1）").dispatch("click");
+  assert.match(root.textContent, /成长参数/);
+  find("返回记录列表").dispatch("click");
+  find("乌力乌力（2）");
+  const search = find("搜索百科");
+  search.value = "100";
+  search.dispatch("input");
+  find("奥卡洛斯（100）");
+  search.value = "";
+  search.dispatch("input");
+  find("乌力（1）");
+  find("返回分卷目录").dispatch("click");
+  find("下一页").dispatch("click");
+  const first = root.all().find(e => e.tagName === "button" && e.textContent.startsWith("宠物目录 · 编号"));
+  assert.ok(first);
+  const volume = first.textContent;
+  first.dispatch("click");
+  find("返回分卷目录").dispatch("click");
+  find(volume);
+  find("上一页");
+});
+
+test("browse keeps quest list page and exposes verified task and native log", async () => {
+  const executed: string[] = [];
+  const logs: number[] = [];
+  const { mounted, find } = setup({
+    hasVerifiedPreset: (entry: { id: string }) => entry.id === "quest-mission-v182-003",
+    runVerifiedPreset: (entry: { id: string }) => executed.push(entry.id),
+    openQuestLog: (id: number) => logs.push(id),
+  });
+  await mounted.ready;
+  find("任务").dispatch("click");
+  find("1.82").dispatch("click");
+  find("弥生与日美子").dispatch("click");
+  find("运行已验证任务").dispatch("click");
+  find("打开任务日志").dispatch("click");
+  assert.deepEqual(executed, ["quest-mission-v182-003"]);
+  assert.deepEqual(logs, [2]);
+  find("返回任务列表").dispatch("click");
+  find("下一页").dispatch("click");
+  find("猜谜三兄弟").dispatch("click");
+  find("返回任务列表").dispatch("click");
+  find("猜谜三兄弟");
+  find("上一页");
+});

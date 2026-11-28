@@ -50,6 +50,11 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   let entries: IndexedEntry[] = [];
   let hits: Hit[] = [];
   let page = 0;
+  let browseCategory = "";
+  let browseEra = "";
+  let browseVolume: IndexedEntry | null = null;
+  let browsePage = 0;
+  let recordPage = 0;
   let coverage = new Map<string, CoverageRow>();
   let sourceCoverage = new Map<string, SourceCoverage>();
   let refreshDetailCoverage: (() => void) | null = null;
@@ -61,12 +66,13 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   const make = (tag: string, text: string) => {
     const element = document.createElement(tag);
     element.textContent = text;
+    if (tag === "h4" || tag === "h5") element.className = "assistant-section-title";
     return element;
   };
   const button = (label: string, action: () => void) => {
     const element = make("button", label) as HTMLButtonElement;
     element.type = "button";
-    element.className = "assistant-button assistant-tool-button";
+    element.className = "assistant-button";
     element.addEventListener("click", action);
     return element;
   };
@@ -74,12 +80,15 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     ? ({ ready: "已整理", "needs-check": "待核对", unavailable: "不可用" }[row.status] ?? row.status) + (row.reason ? `：${row.reason}` : "")
     : "核对状态未知";
 
-  function showDetail(hit: Hit) {
+  function showDetail(hit: Hit, back: () => void = renderResults, backLabel = "返回结果") {
     const { entry } = hit.indexed;
     content.replaceChildren();
     const entryStatus = make("p", "");
-    content.append(button("返回结果", renderResults), make("h4", entry.title),
-      make("p", `${entry.category} · ${entry.era} · ${entry.id}`), make("p", entry.summary), entryStatus);
+    const record = hit.section !== undefined && entry.category !== "任务" ? entry.sections[hit.section] : null;
+    content.append(button(backLabel, back), make("h4", record?.title ?? entry.title),
+      make("p", `${entry.category} · ${entry.era} · ${entry.id}`));
+    if (!record && entry.summary && !entry.sections.some(part => part.text === entry.summary)) content.append(make("p", entry.summary));
+    content.append(entryStatus);
     if (entry.local?.questLogId !== undefined && host.openQuestLog) {
       const questLogId = entry.local.questLogId;
       content.append(button("打开任务日志", () => host.openQuestLog!(questLogId)));
@@ -87,9 +96,10 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     if (host.hasVerifiedPreset?.(entry) && host.runVerifiedPreset) {
       content.append(button("运行已验证任务", () => host.runVerifiedPreset!(entry)));
     }
-    const ordered = hit.section === undefined ? entry.sections : [entry.sections[hit.section], ...entry.sections.filter((_, i) => i !== hit.section)];
+    const ordered = hit.section === undefined ? entry.sections : record ? [record] : [entry.sections[hit.section], ...entry.sections.filter((_, i) => i !== hit.section)];
     for (const part of ordered) {
-      content.append(make("h5", part.title), make("p", part.text));
+      if (!record) content.append(make("h5", part.title));
+      content.append(make("p", part.text));
     }
     content.append(make("h5", "来源"));
     const sourceStatuses = entry.sources.map(source => {
@@ -120,17 +130,122 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     if ((page + 1) * pageSize < hits.length) content.append(button("下一页", () => { page++; renderResults(); }));
   }
 
+  // Browse state is separate from ranked search, so clearing a query returns to the same page.
+  function renderBrowse() {
+    refreshDetailCoverage = null;
+    content.replaceChildren();
+    status.textContent = "";
+    const nav = document.createElement("nav");
+    nav.setAttribute("aria-label", "百科目录");
+    nav.className = "assistant-section";
+    content.append(nav);
+    const list = document.createElement("div");
+    list.className = "assistant-list";
+    const addPages = (count: number, current: number, change: (next: number) => void) => {
+      if (current > 0) nav.append(button("上一页", () => change(current - 1)));
+      if ((current + 1) * pageSize < count) nav.append(button("下一页", () => change(current + 1)));
+    };
+    if (!browseCategory) {
+      const groups = [
+        ["任务", ["任务"]],
+        ["图鉴", ["物品装备", "精灵魔法", "宠物", "骑乘", "技能", "地图", "商店"]],
+        ["玩法", ["料理", "合成", "融合", "职业", "转生", "家族"]],
+      ] as const;
+      const available = new Set(entries.map(({ entry }) => entry.category));
+      const shown = new Set<string>();
+      for (const [title, names] of groups) {
+        const choices = names.filter(name => available.has(name));
+        if (!choices.length) continue;
+        nav.append(make("h4", title));
+        const grid = document.createElement("div");
+        grid.className = "assistant-actions";
+        for (const name of choices) {
+          shown.add(name);
+          grid.append(button(name, () => selectCategory(name)));
+        }
+        nav.append(grid);
+      }
+      const others = [...available].filter(name => !shown.has(name)).sort();
+      if (others.length) {
+        nav.append(make("h4", "其他"));
+        const grid = document.createElement("div");
+        grid.className = "assistant-actions";
+        for (const name of others) grid.append(button(name, () => selectCategory(name)));
+        nav.append(grid);
+      }
+      return;
+    }
+    if (browseCategory === "任务") {
+      if (!browseEra) {
+        nav.append(button("返回主题目录", () => selectCategory("")), make("h4", "任务版本"));
+        const eras = [...new Set(entries.filter(({ entry }) => entry.category === "任务").map(({ entry }) => entry.era))];
+        eras.sort((a, b) => {
+          const order = (era: string) => {
+            const number = Number.parseFloat(era);
+            return Number.isNaN(number) ? Infinity : number - (era.includes("以前") ? 0.001 : 0);
+          };
+          return order(a) - order(b) || a.localeCompare(b, "zh-CN");
+        });
+        const grid = document.createElement("div");
+        grid.className = "assistant-actions";
+        for (const era of eras) grid.append(button(era === "8.5" ? "8.5（后续版本）" : era, () => {
+          browseEra = era; browsePage = 0; renderBrowse();
+        }));
+        nav.append(grid);
+        return;
+      }
+      nav.append(button("返回版本目录", () => { browseEra = ""; browsePage = 0; renderBrowse(); }), make("h4", `${browseEra} 任务`));
+      const quests = entries.filter(({ entry }) => entry.category === "任务" && entry.era === browseEra);
+      for (const indexed of quests.slice(browsePage * pageSize, (browsePage + 1) * pageSize)) {
+        list.append(button(indexed.entry.title, () => showDetail({ indexed }, renderBrowse, "返回任务列表")));
+      }
+      nav.append(list);
+      addPages(quests.length, browsePage, next => { browsePage = next; renderBrowse(); });
+      return;
+    }
+    if (browseVolume) {
+      const volume = browseVolume;
+      nav.append(button("返回分卷目录", () => { browseVolume = null; recordPage = 0; renderBrowse(); }), make("h4", volume.entry.title));
+      for (let i = recordPage * pageSize; i < Math.min((recordPage + 1) * pageSize, volume.entry.sections.length); i++) {
+        list.append(button(volume.entry.sections[i].title, () => showDetail({ indexed: volume, section: i }, renderBrowse, "返回记录列表")));
+      }
+      nav.append(list);
+      addPages(volume.entry.sections.length, recordPage, next => { recordPage = next; renderBrowse(); });
+      return;
+    }
+    nav.append(button("返回主题目录", () => selectCategory("")), make("h4", `${browseCategory}目录`));
+    const volumes = entries.filter(({ entry }) => entry.category === browseCategory);
+    for (const indexed of volumes.slice(browsePage * pageSize, (browsePage + 1) * pageSize)) {
+      list.append(button(indexed.entry.title, () => {
+        if (indexed.entry.title.includes("目录 · 编号")) {
+          browseVolume = indexed; recordPage = 0; renderBrowse();
+        } else showDetail({ indexed }, renderBrowse, "返回分卷目录");
+      }));
+    }
+    nav.append(list);
+    addPages(volumes.length, browsePage, next => { browsePage = next; renderBrowse(); });
+  }
+  function selectCategory(name: string) {
+    browseCategory = name;
+    browseEra = "";
+    browseVolume = null;
+    browsePage = 0;
+    recordPage = 0;
+    category.value = name;
+    renderBrowse();
+  }
+
   function update() {
     if (!loaded) return;
     const query = normalize(search.value.trim());
     const wanted = category.value;
+    if (!query) { renderBrowse(); return; }
     const ranks: Hit[][] = [[], [], [], [], []];
     const numeric = /^\d+$/.test(query);
     const rankName = (name: string) => name === query ? 1 : name.startsWith(query) ? 2 : name.includes(query) ? 3 : 5;
     for (const indexed of entries) {
       const { entry } = indexed;
       if (wanted && entry.category !== wanted) continue;
-      if (!query) { ranks[4].push({ indexed }); continue; }
       let headerRank = 5;
       for (const name of indexed.names) headerRank = Math.min(headerRank, rankName(name));
       if (indexed.header.includes(query)) headerRank = Math.min(headerRank, 4);
@@ -156,7 +271,14 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     renderResults();
   }
   search.addEventListener("input", update);
-  category.addEventListener("change", update);
+  category.addEventListener("change", () => {
+    browseCategory = category.value;
+    browseEra = "";
+    browseVolume = null;
+    browsePage = 0;
+    recordPage = 0;
+    update();
+  });
   async function load() {
     const current = ++generation;
     controller?.abort();
