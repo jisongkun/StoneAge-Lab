@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+const bundle = new URL("../knowledge/", import.meta.url);
+
+type Entry = {
+  id: string, title: string, category: string, era: string, aliases: string[], summary: string,
+  sections: {title: string, text: string}[], sources: {label: string, url: string}[],
+  attachments?: string[], local?: {questLogId?: number, events?: number[]}
+};
+type Status = "ready" | "needs-check" | "unavailable";
+type Coverage = {id: string, status: Status, reason?: string};
+type Source = {collection: string, url: string, title: string, entryIds: string[], status: Status, reason?: string};
+
+function load<T>(filename: string): T {
+  const path = new URL(filename, bundle);
+  assert.ok(existsSync(path), `missing offline knowledge file: ${filename}`);
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+test("quest guides include locally readable routes and verified quest-log/event pairs", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const guides = [
+    ["弥生", 2, [2], "仙尼亚的花"], ["泪之石", 50, [136], "洛林"],
+    ["思念故乡的贝克", 66, [186], "贝壳"], ["慰灵碑", 64, [187,188,190], "手环"],
+    ["黄泉之路", 67, [195,196,197], "夜"], ["塔蜜", 63, [191,192,193,194], "花盆"],
+    ["爱作画", 65, [185], "宠"], ["无法逃离", 68, [198], "职业"],
+    ["人龙进化", 69, [199,206], "人龙"]
+  ] as const;
+  for (const [name, id, events, clue] of guides) {
+    const entry = entries.find(e => e.category === "任务" && [e.title,...e.aliases].some(t => t.includes(name)) && e.local?.questLogId === id);
+    assert.ok(entry, name);
+    for (const event of events) assert.ok(entry.local?.events?.includes(event), name);
+    assert.ok(entry.sources.some(source => source.url.includes("17173.com/")), name);
+    assert.ok(entry.sections.map(s => s.text).join(" ").includes(clue), name);
+  }
+});
+
+test("coverage accounts for both historical indices and points to existing local content", () => {
+  const catalog = load<{version: number, entries: Entry[]}>("catalog.json");
+  const coverage = load<{version: number, entries: Coverage[], sources: Source[]}>("coverage.json");
+  assert.equal(catalog.version, 1);
+  assert.equal(coverage.version, 1);
+  const entries = new Map(catalog.entries.map(e => [e.id, e]));
+  assert.equal(entries.size, catalog.entries.length);
+  const indexed = new Map(coverage.entries.map(e => [e.id,e]));
+  assert.deepEqual(new Set(indexed.keys()), new Set(entries.keys()));
+  assert.equal(indexed.size, coverage.entries.length);
+  for (const row of coverage.entries) {
+    assert.ok(["ready", "needs-check", "unavailable"].includes(row.status));
+    const entry = entries.get(row.id)!;
+    if (row.status === "ready") {
+      assert.ok(entry.summary.trim() && entry.sections.some(s => s.text.trim() !== ""), row.id);
+      assert.ok(entry.sources.length && entry.sources.every(s => s.url && s.label), row.id);
+    } else assert.ok(row.reason?.trim(), row.id);
+    for (const asset of entry.attachments ?? []) {
+      const url = new URL(asset, bundle);
+      assert.ok(url.href.startsWith(bundle.href) && existsSync(url), asset);
+    }
+  }
+  for (const [collection, total] of [["17173",148], ["版本任务库",131]] as const) {
+    const rows = coverage.sources.filter(r => r.collection === collection);
+    assert.equal(rows.length, total, collection);
+    assert.equal(new Set(rows.map(r => r.url)).size, total, collection);
+    for (const row of rows) {
+      assert.ok(row.title && row.entryIds.length, row.url);
+      for (const id of row.entryIds) assert.ok(entries.get(id)?.sources.some(s => s.url === row.url), row.url);
+      if (row.status !== "ready") assert.ok(row.reason, row.url);
+    }
+  }
+  const versionIds = coverage.sources.filter(r => r.collection === "版本任务库").flatMap(r => r.entryIds);
+  assert.equal(versionIds.filter(id => entries.get(id)?.era === "8.5").length, 13);
+  assert.equal(versionIds.filter(id => entries.get(id)?.era !== "8.5").length, 118);
+});
+
+test("readers can find specific records from each local game-data directory", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  for (const [category, needle] of [["物品装备","小斧头"],["精灵魔法","治愈的精灵"],["宠物","乌力"],["骑乘","骑乘"],["技能","连续攻击"],["地图","萨姆吉尔"],["商店","店"],["料理","料理"],["合成","成分"]]) {
+    assert.ok(entries.some(e => e.category === category && [e.title,...e.sections.flatMap(s => [s.title,s.text])].join(" ").includes(needle)), category);
+  }
+});
