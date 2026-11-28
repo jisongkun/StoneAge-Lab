@@ -66,7 +66,7 @@ func main() {
 	pets := newDir("宠物", "pets", "gamedata/battle/enemybase1.txt", "敌宠模板包含可驯养宠物及战斗专用敌人。属性按地、水、火、风列出，技能格数来自模板。")
 	skills := newDir("技能", "skills", "gamedata/battle/petskill2.txt", "宠物技能效果和基础学费。实际教学项目与费用取决于技能店。")
 	rides := newDir("骑乘", "rides", "gamedata/ride/familyridefunction.lua", "按宠物原形象查骑乘按钮名单。骑乘需忠诚度达到 100，宠物最多比人物高 10 级，还需满足认证等级及对应形象或骑乘书条件。")
-	floors := newDir("地图", "maps", "gamedata/map", "各楼层的地图尺寸及本服加载的换图格数。剧情传送可能另有条件。")
+	floors := newDir("地图", "maps", "gamedata/map", "各楼层的地图尺寸及本服加载的换图格数。原文件中无法识别的字标为“字迹无法识别”；剧情传送可能另有条件。")
 	shops := newDir("商店", "shops", "gamedata/npc", "按楼层查看普通道具店和宠物技能店的出生位置及配置清单。坐标是 NPC 出生区域中心，价格与可购项目按店员窗口结算。")
 	merged := newDir("合成", "merge", "gamedata/item/itematom.txt", "服务端加工识别这些成分，使用材料前可在物品目录核对数值。")
 	for _, id := range slices.Sorted(maps.Keys(g.Items)) {
@@ -124,7 +124,7 @@ func main() {
 	}
 	for _, id := range slices.Sorted(maps.Keys(g.Floors)) {
 		f := g.Floors[id]
-		floors.add(id, f.Name, fmt.Sprintf("地图宽 %d 格、高 %d 格。已加载 %d 个传送格，%d 条 NPC 配置。", f.W, f.H, len(g.Warps[id]), len(g.NPCs[id])))
+		floors.add(id, strings.ReplaceAll(f.Name, "�", "［字迹无法识别］"), fmt.Sprintf("地图宽 %d 格、高 %d 格。已加载 %d 个传送格，%d 条 NPC 配置。", f.W, f.H, len(g.Warps[id]), len(g.NPCs[id])))
 		for _, n := range g.NPCs[id] {
 			key := ""
 			switch n.Function {

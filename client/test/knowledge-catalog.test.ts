@@ -80,3 +80,31 @@ test("readers can find specific records from each local game-data directory", ()
     assert.ok(entries.some(e => e.category === category && [e.title,...e.sections.flatMap(s => [s.title,s.text])].join(" ").includes(needle)), category);
   }
 });
+
+test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const coverage = load<{sources: Source[]}>("coverage.json");
+  const find = (name: string) => entries.filter(e => [e.title, ...e.aliases].includes(name));
+  const medicine = find("安眠药任务");
+  const song = find("来自海底深处的歌声");
+  assert.equal(medicine.length, 1);
+  assert.equal(song.length, 1);
+  assert.equal(medicine[0].id, song[0].id);
+  assert.equal(song[0].local?.questLogId, 57);
+  for (const title of ["安眠药任务", "来自海底深处的歌声"]) {
+    const source = coverage.sources.find(s => s.title === title);
+    assert.ok(source, title);
+    assert.deepEqual(source.entryIds, [song[0].id]);
+  }
+  const archive = coverage.sources.find(s => s.collection === "17173" && s.title === "海底的歌声");
+  assert.deepEqual(archive?.entryIds, ["quest-mission-v70-026"]);
+  assert.equal(archive?.status, "needs-check");
+});
+
+test("unreadable game-map characters are explicitly marked", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  for (const entry of entries.filter(e => e.category === "地图")) {
+    assert.ok(!JSON.stringify(entry).includes("\uFFFD"), entry.id);
+  }
+  assert.ok(entries.some(e => e.category === "地图" && e.sections.some(s => s.title.includes("字迹无法识别"))));
+});

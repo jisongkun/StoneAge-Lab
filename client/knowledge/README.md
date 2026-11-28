@@ -9,4 +9,4 @@ python3 client/knowledge/build.py [go可执行文件路径]
 node --test client/test/knowledge-catalog.test.ts
 ```
 
-需要符合 `server/go.mod` 的 Go 工具链；构建不访问历史资料网站。更新游戏数据或整理表后重新生成两个 JSON，再检查差异。目录按游戏加载数据生成；宠物模板包含战斗专用敌人，商店清单和加工数据也不能替代游戏内实际条件。
+需要已安装符合 `server/go.mod` 的 Go 工具链，以及预先缓存在 Go 模块缓存中的依赖。构建设置 `GOTOOLCHAIN=local`、`GOPROXY=off` 和 `GOSUMDB=off`，不会下载工具链或模块；依赖缺失时会报错。构建不访问历史资料网站。更新游戏数据或整理表后重新生成两个 JSON，再检查差异。目录按游戏加载数据生成；宠物模板包含战斗专用敌人，商店清单和加工数据也不能替代游戏内实际条件。

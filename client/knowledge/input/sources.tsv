@@ -82,7 +82,7 @@ collection	title	url	entryIds	status	reason
 版本任务库	暗灵法师就职	https://data.shiqi.club/tasks/mission-v70-001/index.html	quest-mission-v70-001	ready
 版本任务库	白狼勇士就职	https://data.shiqi.club/tasks/mission-v70-002/index.html	quest-mission-v70-002	ready
 版本任务库	追猎者就职	https://data.shiqi.club/tasks/mission-v70-003/index.html	quest-mission-v70-003	ready
-版本任务库	安眠药任务	https://data.shiqi.club/tasks/mission-v70-004/index.html	quest-mission-v70-004	ready
+版本任务库	安眠药任务	https://data.shiqi.club/tasks/mission-v70-004/index.html	quest-mission-v70-016	ready
 版本任务库	被封闭的海路	https://data.shiqi.club/tasks/mission-v70-005/index.html	quest-mission-v70-005	ready
 版本任务库	超级补肉	https://data.shiqi.club/tasks/mission-v70-006/index.html	quest-mission-v70-006	ready
 版本任务库	宠物危机	https://data.shiqi.club/tasks/mission-v70-007/index.html	quest-mission-v70-007	ready
@@ -170,7 +170,7 @@ collection	title	url	entryIds	status	reason
 17173	事实的真相	https://news.17173.com/z/stoneage/renwu/sa70_08.htm	quest-mission-v70-021	ready
 17173	酿酒任务第二种解法	https://news.17173.com/z/stoneage/renwu/sa70_09.htm	quest-mission-v70-020	ready
 17173	达那成人任务	https://news.17173.com/z/stoneage/renwu/sa70_10.htm	quest-mission-v70-025	ready
-17173	海底的歌声	https://news.17173.com/z/stoneage/renwu/sa70_11.htm	quest-mission-v70-004,quest-mission-v70-016	ready
+17173	海底的歌声	https://news.17173.com/z/stoneage/renwu/sa70_11.htm	quest-mission-v70-026	needs-check	旧页记洛克侨战斗与珊瑚耳饰、洛比特，与拯救同伴相符，但起点人物名不同；与版本任务库同名的安眠药路线不同。
 17173	罗曼蒂克的礼物	https://news.17173.com/z/stoneage/renwu/sa70_12.htm	quest-mission-v70-018	ready
 17173	熊出没任务	https://news.17173.com/z/stoneage/renwu/sa70_13.htm	quest-mission-v70-023	ready
 17173	渔村-柯西-捉迷藏	https://news.17173.com/z/stoneage/renwu/sa70_14.htm	quest-mission-v70-015	ready

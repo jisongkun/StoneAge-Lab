@@ -6,6 +6,7 @@ The Go toolchain specified by server/go.mod is required; no network sources are 
 """
 import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -26,7 +27,8 @@ def write(name, obj):
 
 def main():
     go = sys.argv[1] if len(sys.argv) > 1 else 'go'
-    game = json.loads(subprocess.check_output([go, 'run', './cmd/knowledge-export', str(ROOT / 'gamedata')], cwd=ROOT / 'server'))
+    env = {**os.environ, 'GOTOOLCHAIN': 'local', 'GOPROXY': 'off', 'GOSUMDB': 'off'}
+    game = json.loads(subprocess.check_output([go, 'run', './cmd/knowledge-export', str(ROOT / 'gamedata')], cwd=ROOT / 'server', env=env))
     source_rows = rows('sources.tsv')
     sources_by_id = {}
     for row in source_rows:
