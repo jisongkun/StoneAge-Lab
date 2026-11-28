@@ -1234,6 +1234,7 @@ let questRevision = 0;
 let questReady = false, inventoryReady = false;
 let floorRevision = 0;
 let routeRequest = 0;
+let nextRouteRequestAt = 0;
 let mixPingSeq = 0;
 function localQuestState(): AdultQuestState | null {
   if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
@@ -1421,6 +1422,15 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
       if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
     };
     try {
+      // 路线确认和下一段路线请求共用服务端一秒限流。
+      while (performance.now() < nextRouteRequestAt) {
+        signal.throwIfAborted();
+        verifyPosition();
+        await new Promise(resolve => setTimeout(resolve, 40));
+      }
+      signal.throwIfAborted();
+      verifyPosition();
+      nextRouteRequestAt = performance.now() + 1100;
       net.send({t:"QuestRouteReq", request, quest});
       const end = performance.now() + 15000;
       while (!result && performance.now() < end) {
@@ -1441,6 +1451,7 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     && !inventory.items.some(item => item.id === friendshipQuest.delivery)),
   verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
   verifyHerb: signal => verifyLocalQuest(signal, () => herbQuestComplete(localQuestState())),
+  verifyGeya: (signal, condition) => verifyLocalQuest(signal, condition),
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

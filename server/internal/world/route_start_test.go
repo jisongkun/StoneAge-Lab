@@ -111,6 +111,28 @@ func TestQuestRouteCucumberJuiceUsesTheAdjacentShopEntrance(t *testing.T) {
 	}
 }
 
+func TestQuestRouteGeyaShellUsesBothNativeNpcEntrances(t *testing.T) {
+	w, db, _ := setup(t)
+	for _, leg := range []struct {
+		key  string
+		from proto.RoutePoint
+		to   proto.RoutePoint
+	}{
+		{"geya-merchant", proto.RoutePoint{Floor: 20401, X: 11, Y: 13}, proto.RoutePoint{Floor: 4000, X: 70, Y: 97}},
+		{"geya-shell", proto.RoutePoint{Floor: 4000, X: 70, Y: 97}, proto.RoutePoint{Floor: 20401, X: 11, Y: 13}},
+	} {
+		c := newChar(t, db, leg.key, leg.from.Floor, leg.from.X, leg.from.Y)
+		cl := &fakeClient{}
+		w.Enter(c, cl)
+		cl.take()
+		w.QuestRoute(int(c.ID), cl, 48, leg.key)
+		result, ok := find[*proto.QuestRouteResult](cl.take())
+		if !ok || !result.OK || result.Origin != leg.from || len(result.Segments) < 300 || result.Segments[len(result.Segments)-1].To != leg.to {
+			t.Fatalf("%s did not reach its NPC: %+v", leg.key, result)
+		}
+	}
+}
+
 func TestQuestRouteHotelKatanUsesVerifiedEntrance(t *testing.T) {
 	for _, tc := range []struct{ x, y int }{{27, 23}, {27, 24}} {
 		t.Run(fmt.Sprintf("%d_%d", tc.x, tc.y), func(t *testing.T) {

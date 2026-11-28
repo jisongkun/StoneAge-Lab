@@ -134,6 +134,17 @@ test("the cucumber juice recipe is searchable and has a one-click run action", (
   } finally { app.restore(); }
 });
 
+test("the Geya shell errand is searchable by its original quest title", () => {
+  const app = setup();
+  try {
+    const search = app.find("搜索任务");
+    search.value = "哥亚山小猪传情";
+    search.dispatch("input");
+    assert.deepEqual(app.titles(), ["哥亚山小猪传情"]);
+    assert.ok(app.find("运行哥亚山小猪传情"));
+  } finally { app.restore(); }
+});
+
  test("the Hotel to Katan traffic route is discoverable and launches its preset", async () => {
   const app = setup();
   try {

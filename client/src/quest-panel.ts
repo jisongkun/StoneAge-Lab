@@ -1,6 +1,6 @@
 import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
-import type { S2CQuestRouteResult } from "./proto.gen.ts";
+import type { RoutePoint, S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
@@ -8,9 +8,13 @@ import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
+import { runGeyaShell } from "./quest-geya-shell.ts";
+import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya";
+type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
+type QuestRouteKey = Exclude<QuestPreset, "geya"> | GeyaRoute;
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -49,6 +53,10 @@ export const runnableTasks = [
   { id: "cucumber-juice", title: "小黄瓜汁采购与料理", action: "运行小黄瓜汁采购与料理", name: "小黄瓜汁采购与料理", category: "料理",
     aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
     summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
+  { id: "geya", title: "哥亚山小猪传情", action: "运行哥亚山小猪传情", name: "哥亚山小猪传情", category: "南岛",
+    aliases: ["哥亚山的贝壳委托", "哥亚山小猪传情任务(一)", "哥亚山小猪传情任务(二)", "哥亚山洞窟"],
+    locations: ["哥亚山洞窟", "卡鲁它那村"], rewards: ["特洛昆", "红玉的手环", "不可思议的贝壳"],
+    summary: "找贝壳领一级特洛昆，再替乌力斯凯送信与月光花，换红玉的手环。开始前请预留一个宠物空位和三个背包空位。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -149,7 +157,8 @@ export interface QuestPanelHost {
   open(friendship: boolean): QuestPort;
   adultState(): AdultQuestState | null;
   inParty(): boolean;
-  route(quest: QuestPreset, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
+  route(quest: QuestRouteKey, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
+  verifyGeya(signal: AbortSignal, condition: () => boolean): Promise<boolean>;
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
   verifyYam(signal: AbortSignal): Promise<boolean>;
@@ -197,6 +206,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     "kakara-manor": kakaraManorCandidates.map(candidate => candidate.start),
     "samgir-marinas": samgirMarinasCandidates.map(candidate => candidate.start),
     "cucumber-juice": [cucumberJuiceEntrance],
+    "geya-shell": [{ floor: 20401, x: 11, y: 13 }],
+    "geya-merchant": [{ floor: 4000, x: 70, y: 97 }],
+    "geya-letter": [{ floor: 20401, x: 13, y: 11 }],
+    "geya-flower": [{ floor: 20404, x: 43, y: 14 }],
+    "geya-urimi": [{ floor: 20406, x: 35, y: 33 }],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -308,38 +322,60 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         expectedItemSource = source;
         return source;
       };
-      if (!canCookHere) await retryQuestRouteAfterBattle(async () => {
-        const state = host.adultState();
-        if (!state) throw new Error("还未收到角色状态");
-        if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
-        if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
-        if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
-        status.textContent = "正在规划前往任务入口的路线…";
-        const route = await host.route(quest, port, controller.signal);
-        if (!route.ok) throw new Error(route.message || "没有可用路线");
-        const goal = goals[quest][route.candidate];
-        const endpoint = route.segments.at(-1)?.to ?? route.origin;
-        if (traffic && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
-        status.textContent = "正在前往任务入口…";
-        await runQuestRoute(route.segments, route.origin, port, controller.signal);
-        const arrived = port.view();
-        if (!goal || !arrived || arrived.floor !== goal.floor || arrived.x !== goal.x || arrived.y !== goal.y || arrived.moving || arrived.fighting) throw new Error("未到达任务入口，任务停止");
-        // A second session snapshot follows all Move messages on the socket. It
-        // confirms arrival on the server, including the zero-step case.
-        status.textContent = "正在向服务器核对入口位置…";
-        controller.signal.throwIfAborted();
-        await new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(() => { controller.signal.removeEventListener("abort", abort); resolve(); }, 1100);
-          const abort = () => { clearTimeout(timer); reject(controller.signal.reason); };
-          controller.signal.addEventListener("abort", abort, {once:true});
+      async function visit(destination: QuestRouteKey, anchors: readonly RoutePoint[], prepare?: () => void) {
+        let candidate = 0;
+        await retryQuestRouteAfterBattle(async () => {
+          prepare?.();
+          status.textContent = "正在规划前往任务入口的路线…";
+          const route = await host.route(destination, port, controller.signal);
+          if (!route.ok) throw new Error(route.message || "没有可用路线");
+          const goal = anchors[route.candidate];
+          const endpoint = route.segments.at(-1)?.to ?? route.origin;
+          if ((traffic || quest === "geya") && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
+          status.textContent = "正在前往任务入口…";
+          await runQuestRoute(route.segments, route.origin, port, controller.signal);
+          const arrived = port.view();
+          if (!goal || !arrived || arrived.floor !== goal.floor || arrived.x !== goal.x || arrived.y !== goal.y || arrived.moving || arrived.fighting) throw new Error("未到达任务入口，任务停止");
+          // A second session snapshot follows all Move messages on the socket. It
+          // confirms arrival on the server, including the zero-step case.
+          status.textContent = "正在向服务器核对入口位置…";
+          const confirmed = await host.route(destination, port, controller.signal);
+          if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
+          candidate = route.candidate;
+          port = open();
+          activePort = port;
+        }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
+        return candidate;
+      }
+      if (quest === "geya") {
+        const actions = {
+          quests: () => host.adultState()?.quests ?? [],
+          view: () => port.view(),
+          async goto(destination: GeyaRoute) { await visit(destination, goals[destination]); return port; },
+          verify: (condition: () => boolean) => host.verifyGeya(controller.signal, condition),
+          notice: (message: string) => { status.textContent = message; },
+        };
+        const completed = (id: number) => actions.quests().some(entry => entry.id === id && entry.state === "已完成");
+        if (completed(6) && completed(7)) throw new Error("该角色已完成哥亚山小猪传情");
+        if (!completed(6)) await runGeyaShell(actions, controller.signal, !completed(7));
+        if (!completed(7)) {
+          const bracelet = await runGeyaLetter(actions, controller.signal);
+          status.textContent = `哥亚山小猪传情已完成，获得${simplified(bracelet.name)}`;
+        } else {
+          status.textContent = "哥亚山小猪传情已完成，获得特洛昆";
+        }
+        return;
+      }
+      if (!canCookHere) {
+        const candidate = await visit(quest, goals[quest], () => {
+          const state = host.adultState();
+          if (!state) throw new Error("还未收到角色状态");
+          if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
+          if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
+          if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
         });
-        controller.signal.throwIfAborted();
-        const confirmed = await host.route(quest, port, controller.signal);
-        if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
-        if (traffic) program = parseQuestProgram(traffic[route.candidate].script);
-        port = open();
-        activePort = port;
-      }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
+        if (traffic) program = parseQuestProgram(traffic[candidate].script);
+      }
       if (cookJuice) {
         const product = await runCucumberJuice(port, controller.signal, message => { status.textContent = message; });
         status.textContent = cucumberJuiceResult(product);

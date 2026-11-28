@@ -32,6 +32,7 @@ const CASES = {
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
   'cucumber-juice-partial': { title: '运行小黄瓜汁采购与料理', floor: 2009, x: 25, y: 36, gold: 120, stockedCucumber: true, kind: 'cucumber-juice', relogFloor: 2009 },
+  geya: { title: '运行哥亚山小猪传情', floor: 20401, x: 11, y: 14, kind: 'geya', relogFloor: 20401 },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -41,7 +42,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya'];
 
 function parseArgs(args) {
   const options = {};
@@ -382,6 +383,52 @@ async function checkCucumberJuice(page, trace, def) {
     goldBefore:initial.gold, goldAfter:final.gold ?? 0, result};
 }
 
+const shellCount = message => (message.items ?? []).filter(item => item.id === 2414).reduce((sum,item) => sum + (item.pile ?? 1),0);
+const isGeyaReward = pet => pet.name === '特洛昆' && pet.sprite === 100277 && pet.level === 1;
+async function checkGeya(page, trace, def) {
+  assert.equal(shellCount(await trace.evt('Inventory')),0);
+  assert.ok(!(await trace.evt('QuestLog')).quests?.some(quest => quest.id === 6));
+  const initialSlots = new Set((await trace.evt('Pets')).pets?.map(pet => pet.slot ?? 0));
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill('哥亚山小猪传情');
+  const launch = pane.getByRole('button',{name:def.title,exact:true});
+  const status = pane.locator('p.assistant-tool-message[role=status]');
+  await launch.click();
+  await waitForPreset(pane.getByRole('button',{name:'停止任务',exact:true}), status, '哥亚山小猪传情已完成，获得红玉的手环', 240000);
+
+  const accepted = await trace.evt('QuestLog', m => m.quests?.some(quest => quest.id === 6 && quest.state === '进行中'));
+  const received = await trace.evt('Inventory', m => shellCount(m) === 2);
+  const completed = await trace.evt('QuestLog', m => m.quests?.some(quest => quest.id === 6 && quest.state === '已完成'));
+  const after = trace.received.findLast(m => m.t === 'Inventory');
+  assert.ok(trace.received.indexOf(accepted) < trace.received.indexOf(received));
+  assert.ok(trace.received.indexOf(received) < trace.received.indexOf(completed));
+  const story = await trace.evt('QuestLog', m => m.quests?.some(quest => quest.id === 7 && quest.state === '已完成'));
+  assert.ok(trace.received.indexOf(completed) < trace.received.indexOf(story));
+  assert.ok(after.items.some(item => item.id === 1206));
+  assert.ok(!after.items.some(item => [2424,2425,2426].includes(item.id)));
+  assert.equal(shellCount(after), 1);
+  const reward = trace.received.findLast(m => m.t === 'Pets')?.pets.find(isGeyaReward);
+  assert.ok(reward && !initialSlots.has(reward.slot ?? 0));
+  assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button),Array.from({length:8}, () => [4,1]).flat());
+  const visits = trace.sent.filter(m => m.t === 'QuestRouteReq').map(m => m.quest);
+  assert.deepEqual(visits, ['geya-shell','geya-merchant','geya-shell','geya-letter','geya-flower','geya-urimi','geya-letter'].flatMap(key => [key,key]));
+  const floorSequence = trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor);
+  assert.deepEqual(floorSequence.slice(0,5),[20401,200,4000,200,20401]);
+  assert.ok(floorSequence.indexOf(20404) > 4 && floorSequence.indexOf(20406) > floorSequence.indexOf(20404));
+  assert.equal(floorSequence.at(-1), 20401);
+  assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+  const moveCount = trace.sent.filter(m => m.t === 'Move').length;
+  const talkCount = trace.sent.filter(m => m.t === 'Talk').length;
+  assert.ok(moveCount > 1000);
+  await launch.click();
+  await waitFor(async () => /该角色已完成哥亚山小猪传情/.test(await status.textContent()), 'replay rejection');
+  assert.equal(trace.sent.filter(m => m.t === 'Move').length, moveCount);
+  assert.equal(trace.sent.filter(m => m.t === 'Talk').length, talkCount);
+  return {floorSequence, moveCount, shells:1, bracelet:1206, pet:{slot:reward.slot ?? 0,name:reward.name,sprite:reward.sprite,level:reward.level}};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -392,7 +439,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -494,6 +541,17 @@ async function runCase(id, opts) {
       assert.equal(saved.items.length, 1);
       assert.equal(saved.items[0].id, mix.output.id);
       assert.equal(saved.items[0].merged, true);
+    } else if (def.kind === 'geya') {
+      geya = await checkGeya(page, trace, def);
+      initialMoves = geya.moveCount;
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor);
+      const saved = await trace.evt('Inventory');
+      assert.equal(shellCount(saved),1);
+      assert.ok(saved.items.some(item => item.id === 1206));
+      assert.ok((await trace.evt('Pets')).pets.some(pet => (pet.slot ?? 0) === geya.pet.slot && isGeyaReward(pet)));
+      assert.deepEqual((await trace.evt('QuestLog')).quests.filter(quest => [6,7].includes(quest.id)).map(quest => quest.state), ['已完成','已完成']);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -596,6 +654,7 @@ async function runCase(id, opts) {
       ...(petBatch ? {petBatch} : {}),
       ...(turn ? {turn} : {}),
       ...(mix ? {mix} : {}),
+      ...(geya ? {geya} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};

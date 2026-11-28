@@ -317,3 +317,8 @@ STW 历史情报	STW 7.0 任务情报摘记	repo:/client/knowledge/input/stw-v70
 STW 历史情报	STW 7.0 收集任务摘记	repo:/client/knowledge/input/stw-v70-collection-notes.md	quest-mission-v70-007,quest-mission-v70-017,quest-mission-v70-022	needs-check	原始资料对坐标、重复条件或配方有差异，本服流程未验证。
 本地资料	本服任务奖励与收集物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v70-007,quest-mission-v70-017,quest-mission-v70-022	needs-check	物品静态记录不证明掉落、捕获、交付、配方或效果可用。
 本地资料	本服战斗敌人配置	repo:/gamedata/battle/enemy1.txt	quest-mission-v70-007	needs-check	敌人记录不证明指定地点出现 1 级可捕宠物。
+STW 历史情报	STW 1.82 经典任务摘记	repo:/client/knowledge/input/stw-v182-classic-notes.md	quest-mission-v182-001,quest-mission-v182-011,quest-mission-v182-014,quest-mission-v182-018	needs-check	历史资料的坐标、奖励和配方有分歧，本服验证范围见对应条目。
+本地资料	本服经典任务物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v182-001,quest-mission-v182-011,quest-mission-v182-014,quest-mission-v182-018	needs-check	静态物品记录不证明任务入口、交付、掉落或奖励可用。
+本地资料	本服哥亚山贝壳委托	repo:/gamedata/npc/jaruga/event/event06_1	quest-mission-v182-019	ready	接取、交付、奖励与事件 6。
+本地资料	本服玛丽娜丝商人	repo:/gamedata/npc/jaruga/event/event06_2	quest-mission-v182-019	ready	贝壳领取条件与数量。
+本地资料	本服哥亚山传情	repo:/gamedata/npc/jaruga/event/event07_1	quest-mission-v182-019	needs-check	后续传情的接取与奖励配置。

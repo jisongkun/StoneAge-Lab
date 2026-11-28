@@ -102,6 +102,16 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 1000, X: 90, Y: 99}}
 	case "cucumber-juice":
 		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: 37}}
+	case "geya-shell":
+		goals = []data.RoutePoint{{Floor: 20401, X: 11, Y: 13}}
+	case "geya-merchant":
+		goals = []data.RoutePoint{{Floor: 4000, X: 70, Y: 97}}
+	case "geya-letter":
+		goals = []data.RoutePoint{{Floor: 20401, X: 13, Y: 11}}
+	case "geya-flower":
+		goals = []data.RoutePoint{{Floor: 20404, X: 43, Y: 14}}
+	case "geya-urimi":
+		goals = []data.RoutePoint{{Floor: 20406, X: 35, Y: 33}}
 	default:
 		result.Message = "未知任务"
 		client.Send(result)
