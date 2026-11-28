@@ -615,7 +615,8 @@ export class Field {
       } else {
         // 先走后等确认：服务端走不通会回 PosCorrect；踩到传送点则等 EnterFloor
         this.net.send({ t: "Move", x: s.x, y: s.y, dir: d });
-        s.stepTo(nx, ny, d, now, true);
+        // 方向键和手柄维持原版手动步速；自动寻路仍跟随服务端步速。
+        s.stepTo(nx, ny, d, now, true, this.wantDir >= 0 ? Math.max(260, STEP_MS) : STEP_MS);
         if (this.walk[ny * this.width + nx] === 3) { this.waitingWarp = true; this.wantDir = -1; this.target = null; }
       }
     }
