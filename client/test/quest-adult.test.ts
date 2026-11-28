@@ -48,3 +48,60 @@ test("records panel offers the adult ceremony alongside the existing friendship 
     else Reflect.deleteProperty(globalThis, "document");
   }
 });
+
+test("adult task rejects parties and stops immediately if a party forms during route planning", async () => {
+  class Element {
+    textContent = ""; disabled = false; children: Element[] = []; listeners: Record<string, () => void> = {};
+    className = ""; type = ""; rows = 0; spellcheck = false; value = "";
+    setAttribute() {} append(...children: Element[]) { this.children.push(...children); }
+    prepend(child: Element) { this.children.unshift(child); }
+    addEventListener(event: string, fn: () => void) { this.listeners[event] = fn; }
+    click() { this.listeners.click(); }
+  }
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {value: {createElement: () => new Element()}, configurable: true});
+  let grouped = true, routes = 0, stopped = 0, walking = false, resolveRoute = false;
+  const pos = {floor:10202,x:29,y:13,moving:false,fighting:false,corrected:0,dialog:null};
+  const port = {view:()=>({...pos,moving:walking}),walk:()=>{walking=true; return "started" as const;},interact:()=>null,reply:()=>false,stop:()=>{walking=false; stopped++;}};
+  const parent = new Element();
+  const host = {
+    open:()=>port, adultState:()=>initial, inParty:()=>grouped,
+    route: (_quest: unknown, _port: unknown, signal: AbortSignal) => { routes++; if (resolveRoute) return Promise.resolve({ok:true,origin:{floor:10202,x:29,y:13},candidate:0,segments:[{kind:"walk",from:{floor:10202,x:29,y:13},enter:{floor:10202,x:30,y:13},to:{floor:10202,x:30,y:13}}]}); return new Promise<never>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true})); },
+    verifyAdult:async()=>false,verifyFriendship:async()=>false,
+  };
+  try {
+    const mounted = panel.mountQuestPanel(parent as unknown as HTMLElement, host as unknown as panel.QuestPanelHost);
+    const root = parent.children[0], adult = root.children.find(e=>e.textContent === "运行成人仪式")!;
+    const status = root.children.find(e=>e.className === "assistant-tool-message")!;
+    adult.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.match(status.textContent,/单人|队伍/);
+    assert.equal(routes,0);
+    grouped=false; adult.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(routes,1);
+    grouped=true; mounted.partyChanged();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.match(status.textContent,/单人|队伍/);
+    assert.equal(stopped,1);
+    grouped=false; resolveRoute=true; adult.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(walking,true, "route must have started walking");
+    grouped=true; mounted.partyChanged();
+    assert.equal(walking,false, "joining a party must stop an active walk immediately");
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.match(status.textContent,/单人|队伍/);
+    resolveRoute=false;
+    const friendship = root.children.find(e=>e.textContent === "运行友谊任务")!;
+    friendship.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    mounted.partyChanged();
+    const stop = root.children.find(e=>e.textContent === "停止任务")!;
+    assert.equal(stop.disabled,false,"grouped friendship is not cancelled");
+    stop.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.match(status.textContent,/手动停止/);
+  } finally {
+    if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document");
+  }
+});

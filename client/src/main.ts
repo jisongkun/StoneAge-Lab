@@ -306,6 +306,7 @@ const app: App = {
       party[m.slot] = m.used ? m : null;
       if (!m.used && party.filter((p) => p).length <= 1) clearParty(); // 空位时才算剩几个人（kubun == 0）
       if (field) field.follower = partyActive() && party[0]?.id !== field.self?.id;
+      questPanel.partyChanged();
     });
     c.on("HelpFlag", (m) => battle?.setHelp(m.on));
     // 决斗结束（RD）：回到地图后显示 DP 结果
@@ -438,6 +439,7 @@ const app: App = {
   enterGame(id) {
     if (!app.net) return;
     assistantTools.activate(id);
+    clearParty();
     field = new Field(assets, app.net);
     field.hideOthers = settings.hideOthers;
     field.showNames = settings.names;
@@ -1151,6 +1153,7 @@ const questPanel = mountQuestPanel(assistant.panes.records, {
       stop() { f.stopQuestWalk(); },
     };
   },
+  inParty: partyActive,
   adultState() {
     if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
     return {floor: field.floor, level: selfStatus.level, items: inventory.items, quests: questLog};

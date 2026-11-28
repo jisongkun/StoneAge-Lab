@@ -62,6 +62,7 @@ const introductionScript = [
 export interface QuestPanelHost {
   open(friendship: boolean): QuestPort;
   adultState(): AdultQuestState | null;
+  inParty(): boolean;
   route(quest: "friendship" | "adult", port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
@@ -87,6 +88,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   status.className = "assistant-tool-message";
   status.setAttribute("role", "status");
   let active: AbortController | null = null;
+  let activeQuest: "friendship" | "adult" | "custom" | null = null;
+  let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
     const element = document.createElement("button");
@@ -139,12 +142,27 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     if (active) return;
     const controller = new AbortController();
     active = controller;
+    activeQuest = quest;
     start.disabled = adult.disabled = submit.disabled = example.disabled = source.disabled = upload.disabled = true;
     stop.disabled = false;
     try {
       let steps;
       if (quest !== "adult") steps = parseQuestScript(text);
-      let port = host.open(quest === "friendship");
+      const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
+      const open = () => {
+        solo();
+        const port = host.open(quest === "friendship");
+        if (quest !== "adult") return port;
+        return {
+          view() { solo(); return port.view(); },
+          walk(x: number, y: number, direct?: boolean) { solo(); return port.walk(x, y, direct); },
+          interact(x: number, y: number) { solo(); return port.interact(x, y); },
+          reply(window: Parameters<QuestPort["reply"]>[0], button: number, data: string) { solo(); return port.reply(window, button, data); },
+          stop() { port.stop(); },
+        } satisfies QuestPort;
+      };
+      let port = open();
+      activePort = port;
       if (quest === "adult") {
         const state = host.adultState();
         if (!state) throw new Error("还未收到角色状态");
@@ -172,7 +190,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         controller.signal.throwIfAborted();
         const confirmed = await host.route(quest, port, controller.signal);
         if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
-        port = host.open(quest === "friendship");
+        port = open();
+        activePort = port;
       }
       if (!steps) {
         const state = host.adultState();
@@ -198,10 +217,17 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       status.textContent = error instanceof Error ? error.message : String(error);
     } finally {
       active = null;
+      activeQuest = null;
+      activePort = null;
       start.disabled = adult.disabled = submit.disabled = example.disabled = source.disabled = upload.disabled = false;
       stop.disabled = true;
     }
   }
 
-  return { cancel };
+  return { cancel, partyChanged() {
+    if (activeQuest === "adult" && host.inParty()) {
+      activePort?.stop();
+      cancel("成人仪式需要单人，加入队伍后任务已停止");
+    }
+  } };
 }
