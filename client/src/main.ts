@@ -1136,7 +1136,7 @@ const assistant = mountAssistant(action => {
     runVerifiedPreset: entry => {
       const preset = verifiedKnowledgePreset(entry.id);
       if (!preset) return;
-      assistant.showPane("records");
+      assistant.showPane("tasks");
       questPanel.startPreset(preset);
     },
     openQuestLog: () => {
@@ -1162,7 +1162,7 @@ let questRevision = 0;
 let questReady = false, inventoryReady = false;
 let floorRevision = 0;
 let routeRequest = 0;
-const questPanel = mountQuestPanel(assistant.panes.records, {
+const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open(friendship) {
     const f = field, net = app.net;
     if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {

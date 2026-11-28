@@ -38,5 +38,14 @@
 **Files:** `client/src/quest-runner.ts` / `quest-panel.ts` and matching focused tests after Foundation Task 4. Include lookup and guarded script step handling diagnosed by Task 1.
 
 - [ ] Analyze wait, `ifitem`, label and relative-jump behavior with original docs/samples and tests; use existing native movement/interaction/click, Bag and Quest fields. Never assume identical maps or reward definitions across servers. Bounds and cancellation for loops; check native transition and final result.
-- [ ] Expose supported ASSA file import, encoding choice, unknown instruction and exact line numbers. Validate an ordinary-character route and result in separate browser test; larger runs get separate parsed, executable and in-game-completed columns.
+- [ ] Keep supported ASSA decoding, unsupported instructions and line numbers in development tooling for adapting the package. Validate an ordinary-character route and result in a separate browser test. Count parsed, executable and in-game-completed separately.
 - [ ] Continue additional SaSH/STW and battle/resources interactions as evidence supports, preserving one runner and no external traffic.
+
+### Task 3: 本服预装任务库和一级入口
+
+**Files:** `client/index.html`、`client/src/assistant.ts`、`client/src/main.ts`、`client/src/quest-panel.ts`、具体任务模块、路线服务与对应测试。
+
+- [ ] 独立「任务」页可直接点击已验收任务，展示奖励、前置、当前进度和停止入口。测试桌面和窄屏，百科与任务页调用同一实例。玩家流程不出现文件选择。
+- [ ] 从 99ds 8.0 包的文本和候选任务清单分别校对入口、条件、交付以及奖励。优先适配本服匹配的完整路线。继续调查其他包以覆盖 8.0 等已知缺项。
+- [ ] 每条任务在普通角色独立存档用原生动作走完，核对奖励、完成状态与重登。只把通过验收的路线加入可执行清单。全部候选的适配状态保留在开发记录。
+- [ ] 打包并发布离线版本，从局域网核对页面和实际入口。
