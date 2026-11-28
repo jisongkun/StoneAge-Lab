@@ -163,7 +163,7 @@ func (w *World) sendShop(p, n *entity, m *proto.ShopWindow) {
 
 // shopGoods 是 NPC_GetItemList：ItemList 以 "," 分开，可写 "起-迄"；不存在的道具略过，最多 32 项。
 // 价钱 = 原价（或 ChangeItemCost 的对应项）× buy_rate；有 CostFame 的店每项另要声望（原版内部值，显示时 ÷100）。
-func (w *World) shopGoods(arg string) []shopGood {
+func shopGoods(game *data.Game, arg string) []shopGood {
 	rate := 1.0
 	if r, ok := data.ArgField(arg, "buy_rate"); ok {
 		rate = atof(r)
@@ -187,7 +187,7 @@ func (w *World) shopGoods(arg string) []shopGood {
 			continue
 		}
 		for id := lo; id <= hi; id++ {
-			def := w.game.Items[id]
+			def := game.Items[id]
 			if def == nil {
 				continue
 			}
@@ -208,6 +208,17 @@ func (w *World) shopGoods(arg string) []shopGood {
 	return out
 }
 
+// KnowledgeShopItems returns the fixed item list used by the shop window.
+// Availability also depends on the NPC's dialogue and the current game state.
+func KnowledgeShopItems(game *data.Game, arg string) []*data.ItemDef {
+	goods := shopGoods(game, arg)
+	items := make([]*data.ItemDef, 0, len(goods))
+	for _, good := range goods {
+		items = append(items, good.def)
+	}
+	return items
+}
+
 type shopGood struct {
 	def   *data.ItemDef
 	price int
@@ -220,7 +231,7 @@ func (w *World) shopBuyList(p, n *entity) {
 	f := func(k string) string { v, _ := data.ArgField(arg, k); return npcText(v) }
 	m := &proto.ShopWindow{Seq: seqShopBuy, Mode: "buy", Title: n.name, Msg: f("main_msg"), Main: f("buy_main"),
 		What: f("what_msg"), Level: f("level_msg"), Realy: f("realy_msg"), Full: f("itemfull_msg")}
-	for _, g := range w.shopGoods(arg) {
+	for _, g := range shopGoods(w.game, arg) {
 		fame := -1
 		if g.fame >= 0 {
 			fame = g.fame / 100
@@ -342,7 +353,7 @@ func (w *World) shopReply(p, n *entity, seq, button int, sel string) {
 func (w *World) shopBuy(p, n *entity, sel string) bool {
 	a, b, _ := strings.Cut(sel, "|")
 	idx, count := data.Atoi(a), data.Atoi(b)
-	goods := w.shopGoods(n.npc.Arg)
+	goods := shopGoods(w.game, n.npc.Arg)
 	if idx < 1 || idx > len(goods) || count <= 0 {
 		return false
 	}

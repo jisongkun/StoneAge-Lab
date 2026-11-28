@@ -16,15 +16,20 @@ import (
 const seqPetSkillShop = 260 // CHAR_WINDOWTYPE_WINDOWPETSKILLSHOP
 
 // petSkillShopList：参数 pet_skill 里的技能（找不到的略过，ILLEGAL 的原版不卖）。
-func (w *World) petSkillShopList(n *entity) []*data.Skill {
-	list, _ := data.ArgField(n.npc.Arg, "pet_skill")
+func petSkillShopList(game *data.Game, arg string) []*data.Skill {
+	list, _ := data.ArgField(arg, "pet_skill")
 	var out []*data.Skill
 	for _, id := range strings.Split(list, ",") {
-		if s := w.game.Battle.Skills[data.Atoi(id)]; strings.TrimSpace(id) != "" && s != nil {
+		if s := game.Battle.Skills[data.Atoi(id)]; strings.TrimSpace(id) != "" && s != nil {
 			out = append(out, s)
 		}
 	}
 	return out
+}
+
+// KnowledgeShopSkills returns the fixed skill list used by the shop window.
+func KnowledgeShopSkills(game *data.Game, arg string) []*data.Skill {
+	return petSkillShopList(game, arg)
 }
 
 func petSkillRate(n *entity) float64 {
@@ -52,7 +57,7 @@ func (w *World) petSkillShopWindow(p, n *entity) {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "1|%s|%s", n.name, msg)
 	rate := petSkillRate(n)
-	for _, s := range w.petSkillShopList(n) {
+	for _, s := range petSkillShopList(w.game, n.npc.Arg) {
 		fmt.Fprintf(&sb, "|%s|%d|%s", s.Name, int(float64(s.Price)*rate), s.Comment)
 	}
 	w.sendWindow(p, n, "petskillshop", 0, seqPetSkillShop, sb.String())
@@ -69,7 +74,7 @@ func (w *World) petSkillShopReply(p, n *entity, text string) {
 		f = append(f, "")
 	}
 	skill, petNo, slot := data.Atoi(f[0]), data.Atoi(f[1]), data.Atoi(f[2])-1
-	list := w.petSkillShopList(n)
+	list := petSkillShopList(w.game, n.npc.Arg)
 	pet := w.petAt(p, petNo-1)
 	if skill < 1 || skill > len(list) || pet == nil || slot < 0 || slot >= petSkillMax {
 		return

@@ -108,3 +108,25 @@ test("unreadable game-map characters are explicitly marked", () => {
   }
   assert.ok(entries.some(e => e.category === "地图" && e.sections.some(s => s.title.includes("字迹无法识别"))));
 });
+
+test("shop directories expose named goods and skills at their actual locations", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const shops = entries.filter(e => e.category === "商店");
+  const find = (title: string) => shops.flatMap(e => e.sections).find(s => s.title.startsWith(title));
+  const items = find("萨姆吉尔的道具店");
+  assert.ok(items?.text.includes("萨姆吉尔的道具店 (18,15)"));
+  assert.ok(items?.text.includes("青色双重手环（1202）"));
+  assert.ok(items?.text.includes("商品 配置编号：1202,1250"));
+  const skills = find("超级饲育员");
+  assert.ok(skills?.text.includes("萨姆吉尔的宠物店 (18,13)"));
+  assert.ok(skills?.text.includes("连续攻击（10）"));
+  const range = find("萨姆吉尔的肉店");
+  assert.ok(range?.text.includes("2344-2347"));
+  assert.ok(range?.text.includes("（2344）") && range.text.includes("（2347）"));
+  const jba = find("ＪＢＡ的道具屋");
+  assert.ok(jba?.text.includes("配置编号：等一下！您的道具不是已经满了吗？ItemList"));
+  assert.ok(jba?.text.includes("小斧头（0）")); // The native parser treats this malformed value as zero.
+  assert.ok(shops.every(e => e.summary.includes("32") && e.summary.includes("条件")));
+  assert.ok(shops.every(e => e.sources.some(s => s.url === "repo:/gamedata/item/itemset6.txt")));
+  assert.ok(shops.every(e => e.sources.some(s => s.url === "repo:/gamedata/battle/petskill2.txt")));
+});

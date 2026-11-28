@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"sa/server/internal/data"
+	"sa/server/internal/world"
 )
 
 type section struct {
@@ -67,7 +68,7 @@ func main() {
 	skills := newDir("技能", "skills", "gamedata/battle/petskill2.txt", "宠物技能效果和基础学费。实际教学项目与费用取决于技能店。")
 	rides := newDir("骑乘", "rides", "gamedata/ride/familyridefunction.lua", "按宠物原形象查骑乘按钮名单。骑乘需忠诚度达到 100，宠物最多比人物高 10 级，还需满足认证等级及对应形象或骑乘书条件。")
 	floors := newDir("地图", "maps", "gamedata/map", "各楼层的地图尺寸及本服加载的换图格数。原文件中无法识别的字标为“字迹无法识别”；剧情传送可能另有条件。")
-	shops := newDir("商店", "shops", "gamedata/npc", "按楼层查看普通道具店和宠物技能店的出生位置及配置清单。坐标是 NPC 出生区域中心，价格与可购项目按店员窗口结算。")
+	shops := newDir("商店", "shops", "gamedata/npc", "按楼层查店员位置及配置名称。道具店最多显示前 32 项；开店条件、价格和可购项目以游戏窗口为准。坐标为 NPC 出生区域中心。")
 	merged := newDir("合成", "merge", "gamedata/item/itematom.txt", "服务端加工识别这些成分，使用材料前可在物品目录核对数值。")
 	for _, id := range slices.Sorted(maps.Keys(g.Items)) {
 		i := g.Items[id]
@@ -142,8 +143,26 @@ func main() {
 			} else {
 				detail += " 配置中无固定销售编号。"
 			}
+			var names []string
+			if n.Function == "ItemShop" {
+				for _, item := range world.KnowledgeShopItems(g, n.Arg) {
+					names = append(names, fmt.Sprintf("%s（%d）", item.Name, item.ID))
+				}
+			} else {
+				for _, skill := range world.KnowledgeShopSkills(g, n.Arg) {
+					names = append(names, fmt.Sprintf("%s（%d）", skill.Name, skill.ID))
+				}
+			}
+			if len(names) > 0 {
+				detail += " 可识别的配置名称：" + strings.Join(names, "、") + "。"
+			}
 			shops.add(id, n.Name, detail)
 		}
+	}
+	for _, v := range shops.volumes {
+		v.Sources = append(v.Sources,
+			source{"本服物品名称", "repo:/gamedata/item/itemset6.txt"},
+			source{"本服宠物技能名称", "repo:/gamedata/battle/petskill2.txt"})
 	}
 	// Atoms are keyed by name rather than a numeric game ID.
 	atoms := slices.Sorted(maps.Keys(g.Atoms))
