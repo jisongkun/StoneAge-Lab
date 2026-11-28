@@ -55,6 +55,8 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 1400, X: 70, Y: 90}}
 	case "herb":
 		goals = []data.RoutePoint{{Floor: 3110, X: 15, Y: 15}}
+	case "scenic":
+		goals = []data.RoutePoint{{Floor: 1000, X: 90, Y: 99}}
 	default:
 		result.Message = "未知任务"
 		client.Send(result)

@@ -83,3 +83,16 @@ func TestQuestRouteHerbUsesDeclaredEntrance(t *testing.T) {
 		t.Fatalf("expected arrival at the herb quest entrance: %+v", result)
 	}
 }
+
+func TestQuestRouteScenicUsesVerifiedStart(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routescenic", 1000, 90, 99)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 47, "scenic")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Request != 47 || result.Origin != (proto.RoutePoint{Floor: 1000, X: 90, Y: 99}) || len(result.Segments) != 0 {
+		t.Fatalf("expected arrival at the verified scenic route start: %+v", result)
+	}
+}
