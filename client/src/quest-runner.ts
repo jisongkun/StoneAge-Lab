@@ -1,4 +1,4 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified } from "./localization.ts";
 import { isPlainAssaSay } from "./quest-assa.ts";
@@ -13,6 +13,7 @@ export interface QuestView {
   floorRevision?: number;
   dialog: S2CNpcWindow | null;
   shop?: S2CShopWindow | null;
+  inventory?: S2CInventory | null;
 }
 
 export interface QuestPort {
@@ -21,6 +22,8 @@ export interface QuestPort {
   interact(x: number, y: number): number | null;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string): boolean;
+  buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
+  closeShop?(window: S2CShopWindow): boolean;
   stop(): void;
 }
 
@@ -88,6 +91,8 @@ export async function runQuestSteps(
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
   let assaMatched: S2CNpcWindow | null = null;
+  let buyShop: S2CShopWindow | null = null;
+  let purchasedShop: S2CShopWindow | null = null;
   let observation: { dialog: S2CNpcWindow | null; shop: S2CShopWindow | null; npc: number | null } | null = null;
   function view() {
     const current = port.view();
@@ -115,6 +120,7 @@ export async function runQuestSteps(
       signal.throwIfAborted();
       if (!["label", "delay", "say", "dir", "assaWaitdlg"].includes(step.kind)) observation = null;
       if (!["label", "delay", "assaButton"].includes(step.kind)) assaMatched = null;
+      if (!["label", "delay", "assaBuy", "walk"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
         case "label":
           break;
@@ -156,6 +162,11 @@ export async function runQuestSteps(
           }
           break;
         case "walk": {
+          const activeShop = view().shop;
+          if (activeShop && activeShop === purchasedShop && !view().dialog) {
+            if (!port.closeShop || !port.closeShop(activeShop)) throw new Error("商店已变化，无法关闭");
+            buyShop = null; purchasedShop = null;
+          }
           if (view().dialog || view().shop) throw new Error("请先关闭当前对话或商店");
           const { floor, corrected } = view();
           const next = steps.slice(index + 1).find(candidate => candidate.kind !== "label");
@@ -203,11 +214,37 @@ export async function runQuestSteps(
               return validNpc || validShop || undefined;
             }, step.timeout, "未收到匹配的新窗口", signal);
             if (prior.npc !== null && result.t === "NpcWindow") assaMatched = result;
+            if (step.title !== undefined && result.t === "ShopWindow" && result.mode === "buy") buyShop = result;
           } catch (error) {
             if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
             checkJump(step.onTimeout, step.relative);
             index = step.onTimeout - 1;
           }
+          break;
+        }
+        case "assaBuy": {
+          const current = view(), window = buyShop, before = current.inventory;
+          if (!Number.isSafeInteger(step.index) || step.index < 1 || step.index > 65535 || !Number.isSafeInteger(step.quantity) || step.quantity < 1 || step.quantity > 45) throw new Error("购买序号或数量无效");
+          if (!window || current.shop !== window || current.dialog || current.moving || current.fighting) throw new Error("购买需要匹配的当前商店及空闲角色");
+          const item = window.items[step.index - 1];
+          if (!before || !item || window.mode !== "buy" || item.sealed || item.fame !== -1 || !item.name || !Number.isSafeInteger(item.image) || item.image <= 0 || !Number.isSafeInteger(item.price) || item.price < 0) throw new Error("商品或背包不支持安全购买");
+          const cost = item.price * step.quantity;
+          const free = 45 - before.items.filter(entry => entry.slot >= 9 && entry.slot < 54).length;
+          if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(before.gold) || before.gold < cost || free < step.quantity) throw new Error("金钱或背包空间不足");
+          const count = (inventory: S2CInventory) => inventory.items.filter(entry => entry.name === item.name && entry.image === item.image).reduce((sum, entry) => sum + Math.max(1, entry.pile), 0);
+          const priorCount = count(before), priorGold = before.gold;
+          buyShop = null; purchasedShop = null;
+          if (!port.buy || !port.buy(window, step.index, step.quantity)) throw new Error("购买不可用或商店已变化");
+          const refreshed = await wait(() => {
+            const next = view();
+            if (next.moving || next.fighting || next.dialog) throw new Error("购买期间角色或窗口已变化");
+            if (next.inventory && next.inventory !== before) {
+              if (next.inventory.gold !== priorGold - cost || count(next.inventory) !== priorCount + step.quantity) throw new Error("购买结果与预期不符");
+            }
+            if (next.shop && next.shop !== window && (next.shop.id !== window.id || next.shop.mode !== "buy")) throw new Error("购买后商店已变化");
+            return next.inventory && next.inventory !== before && next.shop && next.shop !== window ? next.shop : undefined;
+          }, 5000, "等待购买结果超时", signal);
+          buyShop = refreshed; purchasedShop = refreshed;
           break;
         }
         case "waitdlg":

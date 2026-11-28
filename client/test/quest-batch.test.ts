@@ -154,3 +154,18 @@ test("batch recognizes condition syntax but requires unambiguous resolved branch
     assert.match(ambiguous.reason, /第 1 行/);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test('batch accepts literal buy commands and rejects variable operands', () => {
+  const root = mkdtempSync(join(tmpdir(), 'quest-batch-buy-'));
+  try {
+    const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+    writeFileSync(join(assa, 'a.txt'), 'say buy\nwaitdlg 巫女,1,5\nbuy 1,1\nend\n');
+    writeFileSync(join(assa, 'b.txt'), 'say buy\nwaitdlg 巫女,1,5\nbuy 1,$n\nend\n');
+    execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+    const [valid, invalid] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    assert.equal(valid.status, 'candidate');
+    assert.deepEqual(valid.candidate.steps[2], {kind: 'assaBuy', index: 1, quantity: 1});
+    assert.equal(invalid.status, 'blocked');
+    assert.equal(invalid.blockers[0].line, 3);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

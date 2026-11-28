@@ -10,6 +10,7 @@ export type QuestStep =
   | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "assaButton"; choice: "confirm" }
+  | { kind: "assaBuy"; index: number; quantity: number }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
   | { kind: "end" }
@@ -96,6 +97,12 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
   }
   if (/^button[ \t]+(?:确定|確定)[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return { kind: "assaButton", choice: "confirm" };
+  const buy = /^buy[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
+  if (buy) {
+    const index = Number(buy[1]), quantity = Number(buy[2]);
+    if (!Number.isSafeInteger(index) || index < 1 || index > 65535 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 45) fail("buy 需要有效的商品序号和 1 至 45 的数量");
+    return { kind: "assaBuy", index, quantity };
+  }
   // Only the evidenced wildcard and literal shop-title forms are understood.
   if (/^waitdlg[ \t]+(?![ \t]*\()/i.test(line.slice(pos))) {
     const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
