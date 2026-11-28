@@ -307,3 +307,8 @@ We Love SA	火城精灵召唤	https://bbs.welovesa.com/mission.php?mission_id=61
 本地资料	本服海贼 NPC 配置	repo:/gamedata/npc/add80/sa50/haidao/hij.create	quest-mission-v50-001	needs-check	静态 NPC 位置，不证明路线可完成。
 本地资料	本服海贼任务结算配置	repo:/gamedata/npc/add80/sa50/haidao/hijna1-1.arg	quest-mission-v50-001	needs-check	静态结算条件与奖励，尚未端到端验证。
 STW 历史情报	STW 5.0 任务情报摘记	repo:/client/knowledge/input/stw-v50-notes.md	quest-mission-v50-001,quest-mission-v50-004,quest-mission-v50-006	needs-check	依据用户提供的原包情报整理；历史路线、版本差异和本服实现仍需核实。
+STW 历史情报	STW 6.0 任务情报摘记	repo:/client/knowledge/input/stw-v60-notes.md	quest-mission-v60-001,quest-mission-v60-008,quest-mission-v60-009	needs-check	依据用户提供的原包情报整理；历史路线和本服实现仍需核实。
+本地资料	本服任务物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v60-001,quest-mission-v60-008,quest-mission-v60-009	needs-check	静态物品记录，不证明任务交付或奖励可用。
+本地资料	本服任务敌人与战斗组	repo:/gamedata/battle/enemy1.txt	quest-mission-v60-001,quest-mission-v60-008	needs-check	静态敌人记录，不证明可触发战斗。
+本地资料	本服任务战斗组	repo:/gamedata/battle/group1.txt	quest-mission-v60-001,quest-mission-v60-008	needs-check	静态战斗组记录，不证明可触发战斗。
+本地资料	本服任务日志配置	repo:/gamedata/jobdaily.txt	quest-mission-v60-008,quest-mission-v60-009	needs-check	日志事件状态映射，不证明任务入口及全流程可用。
