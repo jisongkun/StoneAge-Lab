@@ -143,6 +143,9 @@ export class FieldPanel {
       this.host.setEtcLocal(flags);
       if (performance.now() - this.pushAt >= PUSH_WAIT) { this.pushAt = performance.now(); this.host.setEtc(flags); } else this.pendingFs = true;
     });
+    const titlePrefix = "石器时代 H5 · ";
+    const title = typeof document === "undefined" ? "" : document.title;
+    if (title.startsWith(titlePrefix) && title.length > titlePrefix.length) ui.text(x + 20, y + 165, `版本 ${title.slice(titlePrefix.length)}`, FONT.GRAY);
     if (ui.image(CG.CLOSE, x + 96, 216, "etc-close") && ui.clicked("etc-close")) { this.etcOpen = false; this.channelPage = false; }
     if (ui.hovered("etc-close")) ui.bottomLine = "关闭选单视窗。";
   }
