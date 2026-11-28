@@ -6,8 +6,9 @@ import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
-import { adultQuestComplete } from "./quest-adult.ts";
+import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
+import { yamQuestComplete } from "./quest-yam.ts";
 import { Sound, setSfx } from "./audio.ts";
 import { MAP_BGM } from "./soundtable.ts";
 import { Connection, trafficRates } from "./net.ts";
@@ -1162,6 +1163,25 @@ let questRevision = 0;
 let questReady = false, inventoryReady = false;
 let floorRevision = 0;
 let routeRequest = 0;
+function localQuestState(): AdultQuestState | null {
+  if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
+  return { floor: field.floor, level: selfStatus.level, items: inventory.items, quests: questLog };
+}
+
+async function verifyLocalQuest(signal: AbortSignal, completed: () => boolean): Promise<boolean> {
+  const net = app.net, f = field;
+  if (!net || !f) return false;
+  const before = questRevision;
+  net.send({ t: "QuestReq" });
+  const end = performance.now() + 5000;
+  while (performance.now() < end && app.net === net && field === f) {
+    signal.throwIfAborted();
+    if (questRevision > before && completed()) return true;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  return false;
+}
+
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open(friendship) {
     const f = field, net = app.net;
@@ -1205,10 +1225,7 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     };
   },
   inParty: partyActive,
-  adultState() {
-    if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
-    return {floor: field.floor, level: selfStatus.level, items: inventory.items, quests: questLog};
-  },
+  adultState: localQuestState,
   async route(quest, port, signal) {
     const net = app.net, f = field;
     const before = port.view();
@@ -1230,34 +1247,12 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
       return result;
     } finally { off(); }
   },
-  async verifyAdult(signal) {
-    const net = app.net, f = field;
-    if (!net || !f) return false;
-    const before = questRevision;
-    net.send({t:"QuestReq"});
-    const end = performance.now() + 5000;
-    while (performance.now() < end && app.net === net && field === f) {
-      signal.throwIfAborted();
-      if (questRevision > before && adultQuestComplete(this.adultState())) return true;
-      await new Promise(resolve => setTimeout(resolve, 40));
-    }
-    return false;
-  },
-  async verifyFriendship(signal) {
-    const net = app.net, f = field;
-    if (!net || !f) return false;
-    const before = questRevision;
-    net.send({ t: "QuestReq" });
-    const end = performance.now() + 5000;
-    while (performance.now() < end && app.net === net && field === f) {
-      signal.throwIfAborted();
-      if (questRevision > before && questLog.some(quest => quest.id === friendshipQuest.id && quest.state === "已完成")
-        && inventory.items.some(item => item.id === friendshipQuest.reward)
-        && !inventory.items.some(item => item.id === friendshipQuest.delivery)) return true;
-      await new Promise(resolve => setTimeout(resolve, 40));
-    }
-    return false;
-  },
+  verifyAdult: signal => verifyLocalQuest(signal, () => adultQuestComplete(localQuestState())),
+  verifyFriendship: signal => verifyLocalQuest(signal, () =>
+    questLog.some(quest => quest.id === friendshipQuest.id && quest.state === "已完成")
+    && inventory.items.some(item => item.id === friendshipQuest.reward)
+    && !inventory.items.some(item => item.id === friendshipQuest.delivery)),
+  verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

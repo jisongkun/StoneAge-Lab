@@ -1,3 +1,5 @@
+import type { QuestPreset } from "./quest-panel.ts";
+
 // Web 客户端助手。窗口宽度不足时，侧栏切换为抽屉，保持画布大小。
 export interface AssistantPanes {
   character: HTMLElement;
@@ -7,7 +9,8 @@ export interface AssistantPanes {
   records: HTMLElement;
 }
 
-export function verifiedKnowledgePreset(id: string): "friendship" | "adult" | null {
+export function verifiedKnowledgePreset(id: string): QuestPreset | null {
+  if (id === "quest-mission-v182-001") return "yam";
   if (id === "quest-mission-v182-003") return "friendship";
   if (id === "quest-mission-v182-009") return "adult";
   return null;

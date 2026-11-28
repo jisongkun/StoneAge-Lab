@@ -27,8 +27,11 @@ const homeward = [
 ] as const;
 
 export function yamQuestComplete(state: YamQuestState | null): boolean {
-  return !!state && state.quests.some(q => q.id === yamQuest.id && q.state === "已完成")
-    && state.items.some(item => item.id === yamQuest.reward);
+  if (!state) return false;
+  const done = (id: number) => state.quests.some(q => q.id === id && q.state === "已完成");
+  return done(3) && done(yamQuest.id)
+    && state.items.some(item => item.id === yamQuest.reward)
+    && !state.items.some(item => item.id === axe || item.id === letter);
 }
 
 export function yamQuestScript(state: YamQuestState): string {

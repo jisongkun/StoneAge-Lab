@@ -2,6 +2,9 @@ import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram } from "./quest-script.ts";
+import { yamQuest, yamQuestScript } from "./quest-yam.ts";
+
+export type QuestPreset = "friendship" | "adult" | "yam";
 
 export const friendshipQuest = {
   id: 2,
@@ -48,9 +51,10 @@ export interface QuestPanelHost {
   open(friendship: boolean): QuestPort;
   adultState(): AdultQuestState | null;
   inParty(): boolean;
-  route(quest: "friendship" | "adult", port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
+  route(quest: QuestPreset, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
+  verifyYam(signal: AbortSignal): Promise<boolean>;
 }
 
 export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
@@ -66,7 +70,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   status.className = "assistant-tool-message";
   status.setAttribute("role", "status");
   let active: AbortController | null = null;
-  let activeQuest: "friendship" | "adult" | null = null;
+  let activeQuest: QuestPreset | null = null;
   let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
@@ -78,11 +82,19 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     return element;
   }
 
-  function startPreset(quest: "friendship" | "adult") {
-    void run(quest === "friendship" ? friendshipScript : "", quest);
+  function startPreset(quest: QuestPreset) {
+    void run(quest);
   }
   const start = button("运行友谊任务", () => startPreset("friendship"));
   const adult = button("运行成人仪式", () => startPreset("adult"));
+  const yam = button("运行亚姆亚姆的斧头", () => startPreset("yam"));
+  const starts = [start, adult, yam];
+  const names = { friendship: "友谊任务", adult: "成人仪式", yam: "亚姆亚姆的斧头" };
+  const goals = {
+    friendship: [{ floor: 1006, x: 15, y: 22 }],
+    adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
+    yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
+  };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
     const element = document.createElement("section");
@@ -98,6 +110,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   panel.append(heading, description,
     card("弥生与日美子的友谊", "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。", start),
     card("成人仪式", "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。", adult),
+    card(names.yam, "从卡坦村取斧头、送给马提，再送回家书。需要一个背包空位。", yam),
     current, status, stop);
   parent.prepend(panel);
 
@@ -105,17 +118,17 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     active?.abort(new Error(reason));
   }
 
-  async function run(text: string, quest: "friendship" | "adult") {
+  async function run(quest: QuestPreset) {
     if (active) return;
     const controller = new AbortController();
     active = controller;
     activeQuest = quest;
-    start.disabled = adult.disabled = true;
-    current.textContent = quest === "friendship" ? "正在执行：友谊任务" : "正在执行：成人仪式";
+    for (const startButton of starts) startButton.disabled = true;
+    current.textContent = `正在执行：${names[quest]}`;
     stop.disabled = false;
     try {
       let program;
-      if (quest !== "adult") program = parseQuestProgram(text);
+      if (quest === "friendship") program = parseQuestProgram(friendshipScript);
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -137,14 +150,18 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         // Validate prerequisites before embarking on a potentially long route.
         adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
       }
+      if (quest === "yam") {
+        const state = host.adultState();
+        if (!state) throw new Error("还未收到角色状态");
+        yamQuestScript({ ...state, floor: yamQuest.startFloor });
+      }
       {
         status.textContent = "正在规划前往任务入口的路线…";
         const route = await host.route(quest, port, controller.signal);
         if (!route.ok) throw new Error(route.message || "没有可用路线");
         status.textContent = "正在前往任务入口…";
         await runQuestRoute(route.segments, route.origin, port, controller.signal);
-        const goals = quest === "friendship" ? [{floor:1006,x:15,y:22}] : [{floor:10202,x:30,y:13},{floor:10204,x:14,y:7}];
-        const goal = goals[route.candidate], arrived = port.view();
+        const goal = goals[quest][route.candidate], arrived = port.view();
         if (!goal || !arrived || arrived.floor !== goal.floor || arrived.x !== goal.x || arrived.y !== goal.y || arrived.moving || arrived.fighting) throw new Error("未到达任务入口，任务停止");
         // A second session snapshot follows all Move messages on the socket. It
         // confirms arrival on the server, including the zero-step case.
@@ -165,7 +182,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const state = host.adultState();
         const view = port.view();
         if (!state || !view) throw new Error("还未收到角色状态");
-        program = parseQuestProgram(adultQuestScript(state, view.x, view.y));
+        program = parseQuestProgram(quest === "yam" ? yamQuestScript(state) : adultQuestScript(state, view.x, view.y));
       }
       const { steps, lines } = program;
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
@@ -180,6 +197,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "正在向服务器核对任务状态与奖励…";
         if (!await host.verifyFriendship(controller.signal)) throw new Error("没有收到任务完成状态和贝壳奖励");
         status.textContent = "任务已完成，已收到不可思议的贝壳";
+      } else {
+        status.textContent = "正在向服务器核对任务状态与奖励…";
+        if (!await host.verifyYam(controller.signal)) throw new Error("服务器尚未确认已收回家书并获得亚姆亚姆的斧头");
+        status.textContent = "任务已完成，已收到亚姆亚姆的斧头";
       }
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : String(error);
@@ -187,7 +208,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       active = null;
       activeQuest = null;
       activePort = null;
-      start.disabled = adult.disabled = false;
+      for (const startButton of starts) startButton.disabled = false;
       current.textContent = "当前没有运行中的任务";
       stop.disabled = true;
     }

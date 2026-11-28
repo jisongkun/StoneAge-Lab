@@ -54,3 +54,19 @@ func TestQuestRouteReportsUnreachableStart(t *testing.T) {
 		t.Fatalf("expected no route: %+v", got)
 	}
 }
+
+func TestQuestRouteYamyamUsesDeclaredEntrance(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeyam", 1400, 70, 92)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 45, "yam")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Origin != (proto.RoutePoint{Floor: 1400, X: 70, Y: 92}) || len(result.Segments) == 0 {
+		t.Fatalf("expected a route to Yamyam: %+v", result)
+	}
+	if got := result.Segments[len(result.Segments)-1].To; got != (proto.RoutePoint{Floor: 1400, X: 70, Y: 90}) {
+		t.Fatalf("wrong Yamyam entrance: %+v", got)
+	}
+}

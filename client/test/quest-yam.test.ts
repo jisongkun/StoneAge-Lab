@@ -26,5 +26,8 @@ test("completion requires the server event and reward, not a finished script or 
   assert.equal(yamQuestComplete(fresh()), false);
   assert.equal(yamQuestComplete({ ...fresh(), quests: [{ id: 5, state: "已完成" }] }), false);
   assert.equal(yamQuestComplete({ ...fresh(), items: [{ id: 2448, slot: 9 }] }), false);
-  assert.equal(yamQuestComplete({ ...fresh(), items: [{ id: 2448, slot: 9 }], quests: [{ id: 5, state: "已完成" }] }), true);
+  const completed = { ...fresh(), items: [{ id: 2448, slot: 9 }], quests: [{ id: 3, state: "已完成" }, { id: 5, state: "已完成" }] };
+  assert.equal(yamQuestComplete({ ...completed, quests: completed.quests.slice(1) }), false);
+  assert.equal(yamQuestComplete({ ...completed, items: [...completed.items, { id: 2423, slot: 10 }] }), false);
+  assert.equal(yamQuestComplete(completed), true);
 });
