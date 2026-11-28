@@ -7,6 +7,14 @@ import test from "node:test";
 
 const cli = resolve("client/tools/quest-batch.ts");
 
+function secEnvelope(payload: Buffer, headerByte = 0, declaredLength = payload.length) {
+  const header = Buffer.alloc(24);
+  Buffer.from([0xcc, 0xdd, 0xee, 0xff]).copy(header);
+  header[4] = headerByte;
+  header.writeUInt32LE(declaredLength, 20);
+  return Buffer.concat([header, payload]);
+}
+
 test('batch admits only compilable useitem destinations', () => {
   const root = mkdtempSync(join(tmpdir(), 'quest-batch-useitem-'));
   try {
@@ -34,7 +42,7 @@ test("reports complete candidates and blocks unsupported lines without partial c
     mkdirSync(assa); mkdirSync(stw);
     writeFileSync(join(assa, "a.txt"), "' heading\r\nwalkpos 1,2\r\nwaitmap 100,5\r\n");
     writeFileSync(join(assa, "b.txt"), "walkpos 1,2\ngoto +2\nwaitmap 100,5,-3\n");
-    writeFileSync(join(stw, "a.sec"), Buffer.from([0xcc, 0xdd, 0xee, 0xff, 1, 2]));
+    writeFileSync(join(stw, "a.sec"), secEnvelope(Buffer.from([1, 2])));
     execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
     const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
     assert.equal(report.files.length, 3);
@@ -49,6 +57,33 @@ test("reports complete candidates and blocks unsupported lines without partial c
     assert.equal(binary.format, "stw-sec-ccddeeff");
     assert.equal(report.summary.groups.assa.total, 2);
     assert.equal(report.summary.groups.stw.total, 1);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("reports valid SEC payload identity without promoting it to a script candidate", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-stw-"));
+  try {
+    const stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(stw);
+    writeFileSync(join(stw, "a.sec"), secEnvelope(Buffer.from("abc"), 1));
+    writeFileSync(join(stw, "b.sec"), secEnvelope(Buffer.from("abc"), 2));
+    writeFileSync(join(stw, "c.sec"), secEnvelope(Buffer.from("xyz")));
+    writeFileSync(join(stw, "d.sec"), secEnvelope(Buffer.from("abc"), 0, 4));
+    writeFileSync(join(stw, "e.sec"), Buffer.from([0xcc, 0xdd, 0xee, 0xff]));
+    execFileSync(process.execPath, [cli, "--stw", stw, "--out", out]);
+    const { files: [first, second, third, truncated, short], summary } = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.equal(first.payloadBytes, 3);
+    assert.equal(first.payloadSha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert.equal(first.payloadSha256, second.payloadSha256);
+    assert.notEqual(first.sha256, second.sha256);
+    assert.notEqual(third.payloadSha256, first.payloadSha256);
+    assert.equal(first.status, "needs-decoder");
+    assert.equal(first.candidate, undefined);
+    assert.equal(truncated.status, "decode-error");
+    assert.match(truncated.reason, /payload length/i);
+    assert.equal(short.status, "decode-error");
+    assert.match(short.reason, /header/i);
+    assert.deepEqual(summary.groups.stw.secPayloads, { valid: 3, distinct: 2, duplicates: 1 });
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 

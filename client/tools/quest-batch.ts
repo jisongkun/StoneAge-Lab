@@ -8,7 +8,10 @@ import { mayMatchFeather } from "../src/quest-feathers.ts";
 
 type Group = "assa" | "stw";
 type LineReport = { line: number; source: string; status: string; command?: string; reason?: string };
-type FileReport = { group: Group; path: string; bytes: number; sha256: string; status: string; format: string; encoding?: string; encodingBasis?: string; lines?: LineReport[]; blockers?: LineReport[]; candidate?: ReturnType<typeof parseQuestProgram>; reason?: string; supportedLines?: number; instructionLines?: number };
+type FileReport = { group: Group; path: string; bytes: number; sha256: string; status: string; format: string; encoding?: string; encodingBasis?: string; lines?: LineReport[]; blockers?: LineReport[]; candidate?: ReturnType<typeof parseQuestProgram>; reason?: string; supportedLines?: number; instructionLines?: number; payloadBytes?: number; payloadSha256?: string };
+
+const secMagic = Buffer.from([0xcc, 0xdd, 0xee, 0xff]);
+const secHeaderBytes = 24;
 
 function argumentsForCli(args: string[]) {
   const options: Record<string, string> = {};
@@ -50,8 +53,24 @@ function decode(bytes: Buffer, selected?: string): { text: string; encoding: str
 function inspect(group: Group, root: string, path: string, encoding?: string): FileReport {
   const bytes = readFileSync(path);
   const result: FileReport = { group, path: relative(root, path).split(sep).join("/"), bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), status: "blocked", format: group };
-  if (group === "stw" && bytes.subarray(0, 4).equals(Buffer.from([0xcc, 0xdd, 0xee, 0xff]))) {
-    result.status = "needs-decoder"; result.format = "stw-sec-ccddeeff"; result.reason = "Recognized SEC signature; payload has not been decoded."; return result;
+  if (group === "stw" && bytes.subarray(0, secMagic.length).equals(secMagic)) {
+    result.format = "stw-sec-ccddeeff";
+    if (bytes.length < secHeaderBytes) {
+      result.status = "decode-error";
+      result.reason = "Truncated SEC header.";
+      return result;
+    }
+    const payload = bytes.subarray(secHeaderBytes);
+    if (bytes.readUInt32LE(20) !== payload.length) {
+      result.status = "decode-error";
+      result.reason = "SEC payload length does not match the header.";
+      return result;
+    }
+    result.status = "needs-decoder";
+    result.reason = "Validated SEC envelope; payload has not been decoded.";
+    result.payloadBytes = payload.length;
+    result.payloadSha256 = createHash("sha256").update(payload).digest("hex");
+    return result;
   }
   let decoded: ReturnType<typeof decode>;
   try { decoded = decode(bytes, encoding); }
@@ -115,6 +134,11 @@ function main() {
     const statuses: Record<string, number> = {};
     for (const file of subset) statuses[file.status] = (statuses[file.status] || 0) + 1;
     summary.groups[group] = { total: subset.length, statuses, instructionLines: subset.reduce((n, file) => n + (file.instructionLines || 0), 0), supportedLines: subset.reduce((n, file) => n + (file.supportedLines || 0), 0) };
+    if (group === "stw") {
+      const payloads = subset.flatMap(file => file.payloadSha256 ? [file.payloadSha256] : []);
+      const distinct = new Set(payloads).size;
+      summary.groups[group].secPayloads = { valid: payloads.length, distinct, duplicates: payloads.length - distinct };
+    }
   }
   for (const file of files) for (const blocker of file.blockers || []) { const key = blocker.command || "<malformed>"; summary.blockingCommands[key] = (summary.blockingCommands[key] || 0) + 1; }
   const report = { version: 1, notice: "Line coverage checks syntax only; labels and program limits are checked for complete candidates. Candidates do not verify map, quest or runtime correctness. Strict UTF-8 validity does not prove the original encoding. STW remains unverified without a decoder.", summary, files };

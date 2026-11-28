@@ -5,9 +5,10 @@ import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanStart, hotelKatanEnd, hotelKatanScript } from "./quest-hotel-katan.ts";
+import { samgirManorStart, samgirManorEnd, samgirManorScript, kakaraManorStart, kakaraManorEnd, kakaraManorScript } from "./quest-manors.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor";
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -34,6 +35,12 @@ export const runnableTasks = [
   { id: "hotel-katan", title: "霍特尔村到卡坦村", action: "运行霍特尔村到卡坦村", name: "霍特尔村到卡坦村", category: "北岛",
     aliases: ["霍特尔到卡坦", "霍村到卡坦", "霍村到卡村"], locations: ["霍特尔村", "卡坦村"], rewards: [],
     summary: "交通路线：从霍特尔村前往卡坦村（74,102），无道具奖励。" },
+  { id: "samgir-manor", title: "萨村到萨村庄园", action: "运行萨村到萨村庄园", name: "萨村到萨村庄园", category: "南岛",
+    aliases: ["萨村→萨村庄园"], locations: ["萨姆吉尔村", "萨村庄园"], rewards: [],
+    summary: "交通路线：从萨村前往萨村庄园（28,41），无道具奖励。" },
+  { id: "kakara-manor", title: "卡村到卡庄", action: "运行卡村到卡庄", name: "卡村到卡庄", category: "南岛",
+    aliases: ["卡村→卡庄"], locations: ["卡村", "卡庄"], rewards: [],
+    summary: "交通路线：从卡村前往卡庄（49,34），无道具奖励。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -178,6 +185,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
     scenic: [scenicStart],
     "hotel-katan": [hotelKatanStart],
+    "samgir-manor": [samgirManorStart],
+    "kakara-manor": [kakaraManorStart],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -260,6 +269,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       if (quest === "friendship") program = parseQuestProgram(friendshipScript);
       if (quest === "scenic") program = parseQuestProgram(scenicScript);
       if (quest === "hotel-katan") program = parseQuestProgram(hotelKatanScript);
+      if (quest === "samgir-manor") program = parseQuestProgram(samgirManorScript);
+      if (quest === "kakara-manor") program = parseQuestProgram(kakaraManorScript);
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -324,14 +335,15 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
-      if (quest === "scenic" || quest === "hotel-katan") {
-        const end = quest === "scenic" ? scenicEnd : hotelKatanEnd;
+      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor") {
+        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd : kakaraManorEnd;
         status.textContent = "正在向服务器核对终点坐标…";
         const { ok, origin } = await host.route(quest, port, controller.signal);
         if (!ok || origin.floor !== end.floor || origin.x !== end.x || origin.y !== end.y) {
           throw new Error("服务器尚未确认抵达终点");
         }
-        status.textContent = `已到达${quest === "scenic" ? "萨姆吉尔村" : "卡坦村"}（${end.x},${end.y}）`;
+        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园" : "卡庄";
+        status.textContent = `已到达${destination}（${end.x},${end.y}）`;
       } else if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";
         if (!await host.verifyAdult(controller.signal)) throw new Error("服务器尚未确认成人仪式完成并换得仪之兜");

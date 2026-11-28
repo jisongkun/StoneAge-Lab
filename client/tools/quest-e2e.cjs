@@ -27,8 +27,10 @@ const CASES = {
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
+  'samgir-manor': { title: '运行萨村到萨村庄园', alias: '萨村→萨村庄园', floor: 1000, x: 92, y: 100, kind: 'travel', end: {floor:1040,x:28,y:41}, expected: '已到达萨村庄园（28,41）', minMoves: 136, floorSequence: [1000,100,1040] },
+  'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'kakara-manor'];
 
 function parseArgs(args) {
   const options = {};

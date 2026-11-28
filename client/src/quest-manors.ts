@@ -1,0 +1,134 @@
+// 改编自旧包「萨村→萨村庄园」「卡村→卡庄」，仅保留移动与地图确认。
+// set、nearpos 的旧版语义未验证，署名发话省略；本服传送格后立即确认地图。
+export const samgirManorStart = { floor: 1000, x: 93, y: 101 } as const;
+export const samgirManorEnd = { floor: 1040, x: 28, y: 41 } as const;
+export const kakaraManorStart = { floor: 4000, x: 67, y: 57 } as const;
+export const kakaraManorEnd = { floor: 4030, x: 49, y: 34 } as const;
+
+export const samgirManorScript = `waitmap 1000,10
+walkpos 93,101
+walkpos 90,101
+walkpos 87,101
+walkpos 84,101
+walkpos 80,101
+walkpos 77,101
+walkpos 74,101
+walkpos 69,103
+walkpos 65,103
+walkpos 62,105
+walkpos 57,109
+walkpos 54,112
+walkpos 50,116
+walkpos 49,117
+waitmap 100,10
+walkpos 633,492
+walkpos 631,492
+walkpos 629,492
+walkpos 627,492
+walkpos 625,492
+walkpos 623,494
+walkpos 619,498
+walkpos 617,500
+walkpos 616,501
+walkpos 614,503
+walkpos 612,505
+walkpos 609,508
+walkpos 607,510
+walkpos 605,512
+walkpos 602,515
+walkpos 600,517
+walkpos 598,519
+walkpos 596,521
+walkpos 595,527
+walkpos 595,529
+walkpos 595,531
+walkpos 595,533
+walkpos 595,535
+walkpos 595,537
+walkpos 595,539
+walkpos 595,543
+walkpos 595,545
+walkpos 595,547
+walkpos 595,549
+walkpos 595,551
+walkpos 595,553
+walkpos 595,555
+walkpos 597,557
+walkpos 599,559
+walkpos 601,561
+walkpos 603,561
+walkpos 605,561
+walkpos 607,561
+waitmap 1040,10
+walkpos 26,41
+walkpos 28,41
+end
+`;
+export const kakaraManorScript = `waitmap 4000,10
+walkpos 67,57
+walkpos 69,58
+walkpos 71,58
+walkpos 73,58
+walkpos 75,58
+walkpos 77,58
+walkpos 79,58
+walkpos 81,60
+walkpos 83,62
+walkpos 85,62
+walkpos 87,62
+walkpos 89,62
+walkpos 91,62
+walkpos 93,60
+walkpos 95,58
+walkpos 95,56
+walkpos 97,56
+walkpos 99,56
+walkpos 101,56
+walkpos 103,56
+walkpos 104,56
+waitmap 200,10
+walkpos 306,598
+walkpos 306,596
+walkpos 306,594
+walkpos 306,592
+walkpos 306,590
+walkpos 306,586
+walkpos 306,584
+walkpos 306,582
+walkpos 304,580
+walkpos 302,578
+walkpos 300,576
+walkpos 298,574
+walkpos 296,572
+walkpos 296,570
+walkpos 296,568
+walkpos 296,566
+walkpos 296,564
+walkpos 296,562
+walkpos 296,560
+walkpos 296,558
+walkpos 296,556
+walkpos 296,554
+walkpos 296,552
+walkpos 296,550
+walkpos 296,548
+walkpos 296,546
+walkpos 294,544
+walkpos 292,542
+walkpos 290,540
+walkpos 288,538
+walkpos 286,536
+walkpos 284,534
+walkpos 282,532
+walkpos 280,532
+walkpos 276,532
+walkpos 274,532
+waitmap 4030,10
+walkpos 59,34
+walkpos 57,34
+walkpos 55,34
+walkpos 53,34
+walkpos 51,34
+walkpos 49,34
+end
+`;

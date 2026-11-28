@@ -50,11 +50,11 @@ test("only runnable tasks appear, with an accessible category index", () => {
     app.find("北岛").dispatch("click");
     assert.deepEqual(app.titles(), ["成人仪式", "亚姆亚姆的斧头", "霍特尔村到卡坦村"]);
     app.find("南岛").dispatch("click");
-    assert.deepEqual(app.titles(), ["塔姆塔姆的药草", "萨姆吉尔村看风景"]);
+    assert.deepEqual(app.titles(), ["塔姆塔姆的药草", "萨姆吉尔村看风景", "萨村到萨村庄园", "卡村到卡庄"]);
     app.find("全部").dispatch("click");
     assert.equal(app.titles().length, 4);
     app.find("下一页").dispatch("click");
-    assert.deepEqual(app.titles(), ["萨姆吉尔村看风景", "霍特尔村到卡坦村"]);
+    assert.deepEqual(app.titles(), ["萨姆吉尔村看风景", "霍特尔村到卡坦村", "萨村到萨村庄园", "卡村到卡庄"]);
     assert.ok(!app.root.all().some(e => e.visible() && /待核|不可用|ASSA|STW/.test(e.textContent)));
     assert.ok(!app.root.all().some(e => e.visible() && (e.tag === "textarea" || e.type === "file")));
   } finally { app.restore(); }
@@ -133,5 +133,24 @@ test("progress labels reflect wait, finish and control-flow steps", () => {
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(app.calls, ["hotel-katan"]);
     assert.ok(app.root.all().some(e => e.visible() && /交通路线/.test(e.textContent)));
+  } finally { app.restore(); }
+});
+
+test("manor traffic routes are searchable by their original names and start independently", async () => {
+  const app = setup();
+  try {
+    const search = app.find("搜索任务");
+    for (const [alias, title, action, id] of [
+      ["萨村→萨村庄园", "萨村到萨村庄园", "运行萨村到萨村庄园", "samgir-manor"],
+      ["卡村→卡庄", "卡村到卡庄", "运行卡村到卡庄", "kakara-manor"],
+    ]) {
+      search.value = alias; search.dispatch("input");
+      assert.equal(app.titles()[0], title);
+      app.find(action).dispatch("click");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(app.calls.at(-1), id);
+      app.find("停止任务").dispatch("click");
+      await new Promise(resolve => setImmediate(resolve));
+    }
   } finally { app.restore(); }
 });

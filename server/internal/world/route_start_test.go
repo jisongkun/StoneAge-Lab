@@ -133,3 +133,34 @@ func TestQuestRouteHotelKatanCanConfirmDestination(t *testing.T) {
 		t.Fatalf("expected server-confirmed destination: %+v", result)
 	}
 }
+
+func TestManorRoutesFindEntranceAndConfirmDestination(t *testing.T) {
+	for _, tc := range []struct {
+		id                   string
+		start, adjacent, end proto.RoutePoint
+	}{
+		{"samgir-manor", proto.RoutePoint{Floor: 1000, X: 93, Y: 101}, proto.RoutePoint{Floor: 1000, X: 92, Y: 100}, proto.RoutePoint{Floor: 1040, X: 28, Y: 41}},
+		{"kakara-manor", proto.RoutePoint{Floor: 4000, X: 67, Y: 57}, proto.RoutePoint{Floor: 4000, X: 67, Y: 58}, proto.RoutePoint{Floor: 4030, X: 49, Y: 34}},
+	} {
+		for _, from := range []proto.RoutePoint{tc.start, tc.adjacent, tc.end} {
+			t.Run(fmt.Sprintf("%s_%d_%d_%d", tc.id, from.Floor, from.X, from.Y), func(t *testing.T) {
+				w, db, _ := setup(t)
+				c := newChar(t, db, "routemanor", from.Floor, from.X, from.Y)
+				cl := &fakeClient{}
+				w.Enter(c, cl)
+				cl.take()
+				w.QuestRoute(int(c.ID), cl, 50, tc.id)
+				result, ok := find[*proto.QuestRouteResult](cl.take())
+				if !ok || !result.OK || result.Origin != from {
+					t.Fatalf("expected route and server-confirmed origin: %+v", result)
+				}
+				if from == tc.start && len(result.Segments) != 0 {
+					t.Fatalf("expected zero-step entrance: %+v", result)
+				}
+				if from == tc.adjacent && (len(result.Segments) == 0 || result.Segments[len(result.Segments)-1].To != tc.start) {
+					t.Fatalf("wrong entrance: %+v", result)
+				}
+			})
+		}
+	}
+}
