@@ -183,7 +183,7 @@ export class Menus {
       petSkill: (p, s, d) => host.petSkill(p, s, d),
     });
     this.ai = new AiWindow({
-      ui, inv: () => this.items.inv.items,
+      ui, canvas: host.canvas, inv: () => this.items.inv.items,
       petSkills: () => (this.pets?.pets ?? []).find((p) => p.state === "battle")?.skills ?? null,
       autoBattle: () => settings.autoBattle, toggleAuto: () => this.toggleAuto(),
       quickBattle: () => settings.quickBattle, toggleQuick: () => this.toggleQuick(),
@@ -255,8 +255,8 @@ export class Menus {
   toggleMap() { this.mapOpen = !this.mapOpen; if (this.mapOpen) { this.mapWnd.reset(); if (this.items.open) this.items.toggle(); } }
   toggleSystem() { const open = !this.systemOpen; if (open) this.closeOthers(); this.systemOpen = open; this.go("main"); }
 
-  /** 离开地图画面（进战斗、登出）：拿掉宠物改名的 DOM 输入框 */
-  leave() { this.petWnd.leave(); this.gm.leave(); this.vendor.close(false); this.removeAccountBoxes(); }
+  /** 离开地图画面（进战斗、登出）时移除窗口叠加的输入框。 */
+  leave() { this.petWnd.leave(); this.ai.close(); this.gm.leave(); this.vendor.close(false); this.removeAccountBoxes(); }
 
   /** 战斗胜利后的结果窗口（menu.cpp BattleResultWndFlag），显示 3 秒后自动关闭 */
   showResult(name: string, exp: number, lvUp: boolean, items: string[], pets: ResultPet[] = []) {

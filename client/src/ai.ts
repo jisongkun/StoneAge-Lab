@@ -21,7 +21,10 @@ export interface AiSettings {
   healAt: number;      // 补血时机：HP 低于这个百分比就补（0..100，5 一格）
   escape: boolean;     // 打不过就逃跑
   magic: boolean;      // 智能判断时攻击精灵也算进候选
-  capture: boolean;    // 自动抓宠（只抓 1 级的，没有就逃跑）
+  capture: boolean;    // 自动抓宠（只抓符合条件的 1 级宠物，没有就逃跑）
+  captureName: string;
+  captureMinHp: number | null;
+  captureMaxHp: number | null;
   meat: boolean;       // 战斗结束时把肉丢掉
   first: AiAction;     // 人物：第一回合
   then: AiAction;      // 人物：之后每回合
@@ -31,8 +34,23 @@ export interface AiSettings {
 
 export const AUTO: AiAction = { kind: "auto", name: "", target: "auto" };
 
+type CaptureFilters = Pick<AiSettings, "captureName" | "captureMinHp" | "captureMaxHp">;
+
+export function parseCaptureFilters(name: string, min: string, max: string): CaptureFilters | string {
+  const bounds = [min.trim(), max.trim()];
+  for (const value of bounds) {
+    if (value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1)) {
+      return "耐久请输入正整数或留空";
+    }
+  }
+  const [captureMinHp, captureMaxHp] = bounds.map(value => value ? Number(value) : null);
+  if (captureMinHp !== null && captureMaxHp !== null && captureMinHp > captureMaxHp) return "下限不能大于上限";
+  return { captureName: name.trim(), captureMinHp, captureMaxHp };
+}
+
 export function defaultAi(): AiSettings {
   return { v: 2, healAt: 30, escape: true, magic: true, capture: false, meat: false,
+    captureName: "", captureMinHp: null, captureMaxHp: null,
     first: { ...AUTO }, then: { ...AUTO }, petFirst: { ...AUTO }, petThen: { ...AUTO } };
 }
 
@@ -51,7 +69,12 @@ export function loadAi(name: string): AiSettings {
     if (s.v === 2) {
       const n = (v: unknown, def: number) => typeof v === "number" && v >= 0 && v <= 100 ? Math.round(v / 5) * 5 : def;
       const b = (v: unknown, def: boolean) => typeof v === "boolean" ? v : def;
+      const hp = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null;
+      const captureMinHp = hp(s.captureMinHp), captureMaxHp = hp(s.captureMaxHp);
+      const validRange = captureMinHp === null || captureMaxHp === null || captureMinHp <= captureMaxHp;
       return { v: 2, healAt: n(s.healAt, d.healAt), escape: b(s.escape, d.escape), magic: b(s.magic, d.magic), capture: b(s.capture, d.capture),
+        captureName: typeof s.captureName === "string" ? s.captureName.trim().slice(0, 40) : d.captureName,
+        captureMinHp: validRange ? captureMinHp : d.captureMinHp, captureMaxHp: validRange ? captureMaxHp : d.captureMaxHp,
         meat: b(s.meat, d.meat), first: action(s.first), then: action(s.then), petFirst: action(s.petFirst), petThen: action(s.petThen) };
     }
     // 旧格式（原版的 method / target / limit / other）：留下数值与开关，行动计划用预设

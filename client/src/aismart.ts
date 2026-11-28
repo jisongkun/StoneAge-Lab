@@ -19,6 +19,7 @@
 
 import type { InvItem, PetSkill } from "./proto.gen.ts";
 import type { AiCommand, AiSettings, AiTarget } from "./ai.ts";
+import { simplified } from "./localization.ts";
 
 export interface SmartFighter {
   slot: number; name: string; hp: number; maxHp: number; mp: number; level: number; status: number; gone: boolean;
@@ -208,7 +209,11 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
     }
     return v;
   };
-  const captureTarget = s.capture && c.capturePlace ? enemies.find((e) => e.level === 1) : undefined;
+  const captureName = simplified(s.captureName.trim()).toLowerCase();
+  const captureTarget = s.capture && c.capturePlace ? enemies.find((e) => e.level === 1
+    && (!captureName || simplified(e.name.trim()).toLowerCase() === captureName)
+    && (s.captureMinHp === null || e.maxHp >= s.captureMinHp)
+    && (s.captureMaxHp === null || e.maxHp <= s.captureMaxHp)) : undefined;
   const plans: Plan[] = [];
   for (const e of enemies) {
     if (captureTarget && e.slot === captureTarget.slot) continue;
@@ -241,9 +246,9 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
     if (lost) { send("escape", -1, -1, "打不过，逃跑"); out.pet = [-1, -1]; return out; }
   }
 
-  // 抓宠：只抓 1 级的（原版的规则），没有就逃
+  // 抓宠：只抓符合条件的 1 级宠物，没有就逃。
   if (!done && captureTarget) send("capture", captureTarget.slot, -1, `抓宠：${captureTarget.name}`);
-  else if (!done && s.capture && c.capturePlace && !c.noEscape) { send("escape", -1, -1, "没有 1 级的，逃跑"); return out; }
+  else if (!done && s.capture && c.capturePlace && !c.noEscape) { send("escape", -1, -1, "没有符合条件的 1 级宠物，逃跑"); return out; }
 
   // 固定的行动（设定的第一回合 / 之后每回合）：没有紧急的事时照做
   const bestEnemy = () => { const p = plans.filter((p) => p.kind === "attack").sort((a, b) => b.value - a.value)[0]; return p ? p.target : enemies[0]?.slot ?? -1; };

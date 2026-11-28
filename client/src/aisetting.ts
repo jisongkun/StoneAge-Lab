@@ -3,15 +3,17 @@
 //   人物：第一回合 / 之后每回合的行动（智能判断 / 普通攻击 / 防御 / 装备上的精灵）与对象，用精灵进攻；
 //   宠物：第一回合 / 之后每回合的行动（智能判断 / 出战宠物的技能，含攻击、防御）与对象；
 //   其他：自动抓宠、自动丢肉、恢复预设，下面写智能战斗每回合怎么打。
+//   抓宠：设置目标名称、最大耐久的上下限，保存后生效。
 // 每一项一行：左边项目名、中间现在的值（◀ ▶ 切换，点值本身也会往下切）、下面灰字说明（按窗口宽度折行，最多两行）；
-// 改了马上存（ai.ts saveAi）。对象的选项按精灵 / 技能的范围给（只能对自己的就只有"自己"；"其他人"类的可以选自己、宠物 / 主人、敌人）。
+// 开关与行动选项改了马上存（ai.ts saveAi）。对象的选项按精灵 / 技能的范围给（只能对自己的就只有"自己"；"其他人"类的可以选自己、宠物 / 主人、敌人）。
 
 import type { InvItem, PetSkill } from "./proto.gen.ts";
-import { AUTO, TARGET_LABEL, defaultAi, loadAi, saveAi, type AiAction, type AiSettings, type AiTarget } from "./ai.ts";
-import { FONT, measure, type Ui } from "./ui.ts";
+import { AUTO, TARGET_LABEL, defaultAi, loadAi, parseCaptureFilters, saveAi, type AiAction, type AiSettings, type AiTarget } from "./ai.ts";
+import { FONT, InputBox, measure, type Ui } from "./ui.ts";
 
 export interface AiHost {
   ui: Ui;
+  canvas: HTMLCanvasElement;
   inv(): InvItem[];
   petSkills(): PetSkill[] | null; // 出战宠物的技能（没有出战宠物为 null）
   autoBattle(): boolean;   // settings.autoBattle（原版 AI_SELECT）
@@ -25,7 +27,8 @@ export interface AiHost {
 const W = 8, H = 9;                 // 512×432
 const X = (800 - W * 64) / 2, Y = 60;
 const INNER = W * 64 - 56;          // 文字可用的宽度
-const TABS = ["基本", "人物", "宠物", "其他"] as const;
+const TABS = ["基本", "人物", "宠物", "其他", "抓宠"] as const;
+const FILTER_LABELS = ["目标宠名", "最大耐久下限", "最大耐久上限"] as const;
 type Tab = typeof TABS[number];
 
 /** 按像素宽度折行（中英文混排，measure 用的是界面字体），最多 max 行，超出的截掉加"…" */
@@ -72,15 +75,18 @@ export class AiWindow {
   private s: AiSettings = defaultAi();
   private name = "";
   private host: AiHost;
+  private filterInputs: { name: InputBox; min: InputBox; max: InputBox } | null = null;
+  private filterMessage = "";
 
   constructor(host: AiHost) { this.host = host; }
 
-  show(name: string) { this.name = name; this.s = loadAi(name); this.open = true; }
-  close() { this.open = false; }
+  show(name: string) { this.removeFilters(); this.name = name; this.s = loadAi(name); this.open = true; }
+  close() { this.removeFilters(); this.open = false; }
   private save() { saveAi(this.name, this.s); }
 
   captureEnabled(name: string) {
     if (this.name !== name) {
+      this.removeFilters();
       this.name = name;
       this.s = loadAi(name);
     }
@@ -107,7 +113,10 @@ export class AiWindow {
     let tx = x + 28;
     for (const t of TABS) {
       const cur = t === this.tab;
-      if (ui.text(tx, y + 42, t, cur ? FONT.YELLOW : FONT.AQUA, `ai-tab-${t}`) && !cur) this.tab = t;
+      if (ui.text(tx, y + 42, t, cur ? FONT.YELLOW : FONT.AQUA, `ai-tab-${t}`) && !cur) {
+        this.removeFilters();
+        this.tab = t;
+      }
       if (cur) ui.box(tx - 4, y + 58, tx + measure(t) + 4, y + 60, "#ffd84a", true);
       tx += measure(t) + 28;
     }
@@ -117,6 +126,7 @@ export class AiWindow {
       case "人物": this.actorTab(x, y + 74, false); break;
       case "宠物": this.actorTab(x, y + 74, true); break;
       case "其他": this.otherTab(x, y + 74); break;
+      case "抓宠": this.captureTab(x, y + 74); break;
     }
     if (ui.text(x + W * 32 - 28, y + H * 48 - 36, "关　闭", FONT.AQUA, "ai-close")) this.close();
   }
@@ -234,13 +244,73 @@ export class AiWindow {
     return ["auto"];
   }
 
+  // ---------------- 抓宠筛选 ----------------
+
+  private removeFilters() {
+    if (this.filterInputs) for (const box of Object.values(this.filterInputs)) box.remove();
+    this.filterInputs = null;
+    this.filterMessage = "";
+  }
+
+  private saveFilters() {
+    const inputs = this.filterInputs;
+    if (!inputs) return;
+    const filters = parseCaptureFilters(inputs.name.value, inputs.min.value, inputs.max.value);
+    if (typeof filters === "string") { this.filterMessage = filters; return; }
+    Object.assign(this.s, filters);
+    this.save();
+    this.filterMessage = "已保存筛选";
+  }
+
+  private captureTab(x: number, y: number) {
+    const ui = this.host.ui;
+    ui.text(x + 28, y, `自动抓宠：${this.s.capture ? "开启" : "关闭"}（在“其他”页切换）`, FONT.YELLOW);
+    ui.text(x + 28, y + 25, "只尝试捕捉符合筛选的 1 级宠物，捕捉结果由服务器判定。", FONT.WHITE);
+    const inputX = x + 172, firstY = y + 66, spacing = 34, width = 224;
+    if (!this.filterInputs) {
+      const input = (index: number, value: string) => {
+        const box = new InputBox(this.host.canvas, inputX, firstY + index * spacing, width, 20, { maxLength: index === 0 ? 40 : 20 });
+        box.value = value;
+        box.el.setAttribute("aria-label", FILTER_LABELS[index]);
+        box.el.style.removeProperty("outline");
+        if (index > 0) box.el.inputMode = "numeric";
+        box.el.addEventListener("input", () => { this.filterMessage = ""; });
+        box.el.addEventListener("keydown", event => {
+          event.stopPropagation();
+          if (event.isComposing) return;
+          if (event.key === "Enter") { event.preventDefault(); this.saveFilters(); }
+          if (event.key === "Escape") { event.preventDefault(); this.close(); }
+        });
+        return box;
+      };
+      this.filterInputs = {
+        name: input(0, this.s.captureName), min: input(1, String(this.s.captureMinHp ?? "")), max: input(2, String(this.s.captureMaxHp ?? "")),
+      };
+    }
+    FILTER_LABELS.forEach((label, i) => {
+      const rowY = firstY + i * spacing;
+      ui.text(x + 28, rowY + 3, label, FONT.WHITE);
+      ui.box(inputX - 4, rowY - 2, inputX + width + 4, rowY + 22, "rgba(0,0,0,0.65)", true);
+      ui.box(inputX - 4, rowY - 2, inputX + width + 4, rowY + 22, FONT.GRAY, false);
+    });
+    ui.text(x + 28, y + 180, "宠名完整匹配，支持简繁体。每项留空表示不限。", FONT.WHITE);
+    ui.text(x + 28, y + 202, "按敌宠的最大耐久筛选，包含上下限。", FONT.WHITE);
+    if (ui.text(x + 28, y + 244, "保存筛选", FONT.AQUA, "ai-filter-save")) this.saveFilters();
+    if (ui.text(x + 148, y + 244, "清空筛选", FONT.AQUA, "ai-filter-clear")) {
+      for (const box of Object.values(this.filterInputs)) box.value = "";
+      this.saveFilters();
+      this.filterMessage = "已清空筛选";
+    }
+    if (this.filterMessage) ui.text(x + 28, y + 275, this.filterMessage, FONT.YELLOW);
+  }
+
   // ---------------- 其他 ----------------
 
   private otherTab(x: number, y: number) {
     const s = this.s, ui = this.host.ui;
     let ry = y;
     ry += this.toggleRow(x, ry, "ai-cap", "自动抓宠", s.capture,
-      "只抓 1 级的敌人（原版规则）：有就捕捉，宠物对它用\"手下留情\"，场上没有 1 级的就逃跑。", () => this.toggleCapture());
+      "只抓符合条件的 1 级敌宠，无匹配时尝试逃跑。到“抓宠”页设置宠名和最大耐久。", () => this.toggleCapture());
     ry += this.toggleRow(x, ry, "ai-meat", "自动丢肉", s.meat,
       "自动 / 快速战斗结束时把道具栏里的肉都丢掉，省得占格子。", () => { s.meat = !s.meat; this.save(); });
     ry += this.row(x, ry, "ai-reset", "恢复预设", "全部改回预设", "把这个角色的战斗设定改回预设（自动战斗、快速战斗、自动遇敌的开关不动）。",
