@@ -301,3 +301,9 @@ We Love SA	火城精灵召唤	https://bbs.welovesa.com/mission.php?mission_id=61
 本服	伊塔工作室吉德任务脚本	repo:/gamedata/npc/eden3/karo/kidd	quest-mission-v40-008	ready
 本服	伊甸任务道具	repo:/gamedata/item/itemset6.txt	quest-mission-v40-004,quest-mission-v40-008	ready
 历史客户端	STW 任务情报核对记录	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v40-004,quest-mission-v40-008	ready
+本地资料	STW 原包历史任务关联	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v50-006	needs-check	文档只证明原包名称关联及部分条件、收益；完整情报为外部原包，路径与实测仍须核对。
+本地资料	本服布洛多多 NPC 配置	repo:/gamedata/npc/add80/sa50/dodo/dodo.create	quest-mission-v50-006	needs-check	静态 NPC 位置，不证明路线可完成。
+本地资料	本服布洛多多任务交付配置	repo:/gamedata/npc/add80/sa50/dodo/dodo4.arg	quest-mission-v50-006	needs-check	静态交付条件与奖励，尚未端到端验证。
+本地资料	本服海贼 NPC 配置	repo:/gamedata/npc/add80/sa50/haidao/hij.create	quest-mission-v50-001	needs-check	静态 NPC 位置，不证明路线可完成。
+本地资料	本服海贼任务结算配置	repo:/gamedata/npc/add80/sa50/haidao/hijna1-1.arg	quest-mission-v50-001	needs-check	静态结算条件与奖励，尚未端到端验证。
+STW 历史情报	STW 5.0 任务情报摘记	repo:/client/knowledge/input/stw-v50-notes.md	quest-mission-v50-001,quest-mission-v50-004,quest-mission-v50-006	needs-check	依据用户提供的原包情报整理；历史路线、版本差异和本服实现仍需核实。
