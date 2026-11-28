@@ -98,7 +98,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || (step.kind === "waitmap" && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || (step.kind === "waitmap" && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -115,6 +115,15 @@ export async function runQuestSteps(
           checkJump(step.target, step.relative);
           index = step.target - 1;
           break;
+        case "ifmap":
+        case "ifpos": {
+          const current = view();
+          if (step.kind === "ifmap" ? current.floor === step.floor : current.x === step.x && current.y === step.y) {
+            checkJump(step.target, step.relative);
+            index = step.target - 1;
+          }
+          break;
+        }
         case "delay":
           await sleep(step.milliseconds, signal);
           break;

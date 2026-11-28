@@ -10,11 +10,14 @@ export type QuestStep =
   | { kind: "delay"; milliseconds: number }
   | { kind: "end" }
   | { kind: "label"; name: string }
-  | { kind: "goto"; target: number; relative?: true };
+  | { kind: "goto"; target: number; relative?: true }
+  | { kind: "ifmap"; floor: number; target: number; relative?: true }
+  | { kind: "ifpos"; x: number; y: number; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" } | { kind: "waitmap" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "ifmap" | "ifpos" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
+  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number };
 
 type Literal = string | number | null;
@@ -72,6 +75,15 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const offset = Number(relativeGoto[1]);
     if (!Number.isSafeInteger(offset) || offset === 0) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "goto", offset };
+  }
+  const condition = /^(ifmap|ifpos)[ \t]+(\d+)[ \t]*,[ \t]*(?:(\d+)[ \t]*,[ \t]*)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (condition) {
+    const kind = condition[1].toLowerCase(), first = Number(condition[2]), second = condition[3] === undefined ? undefined : Number(condition[3]);
+    if (kind === "ifmap" ? second !== undefined || first < 1 || first > 65535 : second === undefined || first > 1499 || second > 1499) fail("条件需要有效的地图或坐标");
+    const target = condition[4];
+    const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
   }
   const relativeWait = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (relativeWait) {
@@ -210,6 +222,12 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
+    if (step.kind === "ifmap" || step.kind === "ifpos") {
+      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : { kind: step.kind, x: step.x, y: step.y };
+      return "offset" in step
+        ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
+        : { ...condition, target: resolveLabel(step.label, index) };
+    }
     if (step.kind === "waitmap" && step.offset !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveOffset(step.offset, index), relative: true };
     if (step.kind === "waitmap" && step.failureLabel !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveLabel(step.failureLabel, index) };
     return step;

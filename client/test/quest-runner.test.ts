@@ -146,3 +146,25 @@ const loopProgram = parseQuestProgram("goto +1\ngoto -1");
 const loopTimer = setTimeout(() => relativeLoop.controller.abort(new Error("relative stopped")), 1);
 await assert.rejects(runQuestSteps(loopProgram.steps, relativeLoop.port, relativeLoop.controller.signal), /relative stopped/);
 clearTimeout(loopTimer);
+
+// Both conditions evaluate the live native view and branch only on an exact match.
+for (const [source, expected] of [
+  ["ifmap 1000,+2\nend\nifpos 10,11,found\nend\nlabel found\nend", [0, 2, 4, 5]],
+  ["ifmap 1001,+2\nend\nend", [0, 1]],
+  ["ifpos 10,12,+2\nend\nend", [0, 1]],
+  ["ifpos 11,11,+2\nend\nend", [0, 1]],
+] as const) {
+  const program = parseQuestProgram(source), instance = game(), progress: number[] = [];
+  await runQuestSteps(program.steps, instance.port, instance.controller.signal, index => progress.push(index), program.lines);
+  assert.deepEqual(progress, expected);
+}
+const noConditionView = game();
+noConditionView.port.view = () => null;
+await assert.rejects(runQuestSteps(parseQuestProgram("ifmap 1000,+1\nend").steps, noConditionView.port, noConditionView.controller.signal, undefined, [17, 18]), /第 17 行.*离开游戏/);
+const badConditionJump = game();
+await assert.rejects(runQuestSteps([{kind: "ifpos", x: 10, y: 11, target: 1}, {kind: "end"}], badConditionJump.port, badConditionJump.controller.signal, undefined, [20, 21]), /第 20 行.*目标无效/);
+const conditionLoop = game();
+const conditionProgram = parseQuestProgram("label retry\nifmap 1000,-1\nend");
+const conditionTimer = setTimeout(() => conditionLoop.controller.abort(new Error("condition stopped")), 1);
+await assert.rejects(runQuestSteps(conditionProgram.steps, conditionLoop.port, conditionLoop.controller.signal), /condition stopped/);
+clearTimeout(conditionTimer);

@@ -138,3 +138,19 @@ test("batch admits signed branches only after validating the entire program and 
     assert.equal(ambiguous.blockers.length, 0);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test("batch recognizes condition syntax but requires unambiguous resolved branches", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"); mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "ifmap 2009,+2\nend\nifpos 25,15,肉店continue\nend\nlabel 肉店continue\nend\n");
+    writeFileSync(join(assa, "b.txt"), "ifmap 2009,+2\n' comment\nend\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    const [valid, ambiguous] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
+    assert.equal(valid.status, "candidate");
+    assert.equal(valid.supportedLines, 6);
+    assert.equal(ambiguous.status, "blocked");
+    assert.equal(ambiguous.blockers.length, 0);
+    assert.match(ambiguous.reason, /第 1 行/);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

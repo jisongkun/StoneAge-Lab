@@ -122,3 +122,17 @@ test("rejects zero relative offsets without established legacy semantics", () =>
   assert.throws(() => parseQuestScript("goto +0"), /第 1 行/);
   assert.throws(() => parseQuestScript("waitmap 702,5,-0"), /第 1 行/);
 });
+
+test("compiles exact map and position conditions with verified branch targets", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  const program = parseQuestProgram("ifmap 2009,+2 ' shop\nend\nifpos 25,15,肉店continue\nend\nlabel 肉店continue\nend");
+  assert.deepEqual(program.steps[0], {kind: "ifmap", floor: 2009, target: 2, relative: true});
+  assert.deepEqual(program.steps[2], {kind: "ifpos", x: 25, y: 15, target: 4});
+  assert.deepEqual(parseQuestProgram("label retry\nend\nifpos 25,15,-2").steps[2], {kind: "ifpos", x: 25, y: 15, target: 0, relative: true});
+  for (const bad of [
+    "ifmap 2009,2\nend", "ifmap 0,+1\nend", "ifpos 1500,15,+1\nend",
+    "ifpos 25,15,+0\nend", "ifpos 25,15,missing\nend", "ifmap 2009,+2\n' comment\nend",
+    "ifpos 25,15,+1,extra\nend", "ifmap 2009,+99999999999999999999\nend",
+    "ifmap 2009,A\nlabel A\nlabel AB\nend",
+  ]) assert.throws(() => parseQuestProgram(bad), /第 \d+ 行/);
+});
