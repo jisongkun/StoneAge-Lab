@@ -9,6 +9,7 @@ import { mountAssistantBattle } from "./assistant-battle.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
+import { herbQuestComplete } from "./quest-herb.ts";
 import { Sound, setSfx } from "./audio.ts";
 import { MAP_BGM } from "./soundtable.ts";
 import { Connection, trafficRates } from "./net.ts";
@@ -1194,10 +1195,11 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     }
     if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
     screen.prepareQuestAutomation();
+    const selfId = f.self.id;
     return {
       view() {
         const self = f.self;
-        if (field !== f || app.net !== net || !self) return null;
+        if (field !== f || app.net !== net || self?.id !== selfId) return null;
         return {
           floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
           fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
@@ -1253,6 +1255,7 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     && inventory.items.some(item => item.id === friendshipQuest.reward)
     && !inventory.items.some(item => item.id === friendshipQuest.delivery)),
   verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
+  verifyHerb: signal => verifyLocalQuest(signal, () => herbQuestComplete(localQuestState())),
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

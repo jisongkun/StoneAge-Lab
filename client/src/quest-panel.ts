@@ -3,8 +3,9 @@ import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPor
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
+import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb";
 
 export const friendshipQuest = {
   id: 2,
@@ -55,6 +56,7 @@ export interface QuestPanelHost {
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
   verifyYam(signal: AbortSignal): Promise<boolean>;
+  verifyHerb(signal: AbortSignal): Promise<boolean>;
 }
 
 export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
@@ -88,12 +90,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const start = button("运行友谊任务", () => startPreset("friendship"));
   const adult = button("运行成人仪式", () => startPreset("adult"));
   const yam = button("运行亚姆亚姆的斧头", () => startPreset("yam"));
-  const starts = [start, adult, yam];
-  const names = { friendship: "友谊任务", adult: "成人仪式", yam: "亚姆亚姆的斧头" };
+  const herb = button("运行塔姆塔姆的药草", () => startPreset("herb"));
+  const starts = [start, adult, yam, herb];
+  const names = { friendship: "友谊任务", adult: "成人仪式", yam: "亚姆亚姆的斧头", herb: "塔姆塔姆的药草" };
   const goals = {
     friendship: [{ floor: 1006, x: 15, y: 22 }],
     adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
     yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
+    herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -111,6 +115,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     card("弥生与日美子的友谊", "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。", start),
     card("成人仪式", "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。", adult),
     card(names.yam, "从卡坦村取斧头、送给马提，再送回家书。需要一个背包空位。", yam),
+    card(names.herb, "从塔姆塔姆村上山取药，送回小姑娘处。需要一个背包空位，奖励老爷爷的护身符。", herb),
     current, status, stop);
   parent.prepend(panel);
 
@@ -144,23 +149,20 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       };
       let port = open();
       activePort = port;
-      if (quest === "adult") {
-        const state = host.adultState();
-        if (!state) throw new Error("还未收到角色状态");
-        // Validate prerequisites before embarking on a potentially long route.
-        adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
-      }
-      if (quest === "yam") {
-        const state = host.adultState();
-        if (!state) throw new Error("还未收到角色状态");
-        yamQuestScript({ ...state, floor: yamQuest.startFloor });
-      }
+      const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
+        : quest === "herb" ? { floor: herbQuest.startFloor, script: herbQuestScript } : null;
+      let expectedItemSource: string | null = null;
+      const verifyItemStage = (source: string) => {
+        if (expectedItemSource !== null && source !== expectedItemSource) throw new Error("任务阶段已变化，请重新启动");
+        expectedItemSource = source;
+        return source;
+      };
       await retryQuestRouteAfterBattle(async () => {
         const state = host.adultState();
         if (!state) throw new Error("还未收到角色状态");
         if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
         if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
-        if (quest === "yam") yamQuestScript({...state, floor: yamQuest.startFloor});
+        if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
         status.textContent = "正在规划前往任务入口的路线…";
         const route = await host.route(quest, port, controller.signal);
         if (!route.ok) throw new Error(route.message || "没有可用路线");
@@ -187,7 +189,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const state = host.adultState();
         const view = port.view();
         if (!state || !view) throw new Error("还未收到角色状态");
-        program = parseQuestProgram(quest === "yam" ? yamQuestScript(state) : adultQuestScript(state, view.x, view.y));
+        const source = itemQuest ? verifyItemStage(itemQuest.script(state)) : adultQuestScript(state, view.x, view.y);
+        program = parseQuestProgram(source);
       }
       const { steps, lines } = program;
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
@@ -202,10 +205,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "正在向服务器核对任务状态与奖励…";
         if (!await host.verifyFriendship(controller.signal)) throw new Error("没有收到任务完成状态和贝壳奖励");
         status.textContent = "任务已完成，已收到不可思议的贝壳";
-      } else {
+      } else if (quest === "yam") {
         status.textContent = "正在向服务器核对任务状态与奖励…";
         if (!await host.verifyYam(controller.signal)) throw new Error("服务器尚未确认已收回家书并获得亚姆亚姆的斧头");
         status.textContent = "任务已完成，已收到亚姆亚姆的斧头";
+      } else {
+        status.textContent = "正在向服务器核对任务状态与奖励…";
+        if (!await host.verifyHerb(controller.signal)) throw new Error("服务器尚未确认已交付草药并获得护身符");
+        status.textContent = "任务已完成，已收到老爷爷的护身符";
       }
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : String(error);

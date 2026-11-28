@@ -70,3 +70,16 @@ func TestQuestRouteYamyamUsesDeclaredEntrance(t *testing.T) {
 		t.Fatalf("wrong Yamyam entrance: %+v", got)
 	}
 }
+
+func TestQuestRouteHerbUsesDeclaredEntrance(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeherb", 3110, 15, 15)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 46, "herb")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Origin != (proto.RoutePoint{Floor: 3110, X: 15, Y: 15}) || len(result.Segments) != 0 {
+		t.Fatalf("expected arrival at the herb quest entrance: %+v", result)
+	}
+}

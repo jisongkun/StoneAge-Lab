@@ -27,16 +27,18 @@ test("verified task cards start the shared runner, show progress, and stop witho
       return new Promise<never>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), {once:true}));
     },
     verifyAdult: async () => false, verifyFriendship: async () => false, verifyYam: async () => false,
+    verifyHerb: async () => false,
   };
   try {
     const root = new Element("root");
     const mounted = mountQuestPanel(root as unknown as HTMLElement, host as unknown as QuestPanelHost);
     const all = () => root.all();
     const cards = all().filter(element => element.className === "assistant-quest-card");
-    assert.equal(cards.length, 3);
+    assert.equal(cards.length, 4);
     assert.match(cards[0].all().map(element => element.textContent).join(" "), /友谊.*贝壳/);
     assert.match(cards[1].all().map(element => element.textContent).join(" "), /成人仪式.*30.*15.*仪之兜/);
     assert.match(cards[2].all().map(element => element.textContent).join(" "), /亚姆亚姆的斧头.*卡坦村/);
+    assert.match(cards[3].all().map(element => element.textContent).join(" "), /塔姆塔姆.*老爷爷的护身符/);
     assert.ok(!all().some(element => ["textarea", "input"].includes(element.tag)));
     const start = all().find(element => element.textContent === "运行友谊任务")!;
     const adult = all().find(element => element.textContent === "运行成人仪式")!;
