@@ -1,6 +1,8 @@
 // H5 客户端入口。登录前的画面在 screens.ts，游戏画面在这里（FieldScreen）。
 
 import { Assets } from "./assets.ts";
+import { mountAssistant, type AssistantAction } from "./assistant.ts";
+import { mountAssistantTools } from "./assistant-tools.ts";
 import { Sound, setSfx } from "./audio.ts";
 import { MAP_BGM } from "./soundtable.ts";
 import { Connection, trafficRates } from "./net.ts";
@@ -260,6 +262,7 @@ const app: App = {
     c.on("Error", (m) => { if (m.code !== "rate") app.message(m.message); });
     c.on("CharListResult", (m) => { app.chars = m.chars; app.maxChars = m.maxChars; });
     c.on("EnterFloor", (m) => {
+      assistantTools.floor(m);
       // 換樓層時若戰鬥仍在進行（例如被打飛傳送回記錄點），不強行中斷戰鬥演出。
       // 地圖資訊已在背景更新，待戰鬥畫面自然播放完畢後由 finish 切回地圖，避免狀態殘留。
       if (!battle && !(screen instanceof FieldScreen)) app.go(new FieldScreen());
@@ -277,6 +280,7 @@ const app: App = {
 
 
     c.on("ChatMsg", (m) => {
+      assistantTools.chat(m);
       if (m.from === "GM" && !m.fromId && screen instanceof FieldScreen) screen.gmReply(m.text); // GM 指令的回应也列在 GM 窗口
       if (!m.from) { const tell = /^(.+?)告诉你：/.exec(m.text); if (tell) lastTell = tell[1]; } // 密语：记住对方，Ctrl+R 回话
       chat(m.from ? `${m.channel === "world" ? "[世界]" : m.channel === "family" ? "[族]" : ""}${m.from}：${m.text}` : m.text, FONT_PAL[m.color] ?? FONT.WHITE);
@@ -286,9 +290,9 @@ const app: App = {
     const familyWnd = () => screen instanceof FieldScreen ? screen.menus.family : null;
     c.on("FamilyMsg", (m) => familyWnd()?.onMsg(m.text));
     c.on("FamilyStatus", (m) => { familyStatus = m; const w = familyWnd(); if (w) w.status = m; });
-    c.on("Status", (m) => { selfStatus = m; });
-    c.on("Inventory", (m) => { inventory = m; if (screen instanceof FieldScreen) screen.setInventory(m); });
-    c.on("Pets", (m) => { pets = m; if (screen instanceof FieldScreen) screen.setPets(m); });
+    c.on("Status", (m) => { selfStatus = m; assistantTools.status(m); });
+    c.on("Inventory", (m) => { inventory = m; if (screen instanceof FieldScreen) screen.setInventory(m); assistantTools.inventory(m); });
+    c.on("Pets", (m) => { pets = m; if (screen instanceof FieldScreen) screen.setPets(m); assistantTools.pets(m); });
     c.on("PetSkillResult", (m) => { if (screen instanceof FieldScreen) screen.menus.items.mixResult(m.ok); });
     c.on("Flags", (m) => { etcFlag = m.flags; });
     // lssproto_PR_recv：离开（或被解散）时清掉队伍
@@ -325,6 +329,7 @@ const app: App = {
     // 战斗：遇敌时切到战斗画面，打完回到原来的地图画面
     c.on("BattleStart", (m) => {
       if (!(screen instanceof FieldScreen) || !field) return;
+      assistantTools.battle(m, field.self ? { x: field.self.x, y: field.self.y } : undefined);
       const back = screen;
       field.target = null;
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
@@ -376,6 +381,7 @@ const app: App = {
     });
     c.on("BattleTurn", (m) => battle?.onTurn(m));
     c.on("BattleEnd", (m) => {
+      assistantTools.battleEnd(m);
       const pvp = battle?.pvp ?? false;
       battle?.onEnd(m);
       // 原版开着"经验显示"时在聊天栏写：得到经验：[自己：N LvUp!]（决斗没有经验，只有 DP 的结果窗口）
@@ -415,11 +421,13 @@ const app: App = {
     // 选人物的画面放 BGM 2（login.cpp 1672），回到标题、选线路淡出（原版标题、选线路都没有音乐）
     if (s instanceof CharSelectScreen) { if (audio.currentBgm !== 2) audio.playBgm(2); }
     else if (s instanceof LoginScreen || s instanceof LineScreen) audio.fadeOutBgm();
+    if (s instanceof CharSelectScreen || s instanceof LoginScreen || s instanceof LineScreen) assistantTools.clear();
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
   confirm(text, then) { modal = { kind: "yesno", text, then }; },
   enterGame(id) {
     if (!app.net) return;
+    assistantTools.activate(id);
     field = new Field(assets, app.net);
     field.hideOthers = settings.hideOthers;
     field.showNames = settings.names;
@@ -510,13 +518,14 @@ function reloadIfStale() {
 
 const keys = new Set<string>();
 let wheel = 0; // 这一帧滚轮滚了几格（正数往下）
-addEventListener("wheel", (e) => { wheel += Math.sign(e.deltaY); }, { passive: true });
+addEventListener("wheel", (e) => { if (!assistant.owns(e.target)) wheel += Math.sign(e.deltaY); }, { passive: true });
 const keyPressed = new Set<string>(); // 本帧刚按下的键
 /** 心情图示（oft/sys2.cpp：Alt + 键 → SPR_*）：Q 爱心 W 心碎 E 剪刀 R 石头 T 布 Y 尖叫 U 问号 I 青筋 O 乌云 P 汗 A 沉默 S 睡觉 D 咖啡 F 灯泡 G 强调 H 钱 J PK */
 const MIND_KEYS: Record<string, number> = { q: 101296, w: 101297, e: 101300, r: 101301, t: 101302, y: 101299, u: 101289, i: 101292, o: 101293, p: 101298,
   a: 101291, s: 101290, d: 101294, f: 101295, g: 101288, h: 101303, j: 101304 };
 
 addEventListener("keydown", (e) => {
+  if (assistant.owns(e.target)) return;
   keyPressed.add(e.ctrlKey ? `Ctrl+${e.key.toLowerCase()}` : e.key);
   if (e.altKey && !e.ctrlKey && screen instanceof FieldScreen && document.activeElement?.tagName !== "INPUT" && MIND_KEYS[e.key.toLowerCase()]) {
     e.preventDefault();
@@ -532,6 +541,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.key));
 addEventListener("blur", () => keys.clear());
+document.addEventListener("focusin", (e) => { if (assistant.owns(e.target)) keys.clear(); });
 
 function keyDir(): number {
   const u = keys.has("ArrowUp"), d = keys.has("ArrowDown"), l = keys.has("ArrowLeft"), r = keys.has("ArrowRight");
@@ -577,7 +587,7 @@ class FieldScreen implements Screen {
     petItem: (pet, from, to) => app.net?.send({ t: "PetItemEquip", pet, from, to }),
     petSkill: (pet, skill, data) => app.net?.send({ t: "PetSkillUse", pet, skill, data }),
     petState: (slot, state) => app.net?.send({ t: "PetState", slot, state }),
-    petRename: (slot, name) => app.net?.send({ t: "PetRename", slot, name }),
+    petRename: sendPetRename,
     petRide: (slot) => app.net?.send({ t: "PetRide", slot }),
     // _DROPPETWND：丢出前先问（原版 CG_DROPWND 上的"确定要丢出你的宠物吗？"），骑着的、绑定的由服务端拒绝；丢出的宠物放在地上
     petDrop: (slot) => app.confirm("确定要丢出你的宠物吗？", (yes) => { if (yes) app.net?.send({ t: "PetDrop", slot }); }),
@@ -588,7 +598,7 @@ class FieldScreen implements Screen {
       battle = null;
       app.go(new CharSelectScreen(app));
     },
-    settingsChanged: () => { if (field) { field.hideOthers = settings.hideOthers; field.showNames = settings.names; } applyCursor(); audio.apply(); },
+    settingsChanged: applyGameSettings,
     field: () => field,
     assets, root: ASSETS,
     family: (text) => app.net?.send({ t: "Family", text }),
@@ -597,12 +607,8 @@ class FieldScreen implements Screen {
     esc: () => keyPressed.has("Escape"),
     currentBgm: () => audio.currentBgm,
     uiSe,
-    autoEncount: () => this.enc !== null,
-    setAutoEncount: (on) => {
-      const s = field?.self;
-      this.enc = on && s && field ? { floor: field.floor, x: s.x, y: s.y, dir: (s.dir + 4) & 7, target: null } : null;
-      chat(this.enc ? "开始自动遇敌！" : "停止自动遇敌！", FONT.RED);
-    },
+    autoEncount: () => this.autoEncount,
+    setAutoEncount: (on) => this.setAutoEncount(on),
     gmSend: (text) => app.net?.send({ t: "GmCommand", text }),
     gmList: (kind) => app.net?.send({ t: "GmListReq", kind }),
     gmDetail: (kind, id) => app.net?.send({ t: "GmDetailReq", kind, id }),
@@ -612,6 +618,37 @@ class FieldScreen implements Screen {
   private seenSavedAt = 0;
   // 自动遇敌（额外新功能，像外挂的"原地遇敌"）：开启时站的格子与旁边一格之间来回走；target 是这次自己设的目的地
   private enc: { floor: number; x: number; y: number; dir: number; target: [number, number] | null } | null = null;
+
+  get autoEncount() { return this.enc !== null; }
+  get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
+
+  canUseAssistantControls() {
+    return !!field?.self && !!selfStatus && !battle && !modal && !this.input && !this.chatWnd
+      && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
+  }
+
+  assistantAction(action: Exclude<AssistantAction, "sound">) {
+    if (!this.canUseAssistantControls()) return false;
+    switch (action) {
+      case "encounter": this.setAutoEncount(!this.autoEncount); break;
+      case "autoBattle": this.menus.toggleAuto(); break;
+      case "quickBattle": this.menus.toggleQuick(); break;
+      case "capture": this.menus.ai.toggleCapture(selfStatus!.name); break;
+      case "gameSettings": this.menus.toggleSystem(); break;
+      case "battleSettings":
+        this.menus.systemOpen = false;
+        this.menus.ai.show(selfStatus?.name ?? "");
+        break;
+      case "petWindow": this.menus.togglePets(); break;
+    }
+    return true;
+  }
+
+  private setAutoEncount(on: boolean) {
+    const s = field?.self;
+    this.enc = on && s && field ? { floor: field.floor, x: s.x, y: s.y, dir: (s.dir + 4) & 7, target: null } : null;
+    chat(this.enc ? "开始自动遇敌！" : "停止自动遇敌！", FONT.RED);
+  }
 
   /** 自动遇敌的一帧：站定、没有战斗与窗口时，下一步走到另一格；被手动移动、换地图、耐久力太低就停 */
   private encountFrame(f: Field, now: number) {
@@ -922,14 +959,31 @@ class FieldScreen implements Screen {
   });
 
   private sendChat() {
-    const text = this.input?.value.trim();
-    if (text) {
-      if (chatHistory[chatHistory.length - 1] !== text && !/^\[.*\]$/.test(text)) { chatHistory.push(text); while (chatHistory.length > 64) chatHistory.shift(); }
-      app.net?.send({ t: "Chat", channel: this.channel, text, color: settings.chatColor, area: settings.voice });
-    }
+    if (this.input) sendChatText(this.channel, this.input.value);
     this.input?.remove();
     this.input = null;
   }
+}
+
+function sendChatText(channel: string, raw: string) {
+  const text = raw.trim().slice(0, 120);
+  if (!text || !app.net) return false;
+  if (chatHistory[chatHistory.length - 1] !== text && !/^\[.*\]$/.test(text)) {
+    chatHistory.push(text);
+    while (chatHistory.length > 64) chatHistory.shift();
+  }
+  app.net.send({ t: "Chat", channel, text, color: settings.chatColor, area: settings.voice });
+  return true;
+}
+
+function sendPetRename(slot: number, name: string) {
+  app.net?.send({ t: "PetRename", slot, name });
+}
+
+function applyGameSettings() {
+  if (field) { field.hideOthers = settings.hideOthers; field.showNames = settings.names; }
+  applyCursor();
+  audio.apply();
 }
 
 // ---------------------------------------------------------------------------
@@ -975,6 +1029,7 @@ function frame(now: number) {
   if (now - fpsAt >= 1000) { fps = frames; frames = 0; fpsAt = now; }
   const hud = document.getElementById("hud");
   if (hud) hud.textContent = params.has("debug") ? debugText(now) : "";
+  updateAssistant();
   requestAnimationFrame(frame);
 }
 
@@ -1004,6 +1059,45 @@ function drawLoading(text: string, p: number) {
   ctx2d.textAlign = "left";
 }
 
+const assistant = mountAssistant(action => {
+  if (action === "sound") {
+    settings.mute = !settings.mute;
+    saveSettings();
+    applyGameSettings();
+  } else if (!(screen instanceof FieldScreen) || !screen.assistantAction(action)) {
+    return false;
+  }
+  updateAssistant();
+  return true;
+});
+const assistantTools = mountAssistantTools(assistant.panes, {
+  renamePet: (slot, name) => {
+    if (!(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || !app.net
+      || !pets?.pets.some(pet => pet.slot === slot)) return false;
+    sendPetRename(slot, name);
+    return true;
+  },
+  sendChat: (channel, text) => !!field?.self && ["near", "party", "family", "world", "allserv"].includes(channel) && sendChatText(channel, text),
+  cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
+    && screen.menus.items.cook(petSlot, materials),
+});
+let assistantLoaded = false;
+let assistantFieldScreen: FieldScreen | null = null;
+function updateAssistant() {
+  const fieldScreen = screen instanceof FieldScreen ? screen : null;
+  if (fieldScreen || !battle) assistantFieldScreen = fieldScreen;
+  assistant.sync({
+    mode: !assistantLoaded ? "loading" : battle ? "battle" : fieldScreen && field?.self ? "map" : "login",
+    canAct: fieldScreen?.canUseAssistantControls() ?? false,
+    encounter: assistantFieldScreen?.autoEncount ?? false,
+    autoBattle: settings.autoBattle,
+    quickBattle: settings.quickBattle,
+    capture: assistantFieldScreen?.autoCapture ?? false,
+    sound: !settings.mute,
+  });
+}
+updateAssistant();
+
 (async () => {
   try {
     fitView(canvas);
@@ -1018,6 +1112,7 @@ function drawLoading(text: string, p: number) {
     ctx2d.fillText(`资源加载失败：${(e as Error).message}`, 20, 30);
     return;
   }
+  assistantLoaded = true;
   app.go(new LoginScreen(app));
   requestAnimationFrame(frame);
   // 原版鼠标光标（CG_MOUSE_CURSOR，原版画在鼠标点 +16,+16 处）。做成 CSS 光标由系统绘制，不随帧率卡顿

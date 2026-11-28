@@ -77,6 +77,9 @@ const FRAME = 1000 / 60;
  */
 let speedMul = 1;
 const battleSpeed = () => speedMul;
+// 加快受击、法术、击退、收尾等原本独立于倍速的演出；移动和出招扣除时钟倍率，避免重复加速。
+const playbackSpeed = () => battleSpeed() > 8 ? 2 : 1;
+const actionSpeed = () => battleSpeed() / playbackSpeed();
 /** 远程武器的飞行物（anim_tbl.h）：箭 CG_ARROW_00..15 按 32 方向的 crs/2 选图、影子 +20；碎石器 25785 / 影子 25786；投掷斧 SPR_ono / SPR_onokage。
  *  回力镖 SPR_boomerang 100502 在这套（和 8.0 的）客户端资源里都没有，照原版代码里留的备选改用投掷斧的图。 */
 /** 光 / 镜 / 守挨打的记号（set_guard_mark）、攻击者头上的技能图示（set_damage_num 的图示型）、倒地的星星、属性反转、战场属性 */
@@ -162,7 +165,7 @@ class Fighter {
     let act: AnimAction | undefined = findAction(def, this.dir, this.action);
     if (!act || act.frames.length === 0) return null;
     const ms = Math.max(1, act.ticks) * FRAME / (this.walkFast && this.action === ANIM.WALK ? 2 : 1)
-      / (this.action === ANIM.STAND || this.action === ANIM.DEAD ? 1 : battleSpeed());
+      / (this.action === ANIM.STAND || this.action === ANIM.DEAD ? 1 : actionSpeed());
     let i = Math.max(0, Math.floor((now - this.actAt) / ms)); // 动作可能在本帧稍后才开始（actAt 略大于 now）
     if (i >= act.frames.length) {
       if (this.onHit && !this.hitDone) { this.hitDone = true; this.onHit(); } // 没有命中帧的动作在结束时触发
@@ -285,7 +288,7 @@ export class BattleScreen {
     let at = -1;
     this.queue.push((now) => {
       if (at < 0) at = now;
-      const t = Math.min(1, (now - at) / 600);
+      const t = Math.min(1, (now - at) * actionSpeed() / 600);
       for (const a of added) {
         const off = (a.f.slot < 10 ? 300 : -300) * (1 - t);
         a.x = a.homeX + off; a.y = a.homeY + off;
@@ -361,7 +364,7 @@ export class BattleScreen {
     let started = false;
     return (now) => {
       if (!started) { started = true; this.startAt = now; }
-      const t = Math.min(1, (now - this.startAt) / 600);
+      const t = Math.min(1, (now - this.startAt) * actionSpeed() / 600);
       for (const a of this.fighters.values()) {
         const off = (a.f.slot < 10 ? 300 : -300) * (1 - t);
         a.x = a.homeX + off; a.y = a.homeY + off;
@@ -373,8 +376,9 @@ export class BattleScreen {
   private moveStep(a: Fighter, tx: () => [number, number], ms: number, face = true): Step {
     let from: [number, number] | null = null, to: [number, number] = [0, 0], at = 0;
     return (now) => {
+      if (!this.quick && a.dying) return true; // 让击退动画带角色回位并倒下
       if (!from) {
-        ms = Math.max(FRAME, ms / battleSpeed()); // 跟着 rules.walkSpeed 加速
+        ms = Math.max(FRAME, ms / actionSpeed());
         a.motion = null;
         from = [a.x, a.y]; to = tx(); at = now; a.play(ANIM.WALK, now, true);
         if (face && Math.hypot(to[0] - a.x, to[1] - a.y) > 1) a.dir = dirToward(to[0] - a.x, to[1] - a.y);
@@ -491,7 +495,7 @@ export class BattleScreen {
         steps.push(this.waitStep(700, (now) => {
           this.popup(a, now, { icon: CG.ICON_NO });
           const d = a.dir;
-          [150, 300, 450].forEach((ms, i) => setTimeout(() => { a.dir = i === 2 ? d : (d + (i === 0 ? 1 : 7)) & 7; }, ms));
+          [150, 300, 450].forEach((ms, i) => setTimeout(() => { a.dir = i === 2 ? d : (d + (i === 0 ? 1 : 7)) & 7; }, ms / playbackSpeed()));
         }));
         break;
       case "leave": {
@@ -966,7 +970,7 @@ export class BattleScreen {
   /** 过 ms 之后做一次 fn（跟着战斗的时钟走，挂在特效清单上） */
   private later(now: number, ms: number, fn: () => void) {
     let done = false;
-    this.fx.push({ at: now, ms: ms + 100, draw: (_k, age) => { if (!done && age >= ms) { done = true; fn(); } } });
+    this.fx.push({ at: now, ms: ms + 100 * playbackSpeed(), draw: (_k, age) => { if (!done && age >= ms) { done = true; fn(); } } });
   }
 
   /**
@@ -982,7 +986,7 @@ export class BattleScreen {
         this.popup(t, now, { icon: CG.ICON_MISS });
         const dx = hx - a.x, dy = hy - a.y, len = Math.hypot(dx, dy);
         if (len > 0) { t.x = hx + dx / len * 30; t.y = hy + dy / len * 22; } else { t.x = hx - 24; t.y = hy - 18; }
-        setTimeout(() => { t.x = hx; t.y = hy; }, 250);
+        setTimeout(() => { t.x = hx; t.y = hy; }, 250 / playbackSpeed());
         return;
       }
       case "miss":
@@ -1086,7 +1090,7 @@ export class BattleScreen {
   // ---------------- 每帧 ----------------
 
   private lastNow = 0;
-  /** 战斗的时钟：平常跟着真实时间走，慢动作（slowUntil 之前）时只走 1/4 */
+  /** 演出时钟与回合倒数分开；高速演出模式关闭额外慢动作。 */
   private vnow = performance.now();
   private slowUntil = 0;
 
@@ -1094,7 +1098,8 @@ export class BattleScreen {
     const ui = this.host.ui;
     const rdt = this.lastNow > 0 ? Math.min(100, realNow - this.lastNow) : FRAME;
     this.lastNow = realNow;
-    const dt = this.vnow < this.slowUntil ? rdt / 4 : rdt;
+    const rate = playbackSpeed();
+    const dt = rate === 1 && this.vnow < this.slowUntil ? rdt / 4 : rdt * rate;
     this.vnow += dt;
     const now = this.vnow;
     for (const f of this.fighters.values()) {
@@ -1129,7 +1134,7 @@ export class BattleScreen {
     }
     while (this.queue.length > 0 && this.queue[0](now)) this.queue.shift();
     const idle = this.queue.length === 0;
-    if (idle && !this.end && this.menuAt === 0 && this.tiles !== null && !(this.surprise === 2 && this.turns === 0)) this.openMenu(now);
+    if (idle && !this.end && this.menuAt === 0 && this.tiles !== null && !(this.surprise === 2 && this.turns === 0)) this.openMenu(now, realNow);
 
     this.drawBackground();
     this.drawFighters(now);
@@ -1155,9 +1160,9 @@ export class BattleScreen {
       ui.window(304, 252, 3, 2);
       ui.text(304 + 38, 252 + 40, this.surprise === 2 ? " 遭敌偷袭 " : "出其不意的攻击", FONT.WHITE);
     }
-    if (this.menuAt > 0 && !this.end) this.menu(now);
-    if (this.petMenuAt > 0 && !this.petSent && !this.end) this.petMenu(now);
-    if (idle && this.end) {
+    if (this.menuAt > 0 && !this.end) this.menu(now, realNow);
+    if (this.petMenuAt > 0 && !this.petSent && !this.end) this.petMenu(now, realNow);
+    if (idle && this.end && ![...this.fighters.values()].some((f) => !f.gone && (f.dying || (f.deadAt > 0 && !f.stars)))) {
       if (!this.endIdleAt) this.endIdleAt = now;
       if (now - this.endIdleAt > 600) this.host.finish(this.end);
     }
@@ -1192,11 +1197,11 @@ export class BattleScreen {
   private quickAt = 0; // 快速战斗开始画的时刻
   private aiSaid = new Set<string>(); // 智能战斗这一场说过的话（每回合都缺补血时不要一直刷）
 
-  private openMenu(now: number) {
+  private openMenu(now: number, realNow = now) {
     if (this.watch) return;
     const me = this.fighters.get(this.me);
     if (!me || me.gone) return;
-    this.menuAt = now; this.deadline = now + this.turnMs;
+    this.menuAt = now; this.deadline = realNow + this.turnMs;
     if (!this.quick) sfx(202, 400); // BattleMenuProc：面板出现（快速战斗没有面板，不放）
     this.petMenuAt = 0; this.petSent = this.myPet() === null;
     if (me.dead) {
@@ -1253,7 +1258,7 @@ export class BattleScreen {
         continue;
       }
       const e = assets.image(fr[0]);
-      const shake = now < a.shakeUntil ? (Math.floor(now / FRAME) % 2 ? 4 : -4) : 0; // case 11：以 4 像素幅度来回抖
+      const shake = now < a.shakeUntil ? (Math.floor(now / (FRAME * playbackSpeed())) % 2 ? 4 : -4) : 0; // case 11：以 4 像素幅度来回抖
       ui.image(fr[0], a.x + fr[1] + shake, a.y + fr[2], undefined, true);
       if (e) a.rect = [a.x + fr[1] + e.ox, a.y + fr[2] + e.oy, e.w, e.h];
       // 倒地后的星星（set_piyo_loop）：3 颗 SPR_star 绕着头顶转，椭圆 ±24 × ±10，一圈 60 帧，相位各差 1/3
@@ -1302,7 +1307,7 @@ export class BattleScreen {
     for (const f of this.fx) f.draw(Math.min(1, (now - f.at) / f.ms), now - f.at);
   }
 
-  private menu(now: number) {
+  private menu(now: number, realNow: number) {
     const ui = this.host.ui;
     if (this.sent) return;
     // 面板从右边滑入：每帧移动量 24、23 … 0，共 300 像素（buttonX 820+160 → 680）
@@ -1310,10 +1315,10 @@ export class BattleScreen {
     const moved = 25 * f - f * (f + 1) / 2;
     const bx = 680 + (300 - moved), by = 65;
     if (!this.sent) {
-      const rest = Math.max(0, this.deadline - now);
+      const rest = Math.max(0, this.deadline - realNow);
       this.countdown(rest);
       if (rest <= 0) { this.submit("none", -1); return; }
-      if (this.host.auto() && this.turnMs - rest >= 2000) { this.autoCommand(); return; }
+      if (this.host.auto() && this.turnMs - rest >= (playbackSpeed() > 1 ? 500 : 2000)) { this.autoCommand(); return; }
     }
     ui.image(CG.BTN_BASE, bx, by); // 底板在下（DISP_PRIO_MENU），按钮在上（DISP_PRIO_IME3）
     const btn = (num: number, id: string, on: boolean) => {
@@ -1637,10 +1642,10 @@ export class BattleScreen {
 
   // 宠物的自动指令由 autoCommand 一起决定（aiPet）
   /** 宠物的指令面板：CG_PET_BTL_BUTTON_BASE 从 (815+160, 48) 滑入；选了技能时显示技能名与"取消"按钮 */
-  private petMenu(now: number) {
+  private petMenu(now: number, realNow: number) {
     const ui = this.host.ui, pet = this.myPet();
     if (!pet) { this.sendPet(-1, -1); return; }
-    const rest = Math.max(0, this.deadline - now);
+    const rest = Math.max(0, this.deadline - realNow);
     this.countdown(rest);
     if (rest <= 0) { this.sendPet(-1, -1); return; }
     const f = Math.min(25, Math.floor((now - this.petMenuAt) / FRAME));

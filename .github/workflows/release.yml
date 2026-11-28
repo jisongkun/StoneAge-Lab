@@ -74,6 +74,11 @@ jobs:
       - name: go test
         working-directory: server
         run: go test ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: 客户端测试
+        run: node --test client/test/*.test.ts
 
   build:
     needs: [prepare, test]

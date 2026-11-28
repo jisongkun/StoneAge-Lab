@@ -27,6 +27,13 @@ import (
 func main() {
 	level := new(slog.LevelVar)
 	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+	if addr := os.Getenv("STONEAGE_ADMIN_ADDR"); addr != "" {
+		if err := runSettingsAdmin(addr, log); err != nil {
+			log.Error("配置管理服务启动失败", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
 	cfg, cfgPath, err := loadConfig()
 	if err != nil {
 		log.Error("读取设定失败", "file", cfgPath, "err", err)
@@ -108,6 +115,7 @@ func main() {
 			log.Warn("对外监听时请确认 GM 账号用的是强密码", "gms", cfg.GMs)
 		}
 	}
+	mux.Handle("/guide/search", newAssistantGuide(game))
 	mux.Handle("/ws", &server.Server{Lines: lines, Store: db, Log: log, Origins: cfg.Origins, MaxChars: cfg.MaxChars, GMs: gms})
 
 	mux.Handle("/assets/", gzipped(http.StripPrefix("/assets/", http.FileServer(noListing{http.Dir(cfg.Assets)}))))
@@ -118,7 +126,7 @@ func main() {
 		clientFiles.ServeHTTP(w, r)
 	}))
 
-	srv := &http.Server{Addr: cfg.Addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	srv := &http.Server{Addr: cfg.Addr, Handler: gameWorkerHandler(mux), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

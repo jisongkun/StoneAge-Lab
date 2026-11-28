@@ -12,6 +12,7 @@
 
 import type { Assets } from "./assets.ts";
 import type { Field, FloorView } from "./field.ts";
+import { simplified } from "./localization.ts";
 import { FONT, measure, type Ui } from "./ui.ts";
 import { settings, saveSettings } from "./menus.ts";
 
@@ -461,9 +462,10 @@ export class MapWindow {
     if (hover) {
       this.hoverNpc = hover.name;
       ctx.font = "12px sans-serif";
-      const tw = ctx.measureText(hover.name).width + 8, tx = Math.min(MAP_W - tw, Math.max(0, hover.px + 6)), ty = Math.max(0, hover.py - 18);
+      const name = simplified(hover.name);
+      const tw = ctx.measureText(name).width + 8, tx = Math.min(MAP_W - tw, Math.max(0, hover.px + 6)), ty = Math.max(0, hover.py - 18);
       ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(tx, ty, tw, 16);
-      ctx.fillStyle = "#ffd84a"; ctx.textBaseline = "top"; ctx.fillText(hover.name, tx + 4, ty + 2);
+      ctx.fillStyle = "#ffd84a"; ctx.textBaseline = "top"; ctx.fillText(name, tx + 4, ty + 2);
       ctx.strokeStyle = "#ffd84a"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(hover.px, hover.py, 4, 0, Math.PI * 2); ctx.stroke();
     }

@@ -67,7 +67,6 @@ export class LoginScreen implements Screen {
     this.pass = new InputBox(this.app.canvas, 456, 194, 92, 16, { password: true, maxLength: 64 });
     for (const box of [this.id, this.pass]) box.el.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); if (box === this.id) this.pass.focus(); else this.submit("Login"); }
-      if (e.key === "Tab") { e.preventDefault(); (box === this.id ? this.pass : this.id).focus(); }
     });
     try { this.id.value = localStorage.getItem("sa-account") ?? ""; } catch {}
     setTimeout(() => (this.id.value ? this.pass : this.id).focus(), 0);

@@ -18,7 +18,7 @@ import (
 
 // 文件里的相对路径都以 config.yaml 所在的目录为准。
 type Config struct {
-	Warnings []string `yaml:"-"` // 读设定时发现的问题（写错层级、不认得的项目），开机时记进日志
+	Warnings []string    `yaml:"-"`       // 读设定时发现的问题（写错层级、不认得的项目），开机时记进日志
 	Addr     string      `yaml:"addr"`    // 监听地址
 	Data     string      `yaml:"data"`    // 原版 gmsv 数据（含 map/ 与 npc/）
 	DB       string      `yaml:"db"`      // SQLite 数据库文件
@@ -170,49 +170,70 @@ func checkKeys(b []byte, file string, cfg *Config) error {
 }
 
 func loadConfig() (Config, string, error) {
-	cfg := defaultConfig()
 	path, err := findConfig()
 	if err != nil {
-		return cfg, "", err
+		return Config{}, "", err
 	}
-	for _, p := range []string{path, filepath.Join(filepath.Dir(path), "config.local.yaml")} {
-		b, err := os.ReadFile(p)
-		if errors.Is(err, os.ErrNotExist) && p != path {
-			continue
+	base, local, err := readConfigFiles(path)
+	if err != nil {
+		return Config{}, path, err
+	}
+	cfg, err := decodeConfig(path, base, local)
+	return cfg, path, err
+}
+
+func overridePath(path string) string {
+	return filepath.Join(filepath.Dir(path), "config.local.yaml")
+}
+
+func readConfigFiles(path string) (base, local []byte, err error) {
+	base, err = os.ReadFile(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	local, err = os.ReadFile(overridePath(path))
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
+	}
+	return base, local, err
+}
+
+func decodeConfig(path string, base, local []byte) (Config, error) {
+	cfg := defaultConfig()
+	for _, file := range []struct {
+		path string
+		data []byte
+	}{{path, base}, {overridePath(path), local}} {
+		if err := yaml.Unmarshal(file.data, &cfg); err != nil {
+			return cfg, fmt.Errorf("%s：%w", file.path, err)
 		}
-		if err != nil {
-			return cfg, path, err
-		}
-		if err := yaml.Unmarshal(b, &cfg); err != nil {
-			return cfg, path, fmt.Errorf("%s：%w", p, err)
-		}
-		if err := checkKeys(b, p, &cfg); err != nil {
-			return cfg, path, err
+		if err := checkKeys(file.data, file.path, &cfg); err != nil {
+			return cfg, err
 		}
 	}
-	base := filepath.Dir(path)
+	dir := filepath.Dir(path)
 	for _, p := range []*string{&cfg.Data, &cfg.DB, &cfg.Assets, &cfg.Client, &cfg.TLSCert, &cfg.TLSKey} {
 		if *p != "" && !filepath.IsAbs(*p) {
-			*p = filepath.Join(base, *p)
+			*p = filepath.Join(dir, *p)
 		}
 	}
 	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
-		return cfg, path, errors.New("tlsCert 与 tlsKey 要一起给")
+		return cfg, errors.New("tlsCert 与 tlsKey 要一起给")
 	}
 
 	if len(cfg.Groups) == 0 {
-		return cfg, path, errors.New("groups 至少要有一个大区")
+		return cfg, errors.New("groups 至少要有一个大区")
 	}
 	for _, g := range cfg.Groups {
 		if g.Name == "" || len(g.Lines) == 0 {
-			return cfg, path, fmt.Errorf("大区 %q 要有名字和至少一条线路", g.Name)
+			return cfg, fmt.Errorf("大区 %q 要有名字和至少一条线路", g.Name)
 		}
 	}
 	if cfg.MaxChars < 1 || cfg.MaxChars > 8 {
-		return cfg, path, errors.New("maxChars 要在 1..8")
+		return cfg, errors.New("maxChars 要在 1..8")
 	}
 	if _, err := cfg.Rules.world(); err != nil {
-		return cfg, path, err
+		return cfg, err
 	}
-	return cfg, path, nil
+	return cfg, nil
 }

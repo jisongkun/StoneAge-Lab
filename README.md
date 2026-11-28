@@ -90,6 +90,18 @@ go test ./...
 相对路径以 `config.yaml` 所在的目录为准；同目录的 `config.local.yaml` 可以盖掉其中的项目，例如本机开发时写一行 `gms: [tester1]`。
 网页参数：`?debug` 显示帧率、绘制次数与最近 2 分钟和服务端往来的消息数、流量，`?hits` 画出所有点击热区。
 
+### 网页管理
+
+设置 `STONEAGE_ADMIN_ADDR` 启用管理模式。例如在项目目录启动 `STONEAGE_ADMIN_ADDR=127.0.0.1:8801 bin/saserver`，然后访问 `http://127.0.0.1:8801/admin/`。账号为 `admin`。在 `config.yaml` 同目录的 `admin.password.sha256` 写入随机管理密码的 SHA-256 十六进制摘要，并设置为仅运行用户可读。通过局域网访问时可在 HTTPS 反向代理后使用管理入口。
+
+管理页显示游戏进程的完整生效配置。点击 **Apply** 后保存到 `config.local.yaml`、重启游戏并检查首页。若启动失败或应用中途退出，下次运行会使用上一份覆盖配置。成功后，上一份覆盖配置保存在 `config.local.yaml.previous`，格式为 JSON 编码的 Base64 字符串，`null` 表示应用前没有覆盖文件。游戏使用管理监听器作为固定入口，游戏进程的 `addr` 可单独调整。
+
+默认从项目的 `gamedata/`、`assets/`、`client/` 读取游戏文件，SQLite 存档位于 `bin/`，游戏 TLS 文件位于 `tls/`。容器可以用 `STONEAGE_ADMIN_GAME_ROOT`、`STONEAGE_ADMIN_STATE_ROOT`、`STONEAGE_ADMIN_TLS_ROOT`、`STONEAGE_ADMIN_PASSWORD_HASH_FILE` 覆盖这些路径。用 `STONEAGE_ADMIN_WORKER` 指定已有的游戏服务端时，可用 `STONEAGE_ADMIN_BATTLE_SPEED_MAX` 声明该版本支持的上限。挂载配置目录时应允许原子替换 `config.local.yaml`。
+
+### 游戏助手
+
+桌面宽屏左侧保留全高的 4:3 游戏区，右侧显示助手。宽度不足时，可用「助手」打开侧栏。进入角色后可用自动战斗和抓宠开关、宠物成长和料理、聊天与遇敌记录，并查询本服普通野外的宠物和道具来源。功能对应关系和后续开发顺序见 [网页助手总计划](docs/master-plan.md)。
+
 ## 文件目录说明
 
 ```

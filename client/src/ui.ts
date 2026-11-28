@@ -2,6 +2,7 @@
 // 每帧重新登记要画的图和文字；鼠标命中按"上一帧最上层的那个"判定（原版也是用上一帧的 HitDispNo）。
 // 坐标为 800×600 逻辑像素。原版 640×480 坐标的界面用 OFFSET_640 平移到画面中央。
 
+import { simplified } from "./localization.ts";
 import type { Assets } from "./assets.ts";
 import type { Quad } from "./renderer.ts";
 
@@ -159,8 +160,8 @@ export class Ui {
         // 前后补了空格的字串，drawOverlay 把字放在宋体等宽时那段字的中点；框也以那里为中心、宽是整串的等宽宽度
         // （黑体的空格窄，用 measure 量会让框偏到字的左边）
         const lead = text.length - text.trimStart().length;
-        const cx = x + (lead * 7 + monoWidth(text.trim()) / 2) * size / 14;
-        w = monoWidth(text) * size / 14;
+        const cx = x + (lead * 7 + monoWidth(simplified(text.trim())) / 2) * size / 14;
+        w = monoWidth(simplified(text)) * size / 14;
         x1 = Math.round(cx - w / 2);
       }
       this.hits.push({ id, x1: x1 - 2, y1: y - 2, x2: x1 + w + 2, y2: y + size + 2 });
@@ -211,7 +212,7 @@ let measureCtx: CanvasRenderingContext2D | null = null;
 export function measure(text: string, size = FONT_SIZE): number {
   measureCtx ??= document.createElement("canvas").getContext("2d");
   measureCtx!.font = `${size}px ${FONT_FAMILY}`;
-  return measureCtx!.measureText(text).width;
+  return measureCtx!.measureText(simplified(text)).width;
 }
 
 // 黑体类（笔画粗细均匀），不用宋体：宋体的横很细，放大后加上阴影在浅色地面上看起来像重影
@@ -266,7 +267,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, ui: Ui) {
   for (const t of ui.texts) {
     const size = t.size ?? FONT_SIZE;
     ctx.font = `${size}px ${FONT_FAMILY}`;
-    let x = t.x, text = t.text, align = t.align ?? "left";
+    let x = t.x, text = simplified(t.text), align = t.align ?? "left";
     if (align === "left" && (text.startsWith(" ") || text.endsWith(" "))) {
       const lead = text.length - text.trimStart().length;
       text = text.trim();

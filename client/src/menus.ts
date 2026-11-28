@@ -258,7 +258,7 @@ export class Menus {
   /** 离开地图画面（进战斗、登出）：拿掉宠物改名的 DOM 输入框 */
   leave() { this.petWnd.leave(); this.gm.leave(); this.vendor.close(false); this.removeAccountBoxes(); }
 
-  /** 战斗胜利后的结果窗口（menu.cpp BattleResultWndFlag），RESULT_WND_CLOSE_TIME 300 帧后自动关闭 */
+  /** 战斗胜利后的结果窗口（menu.cpp BattleResultWndFlag），显示 3 秒后自动关闭 */
   showResult(name: string, exp: number, lvUp: boolean, items: string[], pets: ResultPet[] = []) {
     this.result = { name, exp, lvUp, items, pets, at: performance.now() };
   }
@@ -495,7 +495,7 @@ export class Menus {
 
   private resultWindow() {
     const ui = this.ui, r = this.result!;
-    if (performance.now() - r.at > 300 * 1000 / 60) { this.result = null; return; }
+    if (performance.now() - r.at > 3000) { this.result = null; return; }
     const wx = 240, wy = 180, mx = wx + 160;
     ui.window(wx, wy, 5, 6, "result-wnd");
     ui.image(CG.WND_TITLE_RESULT, wx + 5 * 32, wy + 27);

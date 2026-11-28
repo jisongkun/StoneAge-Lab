@@ -25,6 +25,15 @@ const MIX_LABEL: Record<number, string> = { 1: "合成", 2: "料理", 9: "精炼
 const MIX_SKILL: Record<number, number> = { 200: MIX.MERGE, 201: MIX.COOK, 202: MIX.ALCHEMIST, 572: MIX.INSLAY, 540: MIX.FIX, 664: MIX.FIX };
 const ITEM_FLAG = { MIX: 2, COOKING: 4, METAL: 8, JEWEL: 16, FIX: 32 };
 
+export function isCookingMaterial(item: InvItem): boolean {
+  const flags = ITEM_FLAG.COOKING | ITEM_FLAG.MIX;
+  return item.slot >= EQUIP_SLOTS && (item.flags & flags) === flags;
+}
+
+export function cookingSkill(pet: PetInfo): PetSkill | undefined {
+  return pet.skills.find(skill => MIX_SKILL[skill.id] === MIX.COOK);
+}
+
 // 拼图（_ITEM_JIGSAW，menu.cpp SetJigsaw / CheckJigsaw，原版是状态窗口的第 4 页）：双击底板打开（没拼满的小底板或大底板），
 // 再双击拼图就送 lssproto_ID_send(拼图, 底板的格位)；没打开底板时说"请先开启大 / 小拼图底版"。
 // 画面：框 25251 在 (190, 220)、底图在 (189, 219)、放进去的块按 3×3 画在 x {103, 189, 275} × y {138, 219, 300}。
@@ -360,6 +369,19 @@ export class ItemWindow {
       state: "move", dir: 0, carried: new Set(), slots: [...this.mix.keys()].sort((a, b) => a - b),
       spins: 0, goal: 0, wait: 0, gap: 15, phase: 0, tick: performance.now(), animAt: performance.now() };
     return true;
+  }
+
+  cook(petSlot: number, slots: readonly number[]): boolean {
+    const pet = this.host.petList().find(entry => entry.slot === petSlot);
+    const skill = pet && cookingSkill(pet);
+    const selected = [...new Set(slots)];
+    if (!pet || !skill || this.anim || this.held >= 0 || selected.length < 2) return false;
+    if (!selected.every(slot => this.inv.items.some(item => item.slot === slot && isCookingMaterial(item)))) return false;
+    if (!this.open) this.toggle();
+    this.setPetPage(false);
+    this.wndNo = 0;
+    this.mix = new Map(selected.map(slot => [slot, MIX.COOK]));
+    return this.startMix(pet, skill);
   }
 
   /** lssproto_PS_recv：结果为 0 时"失败！"，然后宠物走回去 */

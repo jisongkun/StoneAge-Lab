@@ -140,6 +140,15 @@ var randomEnemies = func() map[int][]int {
 	return m
 }()
 
+// EnemyVariants returns the possible enemy IDs for a configured group slot.
+// The returned slice is owned by the caller.
+func EnemyVariants(id int) []int {
+	if ids, ok := randomEnemies[id]; ok {
+		return append([]int(nil), ids...)
+	}
+	return []int{id}
+}
+
 // EnemySlot 把第 i 只出场的敌人放到位置上：原版先依次放进 Entry 0..9，再把前后两排对调，
 // 所以前五只站前排（15..19），之后的站后排（10..14）。
 func EnemySlot(i int) int {

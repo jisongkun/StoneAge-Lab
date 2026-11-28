@@ -79,6 +79,20 @@ export class AiWindow {
   close() { this.open = false; }
   private save() { saveAi(this.name, this.s); }
 
+  captureEnabled(name: string) {
+    if (this.name !== name) {
+      this.name = name;
+      this.s = loadAi(name);
+    }
+    return this.s.capture;
+  }
+
+  toggleCapture(name = this.name) {
+    const enabled = this.captureEnabled(name);
+    this.s.capture = !enabled;
+    this.save();
+  }
+
   frame(rects: [number, number, number, number][], esc: boolean) {
     if (!this.open) return;
     if (esc) { this.close(); return; }
@@ -226,7 +240,7 @@ export class AiWindow {
     const s = this.s, ui = this.host.ui;
     let ry = y;
     ry += this.toggleRow(x, ry, "ai-cap", "自动抓宠", s.capture,
-      "只抓 1 级的敌人（原版规则）：有就捕捉，宠物对它用\"手下留情\"，场上没有 1 级的就逃跑。", () => { s.capture = !s.capture; this.save(); });
+      "只抓 1 级的敌人（原版规则）：有就捕捉，宠物对它用\"手下留情\"，场上没有 1 级的就逃跑。", () => this.toggleCapture());
     ry += this.toggleRow(x, ry, "ai-meat", "自动丢肉", s.meat,
       "自动 / 快速战斗结束时把道具栏里的肉都丢掉，省得占格子。", () => { s.meat = !s.meat; this.save(); });
     ry += this.row(x, ry, "ai-reset", "恢复预设", "全部改回预设", "把这个角色的战斗设定改回预设（自动战斗、快速战斗、自动遇敌的开关不动）。",
