@@ -105,3 +105,8 @@ test('ifpet treats the archived zero operand as an empty slot', async () => {
  assert.deepEqual(await run('ifpet 1,!=,0,+2\nend\nend', f.port), [0,2]);
  assert.deepEqual(await run('ifpet 2,=,0,+2\nend\nend', f.port), [0,2]);
 });
+
+test('rename accepts only a bounded four-stat dotted numeric nickname', () => {
+ assert.deepEqual(parseQuestProgram('chname 宠物1,34.10.9.7').steps, [{kind:'assaRenamePet', slot:0, name:'34.10.9.7'}]);
+ for (const s of ['1.2.3', '1.2.3.4.5', 'a.2.3.4', '1234567890123.1.1.1']) assert.throws(() => parseQuestProgram(`chname 宠物1,${s}`));
+});

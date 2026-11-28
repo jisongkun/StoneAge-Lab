@@ -6,7 +6,9 @@ import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
+import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
+import { runQuestSteps } from "./quest-runner.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
 import { herbQuestComplete } from "./quest-herb.ts";
@@ -1192,6 +1194,28 @@ const assistantTools = mountAssistantTools(assistant.panes, {
     sendPetRename(slot, name);
     return true;
   },
+  async renamePets(snapshot, names) {
+    if (pets !== snapshot) throw new Error("宠物资料已更新，请查看最新预览。");
+    const port = openQuestPort(false, { manageMovement: false });
+    const steps = names.map(({ slot, name }) => ({ kind: "assaRenamePet" as const, slot, name }));
+    let confirmed = 0;
+    try {
+      await runQuestSteps(steps, port, new AbortController().signal, index => {
+        confirmed = index;
+        const slot = steps[index].slot;
+        const initial = snapshot.pets.find(pet => pet.slot === slot);
+        const current = port.view()?.pets?.pets.find(pet => pet.slot === slot);
+        if (!initial || !current || current.name !== initial.name || current.sprite !== initial.sprite
+            || current.freeName !== initial.freeName || petNickname(current.ext?.init ?? []) !== steps[index].name) {
+          throw new Error("宠物资料已更新，请查看最新预览。");
+        }
+      });
+    } catch (error) {
+      if (!confirmed) throw error;
+      throw new Error("已确认改名 " + confirmed + " 只宠物。" + (error instanceof Error ? error.message : String(error)));
+    }
+    return steps.length;
+  },
   sendChat: (channel, text) => !!field?.self && ["near", "party", "family", "world", "allserv"].includes(channel) && sendChatText(channel, text),
   cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
     && screen.menus.items.cook(petSlot, materials),
@@ -1220,7 +1244,7 @@ async function verifyLocalQuest(signal: AbortSignal, completed: () => boolean): 
   return false;
 }
 
-export function openQuestPort(friendship: boolean): import("./quest-runner.ts").QuestPort {
+export function openQuestPort(friendship: boolean, { manageMovement = true } = {}): import("./quest-runner.ts").QuestPort {
   const f = field, net = app.net;
   if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {
     throw new Error("请先登录角色，并在地图上停下后运行任务");
@@ -1230,14 +1254,15 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
     throw new Error("请用萨姆吉尔村出生的角色");
   }
   if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
-  screen.prepareQuestAutomation();
+  if (manageMovement) screen.prepareQuestAutomation();
   const selfId = f.self.id;
+  const currentQuestScreen = () => field === f && app.net === net && f.self?.id === selfId && !f.follower
+    && !f.locked && !f.questMoving(performance.now()) && screen instanceof FieldScreen && screen.canUseAssistantControls() ? screen : null;
   const ownsShop = (win: import("./proto.gen.ts").S2CShopWindow) =>
     field === f && app.net === net && f.self?.id === selfId && !battle && screen instanceof FieldScreen
     && !f.follower && !f.locked && !f.questMoving(performance.now()) && modal?.kind === "shop" && shop.win === win;
   const currentQuestPet = (expected: S2CPets, slot: number) => {
-    if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.locked || f.questMoving(performance.now())
-        || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || pets !== expected) return undefined;
+    if (!currentQuestScreen() || pets !== expected) return undefined;
     const pet = pets.pets.find(entry => entry.slot === slot);
     return pet?.state === "mail" || mailPetNo === slot ? undefined : pet;
   };
@@ -1251,9 +1276,23 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
         shop: modal?.kind === "shop" && shop.open ? shop.win : null,
         inventory: inventoryReady ? inventory : null,
         pets,
+        direction: self.dir,
+        quickBattle: settings.quickBattle,
       };
     },
     walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
+    turn(direction) {
+      const self = f.self;
+      if (!self || !currentQuestScreen() || !Number.isInteger(direction) || direction < 0 || direction >= MOVE.length) return false;
+      self.dir = direction;
+      net.send({ t: "Turn", dir: direction });
+      return true;
+    },
+    setQuickBattle(enabled) {
+      const active = currentQuestScreen();
+      if (!active) return false;
+      return settings.quickBattle === enabled || (active.assistantAction("quickBattle") && settings.quickBattle === enabled);
+    },
     say(text) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
@@ -1303,7 +1342,7 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
       net.send({ t: "NpcWindowReply", id: window.id, seq: window.seq, button, data });
       return true;
     },
-    stop() { f.stopQuestWalk(); },
+    stop() { if (manageMovement) f.stopQuestWalk(); },
   };
 }
 

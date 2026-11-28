@@ -6,6 +6,8 @@ export type QuestStep =
   | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
+  | { kind: "assaTurn"; direction: number }
+  | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
@@ -79,6 +81,14 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  const turn = /^w[ \t]+0[ \t]*,[ \t]*0[ \t]*,[ \t]*(北|東北|东北|東|东|東南|东南|南|西南|西|西北)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (turn) {
+    // Native direction labels are 南、西南、西、西北、北、东北、东、东南.
+    const directions: Record<string, number> = {北: 4, 東北: 5, 东北: 5, 東: 6, 东: 6, 東南: 7, 东南: 7, 南: 0, 西南: 1, 西: 2, 西北: 3};
+    return { kind: "assaTurn", direction: directions[turn[1]] };
+  }
+  const quickBattle = /^set[ \t]+快速[战戰][斗鬥][ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (quickBattle) return { kind: "assaQuickBattle", enabled: quickBattle[1] === "1" };
   if (/^say(?:[ \t]|$)/i.test(line.slice(pos))) {
     const text = parseAssaSayLine(line.slice(pos));
     if (text === null) fail("say 需要单列普通文字，不能包含变量、控制字符或超出聊天长度");

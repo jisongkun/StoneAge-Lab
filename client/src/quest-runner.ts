@@ -13,6 +13,8 @@ export interface QuestView {
   fighting: boolean;
   corrected: number;
   floorRevision?: number;
+  direction?: number;
+  quickBattle?: boolean;
   dialog: S2CNpcWindow | null;
   shop?: S2CShopWindow | null;
   inventory?: S2CInventory | null;
@@ -23,6 +25,8 @@ export interface QuestPort {
   view(): QuestView | null;
   walk(x: number, y: number, direct?: boolean): "loading" | "started" | "blocked";
   interact(x: number, y: number): number | null;
+  turn?(direction: number): boolean;
+  setQuickBattle?(enabled: boolean): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
@@ -217,6 +221,25 @@ export async function runQuestSteps(
           observation = { dialog: current.dialog, shop: current.shop ?? null, npc: null };
           npc = null; matched = null;
           if (!port.say || !port.say(step.text)) throw new Error("发言不可用或已被拒绝");
+          break;
+        }
+        case "assaTurn":
+        case "assaQuickBattle": {
+          if (step.kind === "assaTurn" && (!Number.isInteger(step.direction) || step.direction < 0 || step.direction > 7)) throw new Error("转向方向无效");
+          if (step.kind === "assaQuickBattle" && typeof step.enabled !== "boolean") throw new Error("快速战斗设置无效");
+          const before = view();
+          if (!idleForPet(before)) throw new Error("角色未空闲或窗口未关闭");
+          if (step.kind === "assaTurn") {
+            if (!Number.isInteger(before.direction) || before.direction! < 0 || before.direction! > 7) throw new Error("角色方向不可用");
+            if (!port.turn || !port.turn(step.direction)) throw new Error("转向不可用或角色状态已变化");
+          } else {
+            if (typeof before.quickBattle !== "boolean") throw new Error("快速战斗设置不可用");
+            if (before.quickBattle !== step.enabled && (!port.setQuickBattle || !port.setQuickBattle(step.enabled))) throw new Error("快速战斗设置不可用或角色状态已变化");
+          }
+          signal.throwIfAborted();
+          const after = view();
+          if (!idleForPet(after) || after.floor !== before.floor || after.x !== before.x || after.y !== before.y || after.corrected !== before.corrected || after.floorRevision !== before.floorRevision) throw new Error("角色或窗口状态已变化");
+          if (step.kind === "assaTurn" ? after.direction !== step.direction : after.quickBattle !== step.enabled) throw new Error("原生状态未确认");
           break;
         }
         case "end":

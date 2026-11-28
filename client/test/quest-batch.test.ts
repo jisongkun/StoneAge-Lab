@@ -255,3 +255,17 @@ test('batch accepts supported pet instructions and blocks malformed operands', (
     assert.equal(invalid.status, 'blocked'); assert.equal(invalid.blockers[0].command, 'chpet');
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test('batch promotes evidenced turns and quick battle only, and retains unsupported forms as blockers', () => {
+ const root = mkdtempSync(join(tmpdir(), 'quest-batch-turn-'));
+ try {
+  const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+  writeFileSync(join(assa, 'a.txt'), 'W 0,0,东北\nset 快速战斗,1\nchname 宠物1,34.10.9.7\nend\n');
+  writeFileSync(join(assa, 'b.txt'), 'W 1,2,北\nset W2,1\n');
+  execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+  const [valid, invalid] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+  assert.equal(valid.status, 'candidate');
+  assert.deepEqual(valid.candidate.steps.slice(0, 2), [{kind:'assaTurn', direction:5}, {kind:'assaQuickBattle', enabled:true}]);
+  assert.equal(invalid.status, 'blocked'); assert.deepEqual(invalid.blockers.map((x: any) => x.command), ['w', 'set']);
+ } finally { rmSync(root, {recursive:true, force:true}); }
+});

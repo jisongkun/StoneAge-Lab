@@ -1,4 +1,4 @@
-import type { BattleFighter, S2CBattleStart } from "./proto.gen.ts";
+import type { BattleFighter, PetInfo, S2CBattleStart } from "./proto.gen.ts";
 
 export const petLevelCap = 140;
 
@@ -24,6 +24,13 @@ export function petNickname(initial: readonly number[]): string {
   const [atk, def, agi, hp] = initial;
   const nickname = [hp, atk, def, agi].join(".");
   return nickname.length <= 16 ? nickname : "";
+}
+
+export function batchPetNicknames(pets: readonly PetInfo[]): { slot: number; name: string }[] {
+  return pets.flatMap(pet => {
+    const name = petNickname(pet.ext?.init ?? []);
+    return pet.canRename && !pet.guard && pet.state !== "mail" && name && name !== pet.freeName ? [{ slot: pet.slot, name }] : [];
+  });
 }
 
 export function projectPet(initial: readonly number[], growth: readonly number[], level: number): number[] {

@@ -1,6 +1,6 @@
 import type { AssistantPanes } from "./assistant.ts";
 import type { InvItem, PetInfo, S2CBattleEnd, S2CBattleStart, S2CChatMsg, S2CEnterFloor, S2CInventory, S2CPets, S2CStatus } from "./proto.gen.ts";
-import { csvCell, levelOneEnemies, petLevelCap, petNickname, projectPet } from "./assistant-data.ts";
+import { batchPetNicknames, csvCell, levelOneEnemies, petLevelCap, petNickname, projectPet } from "./assistant-data.ts";
 import { mountAssistantGuide } from "./assistant-guide.ts";
 import { cookingSkill, isCookingMaterial } from "./items.ts";
 import { simplified } from "./localization.ts";
@@ -16,6 +16,7 @@ interface RoleSummary { name: string; level: number; hp: number; maxHp: number; 
 interface Peer extends RoleSummary { at: number }
 interface AssistantActions {
   renamePet(slot: number, name: string): boolean;
+  renamePets(snapshot: S2CPets, names: readonly { slot: number; name: string }[]): Promise<number>;
   sendChat(channel: string, text: string): boolean;
   cook(petSlot: number, materials: readonly number[]): boolean;
 }
@@ -116,6 +117,9 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   let progress: Progress[] = [];
   let chat: ChatLine[] = [];
   let petState: PetInfo[] = [];
+  let petSnapshot: S2CPets | undefined;
+  let petBatchPending = false;
+  let characterGeneration = 0;
   let materials: InvItem[] = [];
   const peers = new Map<string, Peer>();
   const instance = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
@@ -138,6 +142,31 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   petMessage.setAttribute("role", "status");
   const petMount = panes.pets.querySelector("#assistant-pets-data") ?? panes.pets;
   petMount.append(card("宠物档案", petList, petMessage));
+
+  const petBatchPreview = node("ul", "", "assistant-tool-rows");
+  const petBatchStatus = node("p", "", "assistant-tool-message");
+  petBatchStatus.setAttribute("role", "status");
+  const petBatchButton = action("应用批量改名", async () => {
+    const snapshot = petSnapshot;
+    const names = snapshot ? batchPetNicknames(snapshot.pets ?? []) : [];
+    if (!snapshot || !names.length || petBatchPending) return;
+    const generation = characterGeneration;
+    petBatchPending = true;
+    petBatchStatus.textContent = "正在等待游戏确认…";
+    renderPetBatch();
+    try {
+      const count = await actions.renamePets(snapshot, names);
+      if (generation === characterGeneration) petBatchStatus.textContent = "已确认改名 " + count + " 只宠物。";
+    } catch (error) {
+      if (generation === characterGeneration) petBatchStatus.textContent = error instanceof Error ? error.message : String(error);
+    } finally {
+      if (generation === characterGeneration) {
+        petBatchPending = false;
+        renderPetBatch();
+      }
+    }
+  });
+  petMount.append(card("按四围批量改名", petBatchPreview, petBatchButton, petBatchStatus));
 
   const cookPet = node("select");
   cookPet.setAttribute("aria-label", "料理宠物");
@@ -333,6 +362,16 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     for (const pet of list) renderPet(pet, open.has(String(pet.slot)), open.get(String(pet.slot)));
   }
 
+  function renderPetBatch() {
+    const names = batchPetNicknames(petSnapshot?.pets ?? []);
+    petBatchPreview.replaceChildren(...names.map(({ slot, name }) => {
+      const pet = petSnapshot!.pets.find(candidate => candidate.slot === slot)!;
+      return node("li", simplified(pet.freeName || pet.name) + " → " + name);
+    }));
+    if (!names.length) petBatchPreview.append(node("li", characterID ? "暂无符合条件的宠物。" : "进入角色后预览可改名宠物。"));
+    petBatchButton.disabled = petBatchPending || !names.length;
+  }
+
   function renderPet(pet: PetInfo, open: boolean, targetLevel?: string) {
     const displayName = simplified(pet.freeName || pet.name);
     const initial = pet.ext?.init ?? [];
@@ -411,6 +450,7 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   }
 
   function clear() {
+    characterGeneration++;
     if (characterID) detach();
     characterID = 0;
     currentStatus = undefined;
@@ -419,12 +459,16 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     progress = [];
     chat = [];
     petState = [];
+    petSnapshot = undefined;
+    petBatchPending = false;
+    petBatchStatus.textContent = "";
     materials = [];
     cookStatus.textContent = "";
     petMessage.textContent = currentBattle.textContent = sendStatus.textContent = "";
     send.disabled = text.disabled = true;
     renderRole();
     renderPets();
+    renderPetBatch();
     renderCooking();
     renderRecords();
     renderChat();
@@ -443,6 +487,7 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
       progress = readLocal(token("progress"), []);
       send.disabled = text.disabled = false;
       renderPets();
+      renderPetBatch();
       renderRecords();
     },
     status(status: S2CStatus) {
@@ -461,7 +506,9 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     pets(message: S2CPets) {
       if (!characterID) return;
       petState = message.pets ?? [];
+      petSnapshot = message;
       renderPets(message);
+      renderPetBatch();
       renderCooking();
     },
     inventory(message: S2CInventory) {

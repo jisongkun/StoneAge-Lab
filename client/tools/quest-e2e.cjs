@@ -22,6 +22,8 @@ const CASES = {
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
   'pet-assa': { floor: 1400, x: 70, y: 92, kind: 'pet-assa', relogFloor: 1400 },
+  'pet-batch': { floor: 1400, x: 70, y: 92, kind: 'pet-batch', relogFloor: 1400 },
+  'turn-assa': { floor: 1400, x: 70, y: 92, kind: 'turn-assa' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
@@ -63,6 +65,7 @@ module.exports = { parseArgs, runJobs, battleOverlay, launchGame };
 const md5 = value => createHash('md5').update(value).digest('hex');
 const password = 'LocalFixture48', secret = 'LocalFixture61';
 const user = {account: 'questfixture', name: '测试任务角色'};
+const observer = {account: 'questobserver', name: '测试转向观察'};
 async function waitFor(fn, description, limit = 15000) {
   const end = Date.now() + limit;
   while (Date.now() < end) { const result = await fn(); if (result) return result; await delay(40); }
@@ -114,15 +117,15 @@ async function stopGame(proc) {
     proc.once('exit', () => { clearTimeout(timer); resolveDone(); }); proc.kill('SIGINT');
   });
 }
-async function seedCharacter(url) {
+async function seedCharacter(url, identity = user) {
   const socket = new WebSocket(url.replace('http:', 'ws:') + '/ws'), messages = [];
   socket.addEventListener('message', event => messages.push(JSON.parse(event.data)));
   const recv = async type => { const m = await waitFor(() => messages.find(m => m.t === type), type); assert.equal(m.ok ?? true, true, m.message); return m; };
   try {
-    await recv('Hello'); socket.send(JSON.stringify({t:'Register', account:user.account, password:md5(password), secret:md5(secret)}));
+    await recv('Hello'); socket.send(JSON.stringify({t:'Register', account:identity.account, password:md5(password), secret:md5(secret)}));
     await recv('AuthResult'); const list = await recv('ServerList');
     socket.send(JSON.stringify({t:'SelectLine', id:list.groups[0].lines[0].id})); await recv('LineSelected');
-    socket.send(JSON.stringify({t:'CharCreate', name:user.name, sprite:100000, face:30007, vital:10, str:10, tgh:0, dex:0, earth:10, water:0, fire:0, wind:0, hometown:0}));
+    socket.send(JSON.stringify({t:'CharCreate', name:identity.name, sprite:100000, face:30007, vital:10, str:10, tgh:0, dex:0, earth:10, water:0, fire:0, wind:0, hometown:0}));
     return (await recv('CharCreateResult')).id;
   } finally { socket.close(); }
 }
@@ -143,15 +146,15 @@ async function clickHit(page, id) {
   const [x,y] = await page.evaluate(id => { const h = window.sa.ui.hits.find(h => h.id === id), r = document.querySelector('#view').getBoundingClientRect(); return [r.x+(h.x1+h.x2)/1600*r.width, r.y+(h.y1+h.y2)/1200*r.height]; }, id);
   await page.mouse.click(x,y);
 }
-async function login(page, url, trace, floor) {
+async function login(page, url, trace, floor, identity = user) {
   await page.goto(url); await page.waitForFunction(() => window.sa?.screen.constructor.name === 'LoginScreen');
-  await page.locator('.stage input[type=text]').fill(user.account);
+  await page.locator('.stage input[type=text]').fill(identity.account);
   await page.locator('.stage input[type=password]').fill(password); await page.locator('.stage input[type=password]').press('Enter');
   assert.equal((await trace.evt('AuthResult')).ok, true); await clickHit(page,'item0');
   await page.waitForFunction(() => window.sa?.screen.group === 0); await clickHit(page,'item0');
-  await trace.evt('CharListResult', m => m.chars?.some(c => c.name === user.name)); await clickHit(page,'login0');
+  await trace.evt('CharListResult', m => m.chars?.some(c => c.name === identity.name)); await clickHit(page,'login0');
   const arrival = await trace.evt('EnterFloor'); assert.equal(arrival.floor, floor); assert.equal(arrival.step, 87);
-  await trace.evt('Status', m => m.name === user.name); await trace.evt('Pets'); await trace.evt('QuestLog');
+  await trace.evt('Status', m => m.name === identity.name); await trace.evt('Pets'); await trace.evt('QuestLog');
   await page.waitForFunction(() => document.querySelector('#assistant-status')?.dataset.state === 'map');
 }
 function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !m.items.some(i => def.consumed.includes(i.id)); }
@@ -261,6 +264,45 @@ async function checkPetAssa(page, trace) {
   return {renamedSlot:0,name:'二转MM',battleSlot:1,requests:requests.map(request => request.t)};
 }
 
+async function checkPetBatch(page, trace) {
+  const before = await trace.evt('Pets', m => m.pets?.length === 2);
+  const names = before.pets.map(pet => {
+    const [atk,def,agi,hp] = pet.ext.init;
+    const name = [hp,atk,def,agi].join('.');
+    assert.match(name,/^\d+\.\d+\.\d+\.\d+$/);
+    return {slot:pet.slot ?? 0,name};
+  });
+  await page.locator('#assistant-tab-pets').click();
+  const pane = page.locator('#assistant-pets');
+  const button = pane.getByRole('button',{name:'应用批量改名',exact:true});
+  await button.waitFor({timeout:5000});
+  for (const {name} of names) assert.ok((await pane.innerText()).includes(name));
+  assert.ok(!trace.sent.some(message => message.t === 'PetRename'));
+  await button.click();
+  await pane.getByRole('status').filter({hasText:'已确认改名 2 只宠物。'}).waitFor({timeout:12000});
+  assert.deepEqual(trace.sent.filter(message => message.t === 'PetRename').map(({slot,name}) => ({slot:slot ?? 0,name})),names);
+  await trace.evt('Pets', m => names.every(({slot,name}) => m.pets?.some(pet => (pet.slot ?? 0) === slot && pet.freeName === name)));
+  assert.equal(await button.isDisabled(), true);
+  return names;
+}
+
+async function checkAssaTurnAndQuick(page, trace, observerTrace) {
+  const id = await page.evaluate(() => window.sa.field.self.id);
+  const script = 'W 0,0,北\nW 0,0,東\nW 0,0,北\nset 快速战斗,1\nset 快速战斗,1\nend';
+  assert.deepEqual(await executeFixtureScript(page,script),[1,2,3,4,5,6]);
+  const want = [4,6,4];
+  const updates = () => observerTrace.received.filter(m => m.t === 'ObjTurn' && m.id === id).map(m => m.dir ?? 0);
+  await waitFor(() => updates().length >= want.length, 'server turn broadcasts');
+  assert.deepEqual(updates(),want);
+  assert.deepEqual(trace.sent.filter(m => m.t === 'Turn').map(m => m.dir ?? 0),want);
+  assert.ok(!trace.sent.some(m => m.t === 'Move' || m.t === 'Talk' || m.t === 'NpcWindowReply'));
+  const quick = () => page.evaluate(() => JSON.parse(localStorage.getItem('sa.settings')).quickBattle);
+  assert.equal(await quick(), true);
+  await executeFixtureScript(page,'set 快速战斗,0\nset 快速战斗,0\nend');
+  assert.equal(await quick(), false);
+  return {directions:want,observerConfirmed:true,quickBattleOnOff:true};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -271,12 +313,12 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
     let petSql = '';
-    if (def.kind === 'pet' || def.kind === 'pet-assa') {
+    if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch') {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
       if (def.kind === 'pet-assa') pets[0].free = '玛蕾菲雅';
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
@@ -285,6 +327,11 @@ async function runCase(id, opts) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql} WHERE id=${Number(charId)}`]);
+    }
+    if (def.kind === 'turn-assa') {
+      const observerId = await seedCharacter(url,observer);
+      const position = [def.floor,def.x + 1,def.y,Number(observerId)];
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), 'UPDATE characters SET floor=' + position[0] + ',x=' + position[1] + ',y=' + position[2] + ' WHERE id=' + position[3]]);
     }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext({viewport:{width:1440,height:900}});
@@ -322,6 +369,17 @@ async function runCase(id, opts) {
       const confirmed = await trace.evt('Pets');
       assert.equal(confirmed.pets.find(pet => (pet.slot ?? 0) === petScript.renamedSlot)?.freeName,petScript.name);
       assert.equal(confirmed.battle,petScript.battleSlot);
+    } else if (def.kind === 'pet-batch') {
+      petBatch = await checkPetBatch(page, trace);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page,url,trace,def.relogFloor);
+      const confirmed = await trace.evt('Pets');
+      assert.ok(petBatch.every(({slot,name}) => confirmed.pets.some(pet => (pet.slot ?? 0) === slot && pet.freeName === name)));
+    } else if (def.kind === 'turn-assa') {
+      const watcher = await context.newPage(), observerTrace = traceSocket(watcher, errors, port);
+      await login(watcher,url,observerTrace,def.floor,observer);
+      turn = await checkAssaTurnAndQuick(page, trace, observerTrace);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -410,6 +468,8 @@ async function runCase(id, opts) {
       ...(npc ? {npc} : {}),
       ...(purchase ? {purchase} : {}),
       ...(petScript ? {petScript} : {}),
+      ...(petBatch ? {petBatch} : {}),
+      ...(turn ? {turn} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
