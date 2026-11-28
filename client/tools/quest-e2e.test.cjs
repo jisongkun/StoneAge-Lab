@@ -24,6 +24,11 @@ test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
   assert.ok(!parseArgs([]).cases.includes('npc-assa'));
 });
 
+test('legacy shop purchases are opt-in as an isolated command fixture', () => {
+  assert.deepEqual(parseArgs(['--cases', 'shop-buy']).cases, ['shop-buy']);
+  assert.ok(!parseArgs([]).cases.includes('shop-buy'));
+});
+
 test('batch limits concurrency, preserves case order and reports every failure', async () => {
   let active = 0, max = 0;
   const out = await runJobs(['a','b','c'], 2, async name => {

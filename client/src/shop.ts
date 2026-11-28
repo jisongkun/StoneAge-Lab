@@ -66,6 +66,27 @@ export class Shop {
 
   close() { this.win = null; }
 
+  private isScriptBuyList(win: S2CShopWindow) {
+    return this.win === win && this.step === "list" && win.mode === "buy";
+  }
+
+  buyFromScript(win: S2CShopWindow, index: number, quantity: number): boolean {
+    if (!this.isScriptBuyList(win) || !Number.isSafeInteger(index) || index < 1
+        || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > this.host.freeSlots()) return false;
+    const item = win.items[index - 1];
+    if (!item || item.sealed || item.level > this.host.level() || item.fame !== -1) return false;
+    const total = item.price * quantity;
+    if (!Number.isSafeInteger(total) || total < 0 || total > this.host.gold()) return false;
+    this.send(`${index}|${quantity}`);
+    return true;
+  }
+
+  closeFromScript(win: S2CShopWindow): boolean {
+    if (!this.isScriptBuyList(win)) return false;
+    this.close();
+    return true;
+  }
+
   private maxPage() { return this.win && this.win.items.length > 0 ? Math.floor((this.win.items.length + 7) / PAGE_ITEMS) : 1; }
 
   private send(data: string) { const w = this.win!; this.win = null; this.host.reply(w, data); }

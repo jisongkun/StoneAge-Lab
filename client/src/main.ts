@@ -1232,6 +1232,9 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
   if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
   screen.prepareQuestAutomation();
   const selfId = f.self.id;
+  const ownsShop = (win: import("./proto.gen.ts").S2CShopWindow) =>
+    field === f && app.net === net && f.self?.id === selfId && !battle && screen instanceof FieldScreen
+    && !f.follower && !f.locked && !f.questMoving(performance.now()) && modal?.kind === "shop" && shop.win === win;
   return {
     view() {
       const self = f.self;
@@ -1240,6 +1243,7 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
         floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
         fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
         shop: modal?.kind === "shop" && shop.open ? shop.win : null,
+        inventory: inventoryReady ? inventory : null,
       };
     },
     walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
@@ -1247,6 +1251,12 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
       return sendChatText("near", text);
+    },
+    buy(win, index, quantity) { return ownsShop(win) && shop.buyFromScript(win, index, quantity); },
+    closeShop(win) {
+      if (!ownsShop(win) || !shop.closeFromScript(win)) return false;
+      modal = null;
+      return true;
     },
     interact(x, y) {
       const self = f.self;

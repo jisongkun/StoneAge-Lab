@@ -14,7 +14,7 @@ node client/tools/quest-e2e.cjs \
   --parallel 2 --out /path/to/report
 ```
 
-If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,npc-assa` selects scenarios. The default omits `pet`, `shop-say`, and `npc-assa`.
+If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. `--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa` selects scenarios. The default omits `pet` and the command-specific scenarios.
 
 The JSON report is written to `quest-e2e-report.json` under `--out`; its status and the process exit code fail if any scenario fails. It records the supplied source/client/server paths, source revision when available, release manifest when available, SHA-256 hashes of the served main bundle and server binary, fixture setup and per-case results. Resumed scenarios report movement counts separately for the initial and resumed browser sessions. Temporary run directories and server logs are retained at the report's `runDir` for diagnosis. A source revision does not prove that an independently supplied client or server came from that revision: check the supplied artifacts and release manifest.
 
@@ -28,6 +28,7 @@ Every case starts its own loopback-only server, fresh SQLite database, generated
 - `scenic`: search using the original script alias, approach the route entrance from an adjacent tile, and confirm the server reports floor 1000 (78,69) on arrival.
 - `pet`: seed a temporary pair of ordinary pets, enable the in-game switch and verify a server-confirmed automatic rotation before encounter movement.
 - `shop-say`: execute the literal `say buy` through the shared runner and the normal nearby chat function. Verify the script matches the fresh purchase window by name and the server supplies the native goods list.
+- `shop-buy`: start an ordinary fixture at the same shop with 3,000 stones, execute `buy 1,1`, and verify the server deducts 2,000 and awards one item 13065. Verify a single native purchase reply and continued walking to (22,15).
 - `npc-assa`: use the original window wait and confirm commands at Himiko. Check the two original game replies target the same NPC, the flower appears in the inventory, and event 2 is in progress.
 
 Case definitions live in `CASES`; adding a preset requires real fixture preconditions and outcome checks through the common executor. A task with different interactions requires a new scenario implementation rather than assuming its completion from a script ending. Server rule values and fixture prepositioning are test conditions, not claims about a live server.

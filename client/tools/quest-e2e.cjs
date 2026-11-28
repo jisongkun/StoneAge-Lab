@@ -22,6 +22,7 @@ const CASES = {
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
+  'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   scenic: { title: '运行萨姆吉尔村看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69} },
 };
@@ -178,6 +179,24 @@ async function checkShopSay(page, trace) {
   return {shop:purchaseList.title, mode:purchaseList.mode, matched:true};
 }
 
+async function checkShopBuy(page, trace, gold) {
+  const before = await trace.evt('Inventory');
+  assert.equal(before.gold,gold);
+  assert.ok(!before.items?.some(item => item.id === 13065));
+  const visited = await executeFixtureScript(page, [
+    'waitmap 5001,2', 'say buy', 'waitdlg 巫女,1,5,missing_shop', 'buy 1,1', 'walkpos 22,15', 'end', 'label missing_shop', 'end',
+  ].join('\n'));
+  assert.deepEqual(visited,[1,2,3,4,5,6]);
+  const list = await trace.evt('ShopWindow', m => m.mode === 'buy' && m.title === '巫女');
+  const after = await trace.evt('Inventory', m => m.items?.some(item => item.id === 13065));
+  assert.equal(after.gold,gold - 2000);
+  assert.equal(after.items.filter(item => item.id === 13065).reduce((count,item) => count + Math.max(1,item.pile ?? 1),0),1);
+  assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(({id,seq,button,data}) => ({id,seq,button,data})),
+    [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
+  await page.waitForFunction(() => !window.sa.shop.open && window.sa.field.self.x === 22 && window.sa.field.self.y === 15);
+  return {shop:list.title, item:13065, goldBefore:before.gold, goldAfter:after.gold, continuedTo:{x:22,y:15}};
+}
+
 async function checkNpcAssa(page, trace) {
   await page.waitForFunction(() => [...window.sa.field.actors.values()]
     .some(actor => actor.kind === 'npc' && actor.x === 57 && actor.y === 124));
@@ -205,7 +224,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -216,7 +235,8 @@ async function runCase(id, opts) {
     }
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
-      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${petSql} WHERE id=${Number(charId)}`]);
+      const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql} WHERE id=${Number(charId)}`]);
     }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext({viewport:{width:1440,height:900}});
@@ -228,6 +248,8 @@ async function runCase(id, opts) {
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
+    } else if (def.kind === 'shop-buy') {
+      purchase = await checkShopBuy(page, trace, def.gold);
     } else if (def.kind === 'npc-assa') {
       npc = await checkNpcAssa(page, trace);
     } else if (def.kind === 'pet') {
@@ -313,6 +335,7 @@ async function runCase(id, opts) {
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(shop ? {shop} : {}),
       ...(npc ? {npc} : {}),
+      ...(purchase ? {purchase} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
@@ -358,7 +381,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,npc-assa]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');
