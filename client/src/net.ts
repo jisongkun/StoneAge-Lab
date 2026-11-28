@@ -52,6 +52,7 @@ export class Connection {
 
   on<T extends S2CType>(t: T, h: (m: Of<T>) => void) {
     this.handlers.set(t, [...(this.handlers.get(t) ?? []), h]);
+    return () => this.handlers.set(t, (this.handlers.get(t) ?? []).filter(x => x !== h));
   }
 
   once<T extends S2CType>(t: T, timeoutMs = 8000): Promise<Of<T>> {

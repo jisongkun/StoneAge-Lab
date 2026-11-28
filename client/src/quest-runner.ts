@@ -1,0 +1,181 @@
+import type { RoutePoint, RouteSegment, S2CNpcWindow } from "./proto.gen.ts";
+import type { QuestStep } from "./quest-script.ts";
+import { simplified } from "./localization.ts";
+
+export interface QuestView {
+  floor: number;
+  x: number;
+  y: number;
+  moving: boolean;
+  fighting: boolean;
+  corrected: number;
+  floorRevision?: number;
+  dialog: S2CNpcWindow | null;
+}
+
+export interface QuestPort {
+  view(): QuestView | null;
+  walk(x: number, y: number, direct?: boolean): "loading" | "started" | "blocked";
+  interact(x: number, y: number): number | null;
+  reply(window: S2CNpcWindow, button: number, data: string): boolean;
+  stop(): void;
+}
+
+const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
+
+function nextTick(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(signal.reason); return; }
+    const abort = () => { clearTimeout(timer); reject(signal.reason); };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, 40);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
+async function wait<T>(
+  check: () => T | undefined,
+  timeout: number,
+  error: string,
+  signal: AbortSignal,
+): Promise<T> {
+  const end = performance.now() + timeout;
+  while (true) {
+    signal.throwIfAborted();
+    const result = check();
+    if (result !== undefined) return result;
+    if (performance.now() >= end) throw new Error(error);
+    await nextTick(signal);
+  }
+}
+
+function matchesDialog(dialog: S2CNpcWindow, match: string | number): boolean {
+  if (typeof match === "number") return dialog.seq === match;
+  const text = simplified(dialog.text).toLowerCase();
+  return match.split("|").some(part => text.includes(simplified(part).toLowerCase()));
+}
+
+function dialogReply(dialog: S2CNpcWindow, choice: Extract<QuestStep, { kind: "button" }>["choice"]) {
+  if (typeof choice === "number") {
+    const lines = dialog.text.split("\n");
+    const start = /^[0-7]$/.test(lines[0] ?? "") ? Number(lines[0]) + 1 : 1;
+    if (dialog.kind !== "select" || start + choice - 1 >= lines.length || !lines[start + choice - 1]?.trim()) {
+      throw new Error("当前对话没有这个选项");
+    }
+    return [0, String(choice)] as const;
+  }
+  const button = buttons[choice];
+  if (!(dialog.buttons & button)) throw new Error("当前对话没有 " + choice + " 按钮");
+  return [button, ""] as const;
+}
+
+export async function runQuestSteps(
+  steps: readonly QuestStep[],
+  port: QuestPort,
+  signal: AbortSignal,
+  progress?: (index: number, step: QuestStep) => void,
+): Promise<void> {
+  let npc: number | null = null;
+  let matched: S2CNpcWindow | null = null;
+  function view() {
+    const current = port.view();
+    if (!current) throw new Error("当前角色已离开游戏");
+    return current;
+  }
+
+  try {
+    for (const [index, step] of steps.entries()) {
+      signal.throwIfAborted();
+      progress?.(index, step);
+      switch (step.kind) {
+        case "waitmap":
+          await wait(() => view().floor === step.floor && !view().fighting ? true : undefined,
+            step.timeout, "未到达地图 " + step.floor, signal);
+          break;
+        case "walk": {
+          if (view().dialog) throw new Error("请先关闭当前对话");
+          const { floor, corrected } = view();
+          const next = steps[index + 1];
+          const destination = next?.kind === "waitmap" ? next.floor : floor;
+          let requested = false;
+          await wait(() => {
+            const current = view();
+            if (current.fighting) { requested = false; return undefined; }
+            if (current.floor !== floor) {
+              if (current.floor === destination) return true;
+              throw new Error("走到了意外地图 " + current.floor);
+            }
+            if (current.corrected !== corrected) throw new Error("服务器修正了角色位置，任务已暂停");
+            if (current.moving) return undefined;
+            if (current.x === step.x && current.y === step.y) return true;
+            if (requested) throw new Error("角色在目标坐标前停止");
+            const result = port.walk(step.x, step.y);
+            if (result === "blocked") throw new Error("找不到到达目标的道路");
+            requested = result === "started";
+            return undefined;
+          }, step.timeout, "走路超时", signal);
+          break;
+        }
+        case "dir":
+          await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能对话", signal);
+          if (view().dialog) throw new Error("请先关闭当前对话");
+          npc = port.interact(step.x, step.y);
+          matched = null;
+          if (npc === null) throw new Error("指定坐标没有唯一可对话的相邻 NPC");
+          break;
+        case "waitdlg":
+          if (npc === null) throw new Error("请先用 dir 与 NPC 对话");
+          matched = await wait(() => {
+            const current = view().dialog;
+            return current && current.id === npc && matchesDialog(current, step.match) ? current : undefined;
+          }, step.timeout, "未收到匹配的 NPC 对话", signal);
+          break;
+        case "button": {
+          if (!matched || view().dialog !== matched) throw new Error("button 前必须有匹配当前窗口的 waitdlg");
+          const [button, data] = dialogReply(matched, step.choice);
+          if (!port.reply(matched, button, data)) throw new Error("对话已变化，停止发送");
+          matched = null;
+          break;
+        }
+      }
+    }
+  } finally {
+    port.stop();
+  }
+}
+
+// Each segment is checked against the actual position. Warps require a fresh
+// EnterFloor even when the destination is on the same floor.
+export async function runQuestRoute(segments: readonly RouteSegment[], origin: RoutePoint, port: QuestPort, signal: AbortSignal): Promise<void> {
+  const same = (v: RoutePoint, p: RoutePoint) => v.floor === p.floor && v.x === p.x && v.y === p.y;
+  const view = () => { const v = port.view(); if (!v) throw new Error("角色已离开游戏"); return v; };
+  try {
+    signal.throwIfAborted();
+    if (!same(view(), origin) || view().moving || view().fighting) throw new Error("角色位置或状态已变化");
+    for (const seg of segments) {
+      signal.throwIfAborted();
+      const initial = view();
+      if (!same(initial, seg.from) || initial.moving || initial.fighting) throw new Error("角色位置或状态已变化");
+      const revision = initial.floorRevision ?? 0, corrected = initial.corrected;
+      let requested = false;
+      await wait(() => {
+        const current = view();
+        if (current.corrected !== corrected || current.fighting) throw new Error("角色位置或状态已变化，路线停止");
+        if ((current.floorRevision ?? 0) !== revision) {
+          if (seg.kind === "warp" && same(current, seg.to) && !current.moving) return true;
+          throw new Error("传送落点不符，路线停止");
+        }
+        if (seg.kind === "walk" && same(current, seg.to) && !current.moving) return true;
+        if (current.moving) return undefined;
+        if (!same(current, seg.from)) throw new Error("角色位置已变化，路线停止");
+        if (requested) throw new Error("路线受阻，任务停止");
+        const result = port.walk(seg.enter.x, seg.enter.y, true);
+        if (result === "blocked") throw new Error("路线受阻，任务停止");
+        requested = result === "started";
+        return undefined;
+      }, 12000, "等待路线到达超时", signal);
+    }
+  } finally { port.stop(); }
+}

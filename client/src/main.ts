@@ -3,6 +3,9 @@
 import { Assets } from "./assets.ts";
 import { mountAssistant, type AssistantAction } from "./assistant.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
+import { mountAssistantBattle } from "./assistant-battle.ts";
+import { adultQuestComplete } from "./quest-adult.ts";
+import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { Sound, setSfx } from "./audio.ts";
 import { MAP_BGM } from "./soundtable.ts";
 import { Connection, trafficRates } from "./net.ts";
@@ -262,6 +265,7 @@ const app: App = {
     c.on("Error", (m) => { if (m.code !== "rate") app.message(m.message); });
     c.on("CharListResult", (m) => { app.chars = m.chars; app.maxChars = m.maxChars; });
     c.on("EnterFloor", (m) => {
+      floorRevision++;
       assistantTools.floor(m);
       // 換樓層時若戰鬥仍在進行（例如被打飛傳送回記錄點），不強行中斷戰鬥演出。
       // 地圖資訊已在背景更新，待戰鬥畫面自然播放完畢後由 finish 切回地圖，避免狀態殘留。
@@ -274,7 +278,7 @@ const app: App = {
     c.on("GmMenu", (m) => { gmItems = m.items; if (screen instanceof FieldScreen) screen.setGmMenu(m.items); });
     c.on("AccountInfo", (m) => { if (screen instanceof FieldScreen) screen.menus.setAccountInfo(m); });
     c.on("AccountResult", (m) => { chat(m.message, m.ok ? FONT.GREEN : FONT.RED); if (screen instanceof FieldScreen) screen.menus.accountResult(m.ok); });
-    c.on("QuestLog", (m) => { questLog = m.quests ?? []; questAvail = m.available ?? []; if (screen instanceof FieldScreen) screen.setQuests(questLog); });
+    c.on("QuestLog", (m) => { questReady = true; questRevision++; questLog = m.quests ?? []; questAvail = m.available ?? []; if (screen instanceof FieldScreen) screen.setQuests(questLog); });
     c.on("GmList", (m) => { if (screen instanceof FieldScreen) screen.gmList(m.kind, m.entries); });
     c.on("GmDetail", (m) => { if (screen instanceof FieldScreen) screen.gmDetail(m); });
 
@@ -291,7 +295,7 @@ const app: App = {
     c.on("FamilyMsg", (m) => familyWnd()?.onMsg(m.text));
     c.on("FamilyStatus", (m) => { familyStatus = m; const w = familyWnd(); if (w) w.status = m; });
     c.on("Status", (m) => { selfStatus = m; assistantTools.status(m); });
-    c.on("Inventory", (m) => { inventory = m; if (screen instanceof FieldScreen) screen.setInventory(m); assistantTools.inventory(m); });
+    c.on("Inventory", (m) => { inventoryReady = true; inventory = m; if (screen instanceof FieldScreen) screen.setInventory(m); assistantTools.inventory(m); });
     c.on("Pets", (m) => { pets = m; if (screen instanceof FieldScreen) screen.setPets(m); assistantTools.pets(m); });
     c.on("PetSkillResult", (m) => { if (screen instanceof FieldScreen) screen.menus.items.mixResult(m.ok); });
     c.on("Flags", (m) => { etcFlag = m.flags; });
@@ -325,10 +329,11 @@ const app: App = {
     c.on("AddressUpdate", (m) => { for (const e of m.entries) addressBook[e.slot] = e; mailWnd()?.update(m.entries); });
     // 收到邮件：SE 101（netproc.cpp lssproto_MSG_recv）
     c.on("MailRecv", (m) => { audio.se(101); mailWnd()?.receive(m.index, m.date, m.text, m.petSprite >= 0 ? { sprite: m.petSprite, level: m.petLevel, name: m.petName } : null, m.itemImage); });
-    c.on("BattleJoin", (m) => battle?.join(m));
+    c.on("BattleJoin", (m) => { if (battle) { battle.join(m); assistantBattle.join(m); } });
     // 战斗：遇敌时切到战斗画面，打完回到原来的地图画面
     c.on("BattleStart", (m) => {
       if (!(screen instanceof FieldScreen) || !field) return;
+      assistantBattle.start(m);
       assistantTools.battle(m, field.self ? { x: field.self.x, y: field.self.y } : undefined);
       const back = screen;
       field.target = null;
@@ -376,11 +381,12 @@ const app: App = {
       // 戰鬥畫面物件註冊 leave 鉤子，保證在任何情境下切換離開戰鬥畫面皆會重置戰鬥狀態。
       if (!quick) app.go({
         frame: (now) => { if (field) updatePalette(now, field.palette); b.frame(now); },
-        leave: () => { if (battle === b) battle = null; },
+        leave: () => { if (battle === b) { battle = null; assistantBattle.interrupt(); } },
       });
     });
-    c.on("BattleTurn", (m) => battle?.onTurn(m));
+    c.on("BattleTurn", (m) => { if (battle) { battle.onTurn(m); assistantBattle.turn(m); } });
     c.on("BattleEnd", (m) => {
+      if (battle) assistantBattle.end(m);
       assistantTools.battleEnd(m);
       const pvp = battle?.pvp ?? false;
       battle?.onEnd(m);
@@ -421,7 +427,11 @@ const app: App = {
     // 选人物的画面放 BGM 2（login.cpp 1672），回到标题、选线路淡出（原版标题、选线路都没有音乐）
     if (s instanceof CharSelectScreen) { if (audio.currentBgm !== 2) audio.playBgm(2); }
     else if (s instanceof LoginScreen || s instanceof LineScreen) audio.fadeOutBgm();
-    if (s instanceof CharSelectScreen || s instanceof LoginScreen || s instanceof LineScreen) assistantTools.clear();
+    if (s instanceof CharSelectScreen || s instanceof LoginScreen || s instanceof LineScreen) {
+      assistantTools.clear();
+      assistantBattle.reset();
+      questPanel.cancel("已离开当前角色，任务停止");
+    }
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
   confirm(text, then) { modal = { kind: "yesno", text, then }; },
@@ -432,6 +442,10 @@ const app: App = {
     field.hideOthers = settings.hideOthers;
     field.showNames = settings.names;
     selfStatus = null;
+    questLog = [];
+    questAvail = [];
+    questReady = inventoryReady = false;
+    inventory = {t:"Inventory", gold:0, items:[]};
     battle = null;
     gmItems = [];
     chatLog.length = 0;
@@ -627,6 +641,12 @@ class FieldScreen implements Screen {
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
   }
 
+  prepareQuestAutomation() {
+    this.enc = null;
+    this.talkTarget = null;
+    this.moveMode = false;
+  }
+
   assistantAction(action: Exclude<AssistantAction, "sound">) {
     if (!this.canUseAssistantControls()) return false;
     switch (action) {
@@ -811,6 +831,9 @@ class FieldScreen implements Screen {
     if (keyPressed.has("Ctrl+r") && !modal && !this.input && lastTell) this.openChatInput(`/tell ${lastTell} `);
     f.locked = this.menus.vendor.open || !!f.self?.vendor; // 摆着摊 / 看着摊位不能走（iOnStreetVendor）
     f.wantDir = this.input || battle ? -1 : keyDir(); // 快速战斗中留在地图画面，但不能走
+    if (!battle && (f.wantDir >= 0 || mouse.clicked || mouse.rightClicked || keyPressed.has("Escape"))) {
+      questPanel.cancel("已接管角色操作，任务停止");
+    }
     this.encountFrame(f, now);
 
     // 鼠标操作（原版 map.cpp moveProc / drawGrid / turnAround）
@@ -1080,6 +1103,107 @@ const assistantTools = mountAssistantTools(assistant.panes, {
   sendChat: (channel, text) => !!field?.self && ["near", "party", "family", "world", "allserv"].includes(channel) && sendChatText(channel, text),
   cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
     && screen.menus.items.cook(petSlot, materials),
+});
+const assistantBattle = mountAssistantBattle(assistant.panes.character.querySelector<HTMLElement>("#assistant-character-data") ?? assistant.panes.character);
+let questRevision = 0;
+let questReady = false, inventoryReady = false;
+let floorRevision = 0;
+let routeRequest = 0;
+const questPanel = mountQuestPanel(assistant.panes.records, {
+  open(friendship) {
+    const f = field, net = app.net;
+    if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {
+      throw new Error("请先登录角色，并在地图上停下后运行任务");
+    }
+    if (!selfStatus || !inventoryReady || !questReady) throw new Error("还未收到角色状态、背包与任务记录");
+    if (friendship && selfStatus?.hometown !== friendshipQuest.hometown) {
+      throw new Error("请用萨姆吉尔村出生的角色");
+    }
+    if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
+    screen.prepareQuestAutomation();
+    return {
+      view() {
+        const self = f.self;
+        if (field !== f || app.net !== net || !self) return null;
+        return {
+          floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
+          fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
+        };
+      },
+      walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
+      interact(x, y) {
+        const self = f.self;
+        if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;
+        const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
+        if (targets.length !== 1) return null;
+        const npc = targets[0];
+        self.dir = dirTo(x - self.x, y - self.y);
+        net.send({ t: "Turn", dir: self.dir });
+        net.send({ t: "Talk", id: npc.id });
+        return npc.id;
+      },
+      reply(window, button, data) {
+        if (app.net !== net || battle || modal?.kind !== "npc" || modal.win !== window) return false;
+        modal = null;
+        net.send({ t: "NpcWindowReply", id: window.id, seq: window.seq, button, data });
+        return true;
+      },
+      stop() { f.stopQuestWalk(); },
+    };
+  },
+  adultState() {
+    if (!field?.self || !selfStatus || !inventoryReady || !questReady) return null;
+    return {floor: field.floor, level: selfStatus.level, items: inventory.items, quests: questLog};
+  },
+  async route(quest, port, signal) {
+    const net = app.net, f = field;
+    const before = port.view();
+    if (!net || !f || !before || before.moving || before.fighting) throw new Error("角色状态已变化");
+    const request = ++routeRequest;
+    let result: import("./proto.gen.ts").S2CQuestRouteResult | null = null;
+    const off = net.on("QuestRouteResult", m => { if (m.request === request) result = m; });
+    try {
+      net.send({t:"QuestRouteReq", request, quest});
+      const end = performance.now() + 15000;
+      while (!result && performance.now() < end) {
+        signal.throwIfAborted();
+        const current = port.view();
+        if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
+        await new Promise(resolve => setTimeout(resolve, 40));
+      }
+      signal.throwIfAborted();
+      if (!result) throw new Error("路线规划超时");
+      return result;
+    } finally { off(); }
+  },
+  async verifyAdult(signal) {
+    const net = app.net, f = field;
+    if (!net || !f) return false;
+    const before = questRevision;
+    net.send({t:"QuestReq"});
+    const end = performance.now() + 5000;
+    while (performance.now() < end && app.net === net && field === f) {
+      signal.throwIfAborted();
+      if (questRevision > before && adultQuestComplete(this.adultState())) return true;
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    return false;
+  },
+  async verifyFriendship(signal) {
+    const net = app.net, f = field;
+    if (!net || !f) return false;
+    const before = questRevision;
+    net.send({ t: "QuestReq" });
+    const end = performance.now() + 5000;
+    while (performance.now() < end && app.net === net && field === f) {
+      signal.throwIfAborted();
+      if (questRevision > before && questLog.some(quest => quest.id === friendshipQuest.id && quest.state === "已完成")
+        && inventory.items.some(item => item.id === friendshipQuest.reward)
+        && !inventory.items.some(item => item.id === friendshipQuest.delivery)) return true;
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    return false;
+  },
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

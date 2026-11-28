@@ -7,6 +7,19 @@ import (
 	"fmt"
 )
 
+type RoutePoint struct {
+	Floor int `json:"floor,omitempty"`
+	X     int `json:"x,omitempty"`
+	Y     int `json:"y,omitempty"`
+}
+
+type RouteSegment struct {
+	Kind  string     `json:"kind,omitempty"`
+	From  RoutePoint `json:"from"`
+	Enter RoutePoint `json:"enter"`
+	To    RoutePoint `json:"to"`
+}
+
 type CharSummary struct {
 	ID       int    `json:"id,omitempty"`
 	Name     string `json:"name,omitempty"`
@@ -622,6 +635,13 @@ type QuestReq struct {
 
 func (*QuestReq) MsgType() string { return "QuestReq" }
 
+type QuestRouteReq struct {
+	Request int    `json:"request,omitempty"`
+	Quest   string `json:"quest,omitempty"`
+}
+
+func (*QuestRouteReq) MsgType() string { return "QuestRouteReq" }
+
 type GmDetailReq struct {
 	Kind string `json:"kind,omitempty"`
 	ID   int    `json:"id,omitempty"`
@@ -963,6 +983,17 @@ type Status struct {
 
 func (*Status) MsgType() string { return "Status" }
 
+type QuestRouteResult struct {
+	Request   int            `json:"request,omitempty"`
+	OK        bool           `json:"ok,omitempty"`
+	Message   string         `json:"message,omitempty"`
+	Candidate int            `json:"candidate,omitempty"`
+	Origin    RoutePoint     `json:"origin"`
+	Segments  []RouteSegment `json:"segments,omitempty"`
+}
+
+func (*QuestRouteResult) MsgType() string { return "QuestRouteResult" }
+
 type EnterFloor struct {
 	Floor   int    `json:"floor,omitempty"`
 	Name    string `json:"name,omitempty"`
@@ -1265,6 +1296,8 @@ func DecodeClient(data []byte) (Message, error) {
 		m = &GmListReq{}
 	case "QuestReq":
 		m = &QuestReq{}
+	case "QuestRouteReq":
+		m = &QuestRouteReq{}
 	case "GmDetailReq":
 		m = &GmDetailReq{}
 	case "Logout":

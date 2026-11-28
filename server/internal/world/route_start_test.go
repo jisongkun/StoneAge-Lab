@@ -1,0 +1,56 @@
+package world
+
+import (
+	"sa/server/internal/data"
+	"sa/server/internal/proto"
+	"testing"
+)
+
+func TestRouteSegmentsPreserveSameFloorWarpBoundary(t *testing.T) {
+	g := &data.Game{Warps: map[int]map[[2]int]data.Warp{1: {{1, 0}: {ToFloor: 1, ToX: 4, ToY: 0}}}}
+	points := []data.RoutePoint{{1, 0, 0}, {1, 1, 0}, {1, 4, 0}, {1, 5, 0}}
+	segments, ok := routeSegments(g, points)
+	if !ok || len(segments) != 2 || segments[0].Kind != "warp" || segments[0].Enter.X != 1 || segments[0].To.X != 4 || segments[1].Kind != "walk" || segments[1].To.X != 5 {
+		t.Fatalf("same-floor warp boundary lost: %+v, %v", segments, ok)
+	}
+}
+
+func TestRouteSegmentsRejectBadWarpLanding(t *testing.T) {
+	g := &data.Game{Warps: map[int]map[[2]int]data.Warp{1: {{1, 0}: {ToFloor: 1, ToX: 4, ToY: 0}}}}
+	_, ok := routeSegments(g, []data.RoutePoint{{1, 0, 0}, {1, 1, 0}, {1, 3, 0}})
+	if ok {
+		t.Fatal("accepted mismatched landing")
+	}
+}
+
+func TestQuestRouteUsesLivePositionAndClient(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeuser", 1006, 15, 22)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 42, "friendship")
+	got, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !got.OK || got.Request != 42 || got.Origin != (proto.RoutePoint{Floor: 1006, X: 15, Y: 22}) || len(got.Segments) != 0 {
+		t.Fatalf("zero-step route: %+v", got)
+	}
+	stranger := &fakeClient{}
+	w.QuestRoute(int(c.ID), stranger, 43, "friendship")
+	rejected, ok := find[*proto.QuestRouteResult](stranger.take())
+	if !ok || rejected.OK {
+		t.Fatalf("unauthorized client got route: %+v", rejected)
+	}
+}
+
+func TestQuestRouteReportsUnreachableStart(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeblocked", 3006, 21, 16)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 44, "adult")
+	got, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || got.OK || got.Request != 44 || got.Message == "" {
+		t.Fatalf("expected no route: %+v", got)
+	}
+}

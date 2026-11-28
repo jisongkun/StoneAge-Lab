@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { runQuestSteps, type QuestView, type QuestPort } from "../src/quest-runner.ts";
+
+const dialog = { t: "NpcWindow", id: 30, seq: 510, kind: "message", text: "收到日美子送的花", buttons: 5 } as const;
+function game() {
+  let view: QuestView = { floor: 1000, x: 10, y: 11, moving: false, fighting: false, corrected: 0, dialog: null };
+  const replies: unknown[] = [];
+  const controller = new AbortController();
+  const port: QuestPort = {
+    view: () => view,
+    walk: (x, y) => { view = { ...view, x, y }; return "started"; },
+    interact: (x, y) => {
+      assert.deepEqual([x, y], [13, 13]);
+      view = { ...view, dialog };
+      return dialog.id;
+    },
+    reply: (win, button, data) => {
+      replies.push([win.id, win.seq, button, data]);
+      view = { ...view, dialog: null };
+      return true;
+    },
+    stop: () => { replies.push("stop"); },
+  };
+  return { controller, port, replies };
+}
+const steps = [
+  { kind: "waitmap", floor: 1000, timeout: 200 },
+  { kind: "walk", x: 12, y: 13, timeout: 200 },
+  { kind: "dir", x: 13, y: 13 },
+  { kind: "waitdlg", match: "日美子", timeout: 200 },
+  { kind: "button", choice: "YES" },
+] as const;
+const ok = game();
+await runQuestSteps(steps, ok.port, ok.controller.signal);
+assert.deepEqual(ok.replies, [[30, 510, 4, ""], "stop"]);
+
+const withoutWait = game();
+await assert.rejects(runQuestSteps(steps.filter(step => step.kind !== "waitdlg"), withoutWait.port, withoutWait.controller.signal), /waitdlg/);
+assert.deepEqual(withoutWait.replies, ["stop"]);
+
+const cancelled = game();
+cancelled.controller.abort(new Error("玩家停止"));
+await assert.rejects(runQuestSteps(steps, cancelled.port, cancelled.controller.signal), /玩家停止/);
+assert.deepEqual(cancelled.replies, ["stop"]);
+
+const wrongButton = game();
+await assert.rejects(runQuestSteps([...steps.slice(0, -1), { kind: "button", choice: "NEXT" }], wrongButton.port, wrongButton.controller.signal), /没有/);
+assert.deepEqual(wrongButton.replies, ["stop"]);

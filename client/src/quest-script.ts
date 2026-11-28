@@ -1,0 +1,142 @@
+// SaSH 的逐行 Lua 调用，以及 ASSA .asc 的 walkpos、chmap、无跳转 waitmap。
+// .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
+type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
+export type QuestStep =
+  | { kind: "waitmap"; floor: number; timeout: number }
+  | { kind: "walk"; x: number; y: number; timeout: number }
+  | { kind: "dir"; x: number; y: number }
+  | { kind: "waitdlg"; match: string | number; timeout: number }
+  | { kind: "button"; choice: number | ButtonName };
+
+type Literal = string | number | null;
+const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
+const maxSteps = 128;
+const maxSource = 32768;
+
+function parseLine(line: string, lineNo: number): QuestStep | undefined {
+  let pos = 0;
+  function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
+  function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }
+  function comment() {
+    if (!line.startsWith("--", pos)) return false;
+    if (/^--\[=*\[/.test(line.slice(pos))) fail("仅支持 Lua 单行注释");
+    return true;
+  }
+  function take(token: string) {
+    space();
+    if (!line.startsWith(token, pos)) return false;
+    pos += token.length;
+    return true;
+  }
+  function literal(): Literal {
+    space();
+    const quote = line[pos];
+    if (quote === '"' || quote === "'") {
+      pos++;
+      let value = "";
+      while (pos < line.length) {
+        let ch = line[pos++];
+        if (ch === quote) return value;
+        if (ch === "\\") {
+          ch = line[pos++];
+          if (ch !== "\\" && ch !== "'" && ch !== '"') fail("字符串仅支持引号和反斜杠转义");
+        }
+        if (ch.charCodeAt(0) < 32) fail("字符串不能包含控制字符");
+        value += ch;
+      }
+      fail("字符串缺少结束引号");
+    }
+    if (take("nil")) return null;
+    const digits = /^-?\d+/.exec(line.slice(pos))?.[0];
+    if (!digits) fail("参数须为整数或带引号的文字");
+    pos += digits.length;
+    const n = Number(digits);
+    if (!Number.isSafeInteger(n)) fail("整数超出范围");
+    return n;
+  }
+  space();
+  if (pos === line.length || comment() || line[pos] === "'") return;
+  // SABotSupport 的料理路线使用裸坐标调用；整行匹配可避免误忽略分支标签或额外参数。
+  const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/.exec(line.slice(pos));
+  if (asc) {
+    const first = Number(asc[2]), second = Number(asc[3]);
+    if (asc[1] === "waitmap") {
+      if (first < 1 || first > 65535 || second < 1 || second > 180) fail("waitmap 需要有效楼层和 1 至 180 秒的超时");
+      return { kind: "waitmap", floor: first, timeout: second * 1000 };
+    }
+    if (first > 1499 || second > 1499) fail("坐标需要 0 至 1499 的整数");
+    return { kind: "walk", x: first, y: second, timeout: 5000 };
+  }
+  const name = /^[a-zA-Z_][a-zA-Z_0-9]*/.exec(line.slice(pos))?.[0];
+  if (!name) fail("应以指令名开头");
+  pos += name.length;
+  if (!take("(")) fail("指令名后需要左括号");
+  const args: Literal[] = [];
+  if (!take(")")) {
+    do {
+      if (args.length === 5) fail("参数过多");
+      args.push(literal());
+    } while (take(","));
+    if (!take(")")) fail("参数后需要右括号");
+  }
+  take(";");
+  space();
+  if (pos < line.length && !comment()) fail("每行只允许一条指令");
+  function count(min: number, max = min) {
+    if (args.length < min || args.length > max) fail(`${name} 的参数个数不正确`);
+  }
+  function integer(i: number, min: number, max: number): number {
+    const value = args[i];
+    if (typeof value !== "number" || value < min || value > max) fail(`参数 ${i + 1} 需要 ${min} 至 ${max} 的整数`);
+    return value;
+  }
+  function timeout(i: number, fallback: number) {
+    return args[i] == null ? fallback : integer(i, 1, 180000);
+  }
+  switch (name) {
+    case "waitmap":
+      count(1, 2);
+      return { kind: "waitmap", floor: integer(0, 1, 65535), timeout: timeout(1, 5000) };
+    case "dir":
+      count(2);
+      return { kind: "dir", x: integer(0, 0, 1499), y: integer(1, 0, 1499) };
+    case "walkpos":
+    case "findpath": {
+      const find = name === "findpath";
+      count(2, find ? 5 : 3);
+      // SaSH findpath 的第三、四个参数是步长与步间隔；本服按原生移动速度行走。
+      if (find && ((args[2] != null && args[2] !== 3) || (args[3] != null && args[3] !== 0))) {
+        fail("findpath 仅支持默认步长 3 和步间隔 0");
+      }
+      return { kind: "walk", x: integer(0, 0, 1499), y: integer(1, 0, 1499), timeout: find ? timeout(4, 180000) : timeout(2, 5000) };
+    }
+    case "waitdlg": {
+      count(1, 2);
+      const value = args[0];
+      if (typeof value === "string" && value.length > 256) fail("对话匹配文字最多 256 个字符");
+      const match = typeof value === "string" ? value : integer(0, -1, 2147483647);
+      return { kind: "waitdlg", match: match === -1 ? "" : match, timeout: timeout(1, 5000) };
+    }
+    case "button": {
+      count(1);
+      if (typeof args[0] === "number") return { kind: "button", choice: integer(0, 1, 255) };
+      const choice = buttons.find(button => typeof args[0] === "string" && button === args[0].toUpperCase());
+      if (!choice) fail("按钮需要正整数行号或 OK、CANCEL、YES、NO、NEXT、PREVIOUS");
+      return { kind: "button", choice };
+    }
+    default: return fail(`不支持的指令 ${name}`);
+  }
+}
+
+export function parseQuestScript(source: string): QuestStep[] {
+  if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
+  const steps: QuestStep[] = [];
+  for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
+    const step = parseLine(line, index + 1);
+    if (!step) continue;
+    if (steps.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
+    steps.push(step);
+  }
+  if (!steps.length) throw new Error("脚本中没有可执行指令");
+  return steps;
+}

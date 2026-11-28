@@ -1,6 +1,8 @@
 {
   "comment": "唯一的协议定义。字段类型：int、string、bool、T、T[]，类型名后加 ? 表示可省略。修改后在 h5/server 下运行 go run ./tools/protogen 重新生成。",
   "types": {
+    "RoutePoint": [["floor", "int"], ["x", "int"], ["y", "int"]],
+    "RouteSegment": [["kind", "string"], ["from", "RoutePoint"], ["enter", "RoutePoint"], ["to", "RoutePoint"]],
     "CharSummary": [["id", "int"], ["name", "string"], ["sprite", "int"], ["face", "int"], ["level", "int"],
       ["hp", "int"], ["atk", "int"], ["def", "int"], ["agi", "int"], ["charm", "int"], ["dp", "int"],
       ["attrs", "int[]"], ["logins", "int"], ["hometown", "int"]],
@@ -95,6 +97,7 @@
     "GmCommand": [["text", "string"]],
     "GmListReq": [["kind", "string"]],
     "QuestReq": [],
+    "QuestRouteReq": [["request", "int"], ["quest", "string"]],
     "GmDetailReq": [["kind", "string"], ["id", "int"]],
     "Logout": []
   },
@@ -147,6 +150,7 @@
       ["hp", "int"], ["maxHp", "int"], ["mp", "int"], ["maxMp", "int"], ["atk", "int"], ["def", "int"], ["agi", "int"],
       ["charm", "int"], ["dp", "int"], ["vital", "int"], ["str", "int"], ["tgh", "int"], ["dex", "int"],
       ["attrs", "int[]"], ["hometown", "int"], ["trans", "int"], ["points", "int"], ["detail", "string[]"]],
+    "QuestRouteResult": [["request", "int"], ["ok", "bool"], ["message", "string"], ["candidate", "int"], ["origin", "RoutePoint"], ["segments", "RouteSegment[]"]],
     "EnterFloor": [["floor", "int"], ["name", "string"], ["palette", "int"], ["width", "int"], ["height", "int"], ["x", "int"], ["y", "int"], ["dir", "int"], ["step", "int"], ["mapVer", "string"]],
     "MapData": [["floor", "int"], ["x1", "int"], ["y1", "int"], ["x2", "int"], ["y2", "int"], ["tiles", "int[]"], ["objs", "int[]"], ["walk", "string"], ["ver", "string"]],
     "NpcList": [["floor", "int"], ["npcs", "NpcPos[]"]],

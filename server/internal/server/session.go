@@ -109,17 +109,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type session struct {
-	srv     *Server
-	conn    *websocket.Conn
-	out     chan []byte
-	log     *slog.Logger
-	account store.Account
-	line    *Line            // 已选择的线路
-	char    *store.Character // 进入世界后非空
-	closeMu sync.Once
-	cancel  context.CancelFunc
-	ip      string
-	done    chan struct{} // run 结束（已经 leaveWorld）时关闭；顶号的新连线等它
+	srv       *Server
+	conn      *websocket.Conn
+	out       chan []byte
+	log       *slog.Logger
+	account   store.Account
+	line      *Line            // 已选择的线路
+	char      *store.Character // 进入世界后非空
+	closeMu   sync.Once
+	cancel    context.CancelFunc
+	ip        string
+	lastRoute time.Time     // bound expensive route queries per session
+	done      chan struct{} // run 结束（已经 leaveWorld）时关闭；顶号的新连线等它
 }
 
 // Account 是登录的账号名（世界按它判断是不是 GM，World.GMs）。
@@ -508,6 +509,13 @@ func (s *session) handleWorld(m proto.Message) {
 		w.GmDetailReq(id, m.Kind, m.ID)
 	case *proto.GmListReq:
 		w.GmListReq(id, m.Kind)
+	case *proto.QuestRouteReq:
+		if time.Since(s.lastRoute) < time.Second {
+			s.Send(&proto.QuestRouteResult{Request: m.Request, Message: "路线请求过快"})
+			break
+		}
+		s.lastRoute = time.Now()
+		w.QuestRoute(id, s, m.Request, m.Quest)
 	case *proto.QuestReq:
 		w.QuestReq(id)
 	case *proto.GmCommand:

@@ -222,6 +222,7 @@ export class Field {
   actors = new Map<number, Actor>();
   wantDir = -1;
   target: [number, number] | null = null;
+  private questTarget: [number, number] | null = null;
   hideOthers = false; // 系统菜单「人物屏蔽」：不画其他玩家
   showNames = true;   // F11：别人头上的名字（nameOverTheHeadFlag）
   corrections = 0;
@@ -508,6 +509,53 @@ export class Field {
     return this.canEnter(x, y) && this.walk[y * this.width + x] === 2;
   }
 
+  questMoving(now: number): boolean {
+    return this.waitingWarp || this.target !== null || !!this.self?.moving(now);
+  }
+
+  stopQuestWalk() {
+    if (this.questTarget && this.target === this.questTarget) this.target = null;
+    this.questTarget = null;
+  }
+
+  /** 旧脚本的走路指令可先用同一 MapReq 补齐两个路点之间的地图，再交给原生移动。 */
+  startQuestWalk(x: number, y: number, direct = false): "loading" | "started" | "blocked" {
+    const self = this.self;
+    if (!self || this.follower || this.locked || x < 0 || y < 0 || x >= this.width || y >= this.height) return "blocked";
+    if (this.cacheWait > performance.now()) return "loading";
+    const npcs = this.npcList(this.floor);
+    const x1 = Math.max(0, Math.min(x, self.x) - 12), x2 = Math.min(this.width, Math.max(x, self.x) + 13);
+    const y1 = Math.max(0, Math.min(y, self.y) - 12), y2 = Math.min(this.height, Math.max(y, self.y) + 13);
+    if (x2 - x1 > 128 || y2 - y1 > 128) return "blocked";
+    let loading = npcs === null;
+    for (let by = y1; by < y2; by += 32) for (let bx = x1; bx < x2; bx += 32) {
+      const ex = Math.min(bx + 32, x2), ey = Math.min(by + 32, y2);
+      let need = false;
+      for (let ty = by; ty < ey && !need; ty++) for (let tx = bx; tx < ex; tx++) {
+        if (!this.loadedAt(tx, ty)) { need = true; break; }
+      }
+      if (!need) continue;
+      loading = true;
+      const key = `${this.floor},${bx},${by},${ex},${ey}`;
+      if (this.pending.has(key)) continue;
+      this.pending.add(key);
+      this.net.send({ t: "MapReq", floor: this.floor, x1: bx, y1: by, x2: ex, y2: ey });
+    }
+    if (loading) return "loading";
+    const occupied = new Set(npcs!.map(npc => npc.y * this.width + npc.x));
+    for (const actor of this.actors.values()) if (actor.kind === "npc") occupied.add(actor.y * this.width + actor.x);
+    const path = this.findPath(self.x, self.y, x, y, 40, occupied);
+    let ex = self.x, ey = self.y;
+    for (const dir of path) { ex += MOVE[dir][0]; ey += MOVE[dir][1]; }
+    if (!path.length || ex !== x || ey !== y || (direct && path.length !== 1)) return "blocked";
+    this.questTarget = [x, y];
+    this.target = this.questTarget;
+    this.path = path;
+    this.pathGoal = String(this.target);
+    this.finalDir = -1;
+    return "started";
+  }
+
   update(now: number) {
 
     const s = this.self;
@@ -596,7 +644,7 @@ export class Field {
    * 8 方向 BFS，只走已收到且可通行的格子，返回方向序列。目标不可达时走到离目标最近的可达格。
    * 传送点只能作为终点，避免路过时被传走。
    */
-  findPath(sx: number, sy: number, tx: number, ty: number, limit = 40): number[] {
+  findPath(sx: number, sy: number, tx: number, ty: number, limit = 40, occupied?: ReadonlySet<number>): number[] {
     limit = Math.max(limit, 4 * Math.max(Math.abs(tx - sx), Math.abs(ty - sy))); // 世界地图点的远目标：深度跟着距离放大
     const W = this.width, key = (x: number, y: number) => y * W + x;
     const prev = new Map<number, [number, number]>(); // 格 → [上一格, 方向]
@@ -613,7 +661,7 @@ export class Field {
         if (k !== start && this.walk[k] === 3) continue; // 不穿过传送点
         for (let d = 0; d < 8; d++) {
           const nx = x + MOVE[d][0], ny = y + MOVE[d][1], nk = key(nx, ny);
-          if (prev.has(nk) || !this.canEnter(nx, ny)) continue;
+          if (prev.has(nk) || occupied?.has(nk) || !this.canEnter(nx, ny)) continue;
           prev.set(nk, [k, d]);
           next.push(nk);
         }

@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseQuestScript } from "../src/quest-script.ts";
+
+test("parses SaSH positional calls, default timeouts and quoted dialog markers", () => {
+  assert.deepEqual(parseQuestScript(`\uFEFF-- 在村内问路
+waitmap(1000);
+findpath(92,99) -- 等角色实际抵达
+dir(94,99)
+waitdlg('凯比特--的肉', 3000); -- 引号内保留短横线
+button("ok")
+walkpos (20, 13, 9000)
+findpath(9, 10, nil, 0, 15000)
+waitdlg(-1)
+button(2)`.replaceAll("\n", "\r\n")), [
+    { kind: "waitmap", floor: 1000, timeout: 5000 },
+    { kind: "walk", x: 92, y: 99, timeout: 180000 },
+    { kind: "dir", x: 94, y: 99 },
+    { kind: "waitdlg", match: "凯比特--的肉", timeout: 3000 },
+    { kind: "button", choice: "OK" },
+    { kind: "walk", x: 20, y: 13, timeout: 9000 },
+    { kind: "walk", x: 9, y: 10, timeout: 15000 },
+    { kind: "waitdlg", match: "", timeout: 5000 },
+    { kind: "button", choice: 2 },
+  ]);
+  assert.deepEqual(parseQuestScript(`walkpos(0,1499)\nwaitdlg(230)\nwaitdlg("a\\"b")`), [
+    { kind: "walk", x: 0, y: 1499, timeout: 5000 },
+    { kind: "waitdlg", match: 230, timeout: 5000 },
+    { kind: "waitdlg", match: 'a"b', timeout: 5000 },
+  ]);
+});
+
+test("rejects unsupported syntax on the original line before executing", () => {
+  for (const bad of [
+    "while true do", "unknown()", "say('x')", "waitmap(map.floor)", "os.execute('bad')",
+    "waitmap(1); button(1)", 'waitdlg("unterminated)', "dir(2,)", "button(0)", "button('AUTO')",
+    "findpath(1,2,5000)", "findpath(1,2,3,1)", "findpath(1,2,3,0,180001)",
+    "walkpos(1500,0)", "waitmap(1,0)", "waitmap(0)", "button(99999999999999999)",
+    "--[[ block comment", "waitmap(1)--[=[ block", 'waitdlg("' + "x".repeat(257) + '")',
+  ]) assert.throws(() => parseQuestScript("-- comment\n\n" + bad), /第 3 行/);
+  assert.throws(() => parseQuestScript("waitmap(1)\n".repeat(129)), /第 129 行/);
+  assert.throws(() => parseQuestScript(" ".repeat(32769)), /32768/);
+  assert.throws(() => parseQuestScript("-- empty"), /没有可执行指令/);
+});
+
+test("imports ASSA .asc movement and distinguishes seconds from SaSH milliseconds", () => {
+  const sample = [
+    "' 前往商店",
+    "  walkpos 20,26",
+    "walkpos 22 , 26  '下一段",
+    "chmap 73,104 ",
+    "waitmap 2009,3 '玛丽娜丝的便利商店",
+    "waitmap(2009,3000) -- SaSH",
+  ].join("\r\n");
+  assert.deepEqual(parseQuestScript(sample), [
+    { kind: "walk", x: 20, y: 26, timeout: 5000 },
+    { kind: "walk", x: 22, y: 26, timeout: 5000 },
+    { kind: "walk", x: 73, y: 104, timeout: 5000 },
+    { kind: "waitmap", floor: 2009, timeout: 3000 },
+    { kind: "waitmap", floor: 2009, timeout: 3000 },
+  ]);
+  for (const bad of [
+    "waitmap 2009,3,-4 '瑪麗娜絲的便利商店", "waitmap 2000,5,傳漁村error",
+    "call 買魚", "label 巡迴繼續", "ifpos 25,15,肉店continue", "walkpos 20,26,5",
+    "chmap(73,104)", "chmap -1,2", "chmap 1,1500", "waitmap 1,181", "waitmap 1,0",
+    "walkpos 1.2,3", "walkpos 1,2; call x",
+  ]) assert.throws(() => parseQuestScript("walkpos 20,26\n" + bad), /第 2 行/);
+});
