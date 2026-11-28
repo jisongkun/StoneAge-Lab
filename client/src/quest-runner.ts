@@ -1,6 +1,6 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
-import { simplified } from "./localization.ts";
+import { simplified, simplifyCharacters } from "./localization.ts";
 import { isPlainAssaItemText, isPlainAssaSay } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 
@@ -142,9 +142,9 @@ export async function runQuestSteps(
           if (!isPlainAssaItemText(step.text)) throw new Error("ifitem 文字无效");
           const inventory = view().inventory;
           if (!inventory) throw new Error("背包数据不可用");
-          const text = simplified(step.text);
+          const text = simplifyCharacters(step.text);
           if (inventory.items.some(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
-              (simplified(item.name ?? "").includes(text) || simplified(item.memo ?? "").includes(text)))) {
+              (simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text)))) {
             checkJump(step.target, step.relative);
             index = step.target - 1;
           }

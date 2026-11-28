@@ -166,6 +166,11 @@ async function executeFixtureScript(page, source) {
   }, source);
 }
 
+async function checkItemBranch(page, text, expected) {
+  const visited = await executeFixtureScript(page, `ifitem ?,=,${text},+2\nend\nend`);
+  assert.deepEqual(visited, expected ? [1,3] : [1,2], text);
+}
+
 async function checkShopSay(page, trace) {
   const visitedLines = await executeFixtureScript(page,
     'waitmap 5001,2\nsay buy\nwaitdlg 巫女,1,5,missing_shop\nend\nlabel missing_shop\nend');
@@ -183,6 +188,7 @@ async function checkShopBuy(page, trace, gold) {
   const before = await trace.evt('Inventory');
   assert.equal(before.gold,gold);
   assert.ok(!before.items?.some(item => item.id === 13065));
+  await checkItemBranch(page, '飞行至福尔德村', false);
   const visited = await executeFixtureScript(page, [
     'waitmap 5001,2', 'say buy', 'waitdlg 巫女,1,5,missing_shop', 'buy 1,1', 'walkpos 22,15', 'end', 'label missing_shop', 'end',
   ].join('\n'));
@@ -194,7 +200,8 @@ async function checkShopBuy(page, trace, gold) {
   assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(({id,seq,button,data}) => ({id,seq,button,data})),
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
   await page.waitForFunction(() => !window.sa.shop.open && window.sa.field.self.x === 22 && window.sa.field.self.y === 15);
-  return {shop:list.title, item:13065, goldBefore:before.gold, goldAfter:after.gold, continuedTo:{x:22,y:15}};
+  await checkItemBranch(page, '飛行至福爾德村', true);
+  return {shop:list.title, item:13065, goldBefore:before.gold, goldAfter:after.gold, continuedTo:{x:22,y:15}, verifiedDescriptionBranch:true};
 }
 
 async function checkNpcAssa(page, trace) {
@@ -246,6 +253,7 @@ async function runCase(id, opts) {
     await login(page,url,trace,def.floor);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
+    if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
     if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
     } else if (def.kind === 'shop-buy') {
@@ -322,6 +330,7 @@ async function runCase(id, opts) {
           page = await context.newPage(); trace = traceSocket(page, errors, port);
           await login(page, url, trace, def.relogFloor);
           await checkComplete(trace, def);
+          if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', true);
         }
       }
     }
@@ -333,6 +342,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
+      ...(id === 'friendship' ? {verifiedNameBranch:true} : {}),
       ...(shop ? {shop} : {}),
       ...(npc ? {npc} : {}),
       ...(purchase ? {purchase} : {}),

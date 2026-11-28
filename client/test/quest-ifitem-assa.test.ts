@@ -33,6 +33,14 @@ test('ifitem matches names or descriptions in the first 15 bag slots with simpli
   }
 });
 
+test('ifitem retains literal substrings when display localization would rewrite whole words', async () => {
+  const bag = inventory([item(9, '著名的道具', '傳送資訊')]);
+  for (const text of ['著', '讯', '資訊']) {
+    assert.deepEqual(await run(`ifitem ?,=,${text},+2\nend\nend`, bag), [0, 2], text);
+  }
+  assert.deepEqual(await run('ifitem ?,=,信息,+2\nend\nend', bag), [0, 1]);
+});
+
 test('ifitem requires inventory and obeys label and relative branch safety', async () => {
   await assert.rejects(run('ifitem ?,=,贝壳,+2\nend\nend', null), /背包/);
   assert.deepEqual(await run('ifitem ?,=,贝壳,找到\nend\nlabel 找到\nend', inventory([item(9, '贝壳')])), [0, 2, 3]);

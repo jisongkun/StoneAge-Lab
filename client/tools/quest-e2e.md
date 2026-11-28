@@ -20,7 +20,7 @@ The JSON report is written to `quest-e2e-report.json` under `--out`; its status 
 
 Every case starts its own loopback-only server, fresh SQLite database, generated test account and Chromium context. It creates an ordinary character through the game protocol. Friendship uses the original spawn and level. The other cases set their temporary starting location and, for the adult ceremony, level 30. Encounter chance is zero except for `battle`, which uses a temporary game-data copy with a controlled first-step encounter. Browser HTTP and WebSocket traffic is restricted to that case's loopback server. There are no GM accounts. Fixtures never open the repository's default database.
 
-- `friendship`: start at the original Samgir spawn, verify the three map transitions, event 2 and reward 2414 with flower 2415 consumed. Reopen to confirm the event and reward persist.
+- `friendship`: start at the original Samgir spawn, verify the three map transitions, event 2 and reward 2414 with flower 2415 consumed. Reopen to confirm the event and reward persist. Check the item name condition at spawn and after relogging with the reward.
 - `adult`: start one tile from the gate on floor 10202 with the minimum eligible level. Verify entrance to 10204, event 4 and reward 2418 with jade 2417 consumed. Reopen to confirm the event and reward persist.
 - `herb`: complete the real task and check event 1, herb consumption and amulet 2427.
 - `axe`, `letter`: stop after a real intermediate item, relog and resume; check events 3 and 5 and reward 2448 without restarting the first exchange.
@@ -28,7 +28,7 @@ Every case starts its own loopback-only server, fresh SQLite database, generated
 - `scenic`: search using the original script alias, approach the route entrance from an adjacent tile, and confirm the server reports floor 1000 (78,69) on arrival.
 - `pet`: seed a temporary pair of ordinary pets, enable the in-game switch and verify a server-confirmed automatic rotation before encounter movement.
 - `shop-say`: execute the literal `say buy` through the shared runner and the normal nearby chat function. Verify the script matches the fresh purchase window by name and the server supplies the native goods list.
-- `shop-buy`: start an ordinary fixture at the same shop with 3,000 stones, execute `buy 1,1`, and verify the server deducts 2,000 and awards one item 13065. Verify a single native purchase reply and continued walking to (22,15).
+- `shop-buy`: start an ordinary fixture at the same shop with 3,000 stones, execute `buy 1,1`, and verify the server deducts 2,000 and awards one item 13065. Verify a single native purchase reply and continued walking to (22,15). Check the item description condition before and after buying the feather, including a Traditional Chinese query against the Simplified Chinese description.
 - `npc-assa`: use the original window wait and confirm commands at Himiko. Check the two original game replies target the same NPC, the flower appears in the inventory, and event 2 is in progress.
 
 Case definitions live in `CASES`; adding a preset requires real fixture preconditions and outcome checks through the common executor. A task with different interactions requires a new scenario implementation rather than assuming its completion from a script ending. Server rule values and fixture prepositioning are test conditions, not claims about a live server.

@@ -29,6 +29,7 @@
 - `button(...)` 使用实际窗口的 NPC ID、序号和按钮，发送 `NpcWindowReply`。一份窗口匹配只可消费一次。
 - ASSA `.asc` 支持 `walkpos x,y`、`chmap x,y` 和 `waitmap 楼层,秒数`。`waitmap` 超时可转到明确的标签或带符号的相对行，`goto` 也支持这两种目标。相对偏移仅在原物理行和解析后的指令行指向同一位置时执行，以避免因空行或注释跳错。SaSH 超时使用毫秒。文件支持 UTF-8 和 Big5。四列 `waitmap` 尚未适配。[原版助手脚本生成器](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L399-L433)
 - `ifmap` 检查当前楼层，`ifpos` 检查当前格的确切坐标。符合条件时跳到指定标签或带符号的相对行，否则继续下一步。两个指令均使用当前角色的游戏状态。无明确语义的纯数字跳转目标尚未适配。[原版助手条件分支示例](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L94-L109)
+- `ifitem ?,=,文字,目标` 在前 15 个背包格查找名称或说明含指定文字的物品，按单字统一简繁字形。找到时跳到标签或带符号的相对行，否则继续下一行。支持范围为物品是否存在。福尔德普通角色通过原生商店购买精灵的羽毛前后，脚本分别按说明走了两条分支。友谊任务也验证了背包取得贝壳前和持有贝壳重登后的两条分支。 [原版助手背包条件示例](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L410-L423)
 - `say` 的单列字面文本使用本服附近聊天。独立普通角色在福尔德楼层 5001 的（25,13）说 `buy`，服务端直接打开相邻巫女的购买窗口。附加列和变量待适配。此次实测验证了窗口和商品清单。 [原版助手发话示例](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L350-L365)
 - ASSA `waitdlg ?,0,秒数` 等候本次交互的新窗口，`waitdlg 商店名称,1,秒数` 精确校验原生商店标题。两种形式都可按脚本明确写明的失败目标跳转。裸 `button 确定` 只选择当前已匹配的 NPC 窗口中唯一可用的确认按钮。福尔德巫女的窗口核验和萨姆吉尔日美子收花均已在普通角色存档实测。通用对话行号和复杂按钮参数仍待验证。 [原版助手店名校验](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L1183-L1189)
 - ASSA `buy 序号,数量` 使用当前按名称匹配的原生购买窗口。序号从 1 起。购买普通石币商品时，核对服务端返回的道具数量和实际扣款后继续。普通角色在福尔德巫女处用 `buy 1,1` 获得一个精灵的羽毛（13065），扣 2,000 石币后走到（22,15）。变量和声望商品尚未适配。 [原版助手购买示例](https://github.com/Setsu-BHMT/SABotSupport/blob/399d11eae9266527e82f929854a1e8335a5556ec/SABotSupport/RecipeScriptGenerator.cs#L459-L466)
@@ -73,7 +74,7 @@ node client/tools/quest-batch.ts --assa /path/to/assa --stw /path/to/stw --out /
 
 默认读取 BOM 或严格 UTF-8。原始文本编码已知时可指定 `--assa-encoding gb18030` 或 `--stw-encoding big5`。报告按来源记录物理行、脚本格式、阻塞指令和候选程序。完整符合受限语法的文件才输出候选。地图、任务前置和角色实际完成状态仍需本服实测。网页任务页只索引已经通过本服验收的预装路线。
 
-- 99ds 样本的 481 份 ASSA 中有 290,003 条指令行。加入字面序号购买后，累计 257,398 行（88.76%）符合已实现语法，新增 580 行，整份候选仍为 1。原客户端设置、带参数的发话及其他对话与按钮格式仍是主要缺口。
+- 99ds 样本的 481 份 ASSA 中有 290,003 条指令行。加入背包文字判断后，累计 258,172 行（89.02%）符合已实现语法，新增 774 行，整份候选仍为 1。原客户端设置、带参数的发话及其他对话与按钮格式仍是主要缺口。
 - 唯一完整候选「10级MM看风景」在隔离普通角色上执行全部 17 条指令，实走 39 步抵达楼层 1000（78,69）。玩家侧预装为同一列表中的「萨姆吉尔村看风景」，保留路线和搜索别名，省去脚本署名发话。
 - 包内全部 1,004 份 STW SEC 的前四字节为 `cc dd ee ff`，偏移 20 的四字节小端值等于从偏移 24 开始的负载长度。其负载解码尚未验证。第三方编辑器源码的可取得性仍待核对。
 - 两种来源报告分列，允许保留同名文件。已交付的本服路线统一使用原生指令及同一任务运行器。

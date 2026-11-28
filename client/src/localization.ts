@@ -142,6 +142,13 @@ for (const row of characterPairs) {
   for (let i = 0; i < chars.length; i += 2) replacements.set(chars[i], chars[i + 1]);
 }
 
+/** 逐字归一化，保留脚本文字匹配需要的子串边界。 */
+export function simplifyCharacters(text: string): string {
+  let result = "";
+  for (const char of text) result += replacements.get(char) ?? char;
+  return result;
+}
+
 // 游戏常用词和需要上下文的汉字。先匹配整个词，避免把“乾坤”画成“干坤”。
 const phrases: Record<string, string> = {
   俱樂部: "俱乐部", 俱乐部: "俱乐部",
