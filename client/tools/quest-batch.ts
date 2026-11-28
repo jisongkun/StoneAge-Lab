@@ -1,0 +1,120 @@
+/** Offline syntax inventory only. Never evaluates imported files. */
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parseQuestProgram } from "../src/quest-script.ts";
+import { scanAssaScript } from "../src/quest-assa.ts";
+
+type Group = "assa" | "stw";
+type LineReport = { line: number; source: string; status: string; command?: string; reason?: string };
+type FileReport = { group: Group; path: string; bytes: number; sha256: string; status: string; format: string; encoding?: string; encodingBasis?: string; lines?: LineReport[]; blockers?: LineReport[]; candidate?: ReturnType<typeof parseQuestProgram>; reason?: string; supportedLines?: number; instructionLines?: number };
+
+function argumentsForCli(args: string[]) {
+  const options: Record<string, string> = {};
+  const allowed = new Set(["--assa", "--stw", "--out", "--assa-encoding", "--stw-encoding"]);
+  for (let i = 0; i < args.length; i += 2) {
+    if (!allowed.has(args[i]) || !args[i + 1] || args[i + 1].startsWith("--") || options[args[i]]) throw new Error("Usage: node client/tools/quest-batch.ts [--assa DIR] [--stw DIR] --out DIR [--assa-encoding ENCODING] [--stw-encoding ENCODING]");
+    options[args[i]] = args[i + 1];
+  }
+  if ((!options["--assa"] && !options["--stw"]) || !options["--out"]) throw new Error("Provide at least one input group and --out.");
+  for (const key of ["--assa-encoding", "--stw-encoding"]) if (options[key]) new TextDecoder(options[key], { fatal: true });
+  return options;
+}
+
+function filesUnder(root: string, group: Group): string[] {
+  const found: string[] = [];
+  function visit(dir: string) {
+    for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      const path = join(dir, item.name);
+      if (item.isDirectory()) visit(path);
+      else if (item.isFile() && (group === "assa" ? [".txt", ".asc"] : [".sec", ".txt", ".asc"]).includes(extname(item.name).toLowerCase())) found.push(path);
+    }
+  }
+  visit(root);
+  return found;
+}
+
+function decode(bytes: Buffer, selected?: string): { text: string; encoding: string; encodingBasis: string } {
+  let bom: string | undefined;
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))) bom = "utf-8";
+  else if (bytes.subarray(0, 2).equals(Buffer.from([0xff, 0xfe]))) bom = "utf-16le";
+  else if (bytes.subarray(0, 2).equals(Buffer.from([0xfe, 0xff]))) bom = "utf-16be";
+  const chosen = new TextDecoder(selected || bom || "utf-8", { fatal: true });
+  if (bom && chosen.encoding !== bom) throw new Error(`BOM indicates ${bom}, conflicting with selected ${chosen.encoding}.`);
+  const text = chosen.decode(bytes);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) throw new Error("Text contains binary control characters.");
+  return { text, encoding: chosen.encoding, encodingBasis: selected ? "explicit" : bom ? "bom" : "strict-utf8" };
+}
+
+function inspect(group: Group, root: string, path: string, encoding?: string): FileReport {
+  const bytes = readFileSync(path);
+  const result: FileReport = { group, path: relative(root, path).split(sep).join("/"), bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), status: "blocked", format: group };
+  if (group === "stw" && bytes.subarray(0, 4).equals(Buffer.from([0xcc, 0xdd, 0xee, 0xff]))) {
+    result.status = "needs-decoder"; result.format = "stw-sec-ccddeeff"; result.reason = "Recognized SEC signature; payload has not been decoded."; return result;
+  }
+  let decoded: ReturnType<typeof decode>;
+  try { decoded = decode(bytes, encoding); }
+  catch (error) { result.status = "decode-error"; result.reason = String(error); return result; }
+  result.encoding = decoded.encoding;
+  result.encodingBasis = decoded.encodingBasis;
+  if (group === "stw") {
+    result.status = "needs-decoder"; result.format = "stw-unverified-text";
+    result.reason = "Text syntax and semantics have not been established for STW.";
+    result.lines = decoded.text.split(/\r\n|\r|\n/).map((source, i) => ({ line: i + 1, source, status: source.trim() ? "unverified" : "empty" }));
+    return result;
+  }
+  const scanned = scanAssaScript(decoded.text);
+  const instructionByLine = new Map(scanned.instructions.map(item => [item.line, item]));
+  const errorsByLine = new Map(scanned.diagnostics.filter(item => item.code === "malformed-syntax" || item.code === "unknown-command").map(item => [item.line, item.message]));
+  const lines: LineReport[] = decoded.text.split(/\r\n|\r|\n/).map((source, i) => {
+    const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
+    if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
+    let reason = errorsByLine.get(line);
+    if (!reason && instruction && /^(walkpos|chmap|waitmap)$/.test(instruction.command)) {
+      try { parseQuestProgram(source); return { line, source, status: "supported", command: instruction.command }; }
+      catch (error) { reason = String(error); }
+    }
+    return { line, source, status: "blocked", ...(instruction ? { command: instruction.command } : {}), reason: reason || "Command semantics are not supported for conversion." };
+  });
+  result.lines = lines;
+  result.blockers = lines.filter(line => line.status === "blocked");
+  result.instructionLines = lines.filter(line => line.status !== "ignored").length;
+  result.supportedLines = lines.filter(line => line.status === "supported").length;
+  if (result.blockers.length === 0) {
+    try { result.candidate = parseQuestProgram(decoded.text); result.status = "candidate"; }
+    catch (error) { result.reason = String(error); }
+  }
+  return result;
+}
+
+function main() {
+  const options = argumentsForCli(process.argv.slice(2));
+  const groups = (["assa", "stw"] as Group[]).filter(group => options[`--${group}`]);
+  const roots = new Map(groups.map(group => [group, realpathSync(options[`--${group}`])]));
+  for (const root of roots.values()) if (!statSync(root).isDirectory()) throw new Error(`Input is not a directory: ${root}`);
+  // Resolve an existing ancestor to detect a symlinked output under an input.
+  let ancestor = resolve(options["--out"]), suffix = "";
+  while (true) {
+    try { ancestor = realpathSync(ancestor); break; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; const parent = dirname(ancestor); if (parent === ancestor) throw error; suffix = join(ancestor.slice(parent.length + 1), suffix); ancestor = parent; }
+  }
+  const out = resolve(ancestor, suffix);
+  for (const root of roots.values()) { const rel = relative(root, out); if (!rel || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel))) throw new Error("Output must be outside input directories."); }
+  // A fresh output directory prevents stale reports from being mistaken for this run.
+  mkdirSync(out, { recursive: true });
+  if (readdirSync(out).length) throw new Error("Output directory must be empty.");
+  const files = groups.flatMap(group => filesUnder(roots.get(group)!, group).map(path => inspect(group, roots.get(group)!, path, options[`--${group}-encoding`])));
+  const summary: Record<string, any> = { groups: {}, blockingCommands: {} };
+  for (const group of groups) {
+    const subset = files.filter(file => file.group === group);
+    const statuses: Record<string, number> = {};
+    for (const file of subset) statuses[file.status] = (statuses[file.status] || 0) + 1;
+    summary.groups[group] = { total: subset.length, statuses, instructionLines: subset.reduce((n, file) => n + (file.instructionLines || 0), 0), supportedLines: subset.reduce((n, file) => n + (file.supportedLines || 0), 0) };
+  }
+  for (const file of files) for (const blocker of file.blockers || []) { const key = blocker.command || "<malformed>"; summary.blockingCommands[key] = (summary.blockingCommands[key] || 0) + 1; }
+  const report = { version: 1, notice: "Syntax inventory and candidates only; map, quest and runtime correctness are not verified. Strict UTF-8 validity does not prove the original encoding. STW remains unverified without a decoder.", summary, files };
+  writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+  process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
+}
+
+try { main(); } catch (error) { console.error(String(error)); process.exitCode = 1; }

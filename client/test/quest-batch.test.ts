@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+
+const cli = resolve("client/tools/quest-batch.ts");
+
+test("reports complete candidates and blocks unsupported lines without partial candidates", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(assa); mkdirSync(stw);
+    writeFileSync(join(assa, "a.txt"), "' heading\r\nwalkpos 1,2\r\nwaitmap 100,5\r\n");
+    writeFileSync(join(assa, "b.txt"), "walkpos 1,2\ngoto +2\nwaitmap 100,5,-3\n");
+    writeFileSync(join(stw, "a.sec"), Buffer.from([0xcc, 0xdd, 0xee, 0xff, 1, 2]));
+    execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
+    const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.equal(report.files.length, 3);
+    const [candidate, blocked, binary] = report.files;
+    assert.equal(candidate.status, "candidate");
+    assert.deepEqual(candidate.candidate, {steps: [{kind: "walk", x: 1, y: 2, timeout: 5000}, {kind: "waitmap", floor: 100, timeout: 5000}], lines: [2, 3]});
+    assert.equal(blocked.status, "blocked");
+    assert.equal(blocked.candidate, undefined);
+    assert.deepEqual(blocked.blockers.map((item: any) => [item.line, item.command]), [[2, "goto"], [3, "waitmap"]]);
+    assert.equal(binary.status, "needs-decoder");
+    assert.equal(binary.format, "stw-sec-ccddeeff");
+    assert.equal(report.summary.groups.assa.total, 2);
+    assert.equal(report.summary.groups.stw.total, 1);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("requires strict decoding and supports explicitly selected legacy encodings", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"), out2 = join(root, "out2");
+    mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), Buffer.concat([Buffer.from("' "), Buffer.from([0xd6, 0xd0]), Buffer.from("\nwalkpos 1,2\n")]));
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    assert.equal(JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files[0].status, "decode-error");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out2, "--assa-encoding", "gb18030"]);
+    assert.equal(JSON.parse(readFileSync(join(out2, "report.json"), "utf8")).files[0].status, "candidate");
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("rejects output inside input and leaves source untouched", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"); mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "walkpos 1,2\n");
+    const result = spawnSync(process.execPath, [cli, "--assa", assa, "--out", join(assa, "out")]);
+    assert.notEqual(result.status, 0);
+    assert.equal(readFileSync(join(assa, "a.txt"), "utf8"), "walkpos 1,2\n");
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("never promotes an oversized script or unverified STW text to a candidate", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(assa); mkdirSync(stw);
+    writeFileSync(join(assa, "long.txt"), "walkpos 1,2\n".repeat(129));
+    writeFileSync(join(stw, "plain.sec"), "walkpos 1,2\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
+    const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.equal(report.files[0].status, "blocked");
+    assert.match(report.files[0].reason, /128/);
+    assert.equal(report.files[0].candidate, undefined);
+    assert.equal(report.files[1].status, "needs-decoder");
+    assert.equal(report.files[1].candidate, undefined);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("records the decoding basis and produces byte-identical reports on repeated runs", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"), out2 = join(root, "out2");
+    mkdirSync(assa);
+    writeFileSync(join(assa, "b.txt"), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("walkpos 1,2\n")]));
+    writeFileSync(join(assa, "a.txt"), "walkpos 2,3\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out2]);
+    const first = readFileSync(join(out, "report.json"), "utf8");
+    assert.equal(first, readFileSync(join(out2, "report.json"), "utf8"));
+    const files = JSON.parse(first).files;
+    assert.deepEqual(files.map((file: any) => [file.path, file.encodingBasis]), [["a.txt", "strict-utf8"], ["b.txt", "bom"]]);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
