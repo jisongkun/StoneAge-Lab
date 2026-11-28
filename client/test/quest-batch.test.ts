@@ -87,3 +87,19 @@ test("records the decoding basis and produces byte-identical reports on repeated
     assert.deepEqual(files.map((file: any) => [file.path, file.encodingBasis]), [["a.txt", "strict-utf8"], ["b.txt", "bom"]]);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test("batch candidates include supported delays and explicit termination", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out");
+    mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "delay 100\nend\nwalkpos 1,2\n");
+    writeFileSync(join(assa, "b.txt"), "end\ngoto x\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.equal(report.files[0].status, "candidate");
+    assert.deepEqual(report.files[0].candidate.steps.map((step: any) => step.kind), ["delay", "end", "walk"]);
+    assert.equal(report.files[1].status, "blocked");
+    assert.equal(report.files[1].candidate, undefined);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

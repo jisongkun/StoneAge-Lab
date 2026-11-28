@@ -53,3 +53,19 @@ await assert.rejects(
   /第 7 行.*waitdlg/,
 );
 assert.deepEqual(sourceFailure.replies, ["stop"]);
+
+const delayed = game();
+const delayedProgress: number[] = [];
+const started = performance.now();
+await runQuestSteps([{kind: "delay", milliseconds: 35}, {kind: "end"}, {kind: "button", choice: "OK"}], delayed.port, delayed.controller.signal, index => delayedProgress.push(index));
+assert.ok(performance.now() - started >= 30);
+assert.deepEqual(delayedProgress, [0, 1]);
+assert.deepEqual(delayed.replies, ["stop"]);
+
+const interruptedDelay = game();
+const interruptedProgress: number[] = [];
+const timer = setTimeout(() => interruptedDelay.controller.abort(new Error("delay stopped")), 10);
+await assert.rejects(runQuestSteps([{kind: "delay", milliseconds: 2000}, {kind: "end"}], interruptedDelay.port, interruptedDelay.controller.signal, index => interruptedProgress.push(index)), /delay stopped/);
+clearTimeout(timer);
+assert.deepEqual(interruptedProgress, [0]);
+assert.deepEqual(interruptedDelay.replies, ["stop"]);

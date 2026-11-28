@@ -1,4 +1,4 @@
-// SaSH 的逐行 Lua 调用，以及 ASSA .asc 的 walkpos、chmap、无跳转 waitmap。
+// SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、无跳转等待和结束指令。
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 export type QuestStep =
@@ -6,7 +6,9 @@ export type QuestStep =
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
   | { kind: "waitdlg"; match: string | number; timeout: number }
-  | { kind: "button"; choice: number | ButtonName };
+  | { kind: "button"; choice: number | ButtonName }
+  | { kind: "delay"; milliseconds: number }
+  | { kind: "end" };
 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
@@ -56,6 +58,13 @@ function parseLine(line: string, lineNo: number): QuestStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  if (/^end[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return { kind: "end" };
+  const delay = /^delay[ \t]+(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
+  if (delay) {
+    const milliseconds = Number(delay[1]);
+    if (!Number.isSafeInteger(milliseconds) || milliseconds < 1 || milliseconds > 180000) fail("delay 需要 1 至 180000 毫秒");
+    return { kind: "delay", milliseconds };
+  }
   // SABotSupport 的料理路线使用裸坐标调用；整行匹配可避免误忽略分支标签或额外参数。
   const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (asc) {

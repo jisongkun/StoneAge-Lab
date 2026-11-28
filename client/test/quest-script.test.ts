@@ -80,3 +80,14 @@ test("preserves physical lines for mixed-case ASSA instructions", async () => {
 test("reports an unsupported bare command and physical line before execution", () => {
   assert.throws(() => parseQuestScript("' comment\n\nunknown example"), /第 3 行.*unknown/);
 });
+
+test("parses only bounded bare ASSA delays and end while validating later lines", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  assert.deepEqual(parseQuestProgram("'heading\nDELAY 25 'ms\nend\nwalkpos 2,3"), {
+    steps: [{kind: "delay", milliseconds: 25}, {kind: "end"}, {kind: "walk", x: 2, y: 3, timeout: 5000}],
+    lines: [2, 3, 4],
+  });
+  for (const bad of ["delay 0", "delay 180001", "delay -1", "delay 10,1", "delay(10)", "end extra", "end()"])
+    assert.throws(() => parseQuestScript(bad));
+  assert.throws(() => parseQuestScript("end\ngoto x"), /第 2 行/);
+});

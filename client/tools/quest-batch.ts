@@ -70,7 +70,7 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap)$/.test(instruction.command)) {
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|delay|end)$/.test(instruction.command)) {
       try { parseQuestProgram(source); return { line, source, status: "supported", command: instruction.command }; }
       catch (error) { reason = String(error); }
     }

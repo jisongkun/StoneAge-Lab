@@ -23,17 +23,19 @@ export interface QuestPort {
 
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
 
-function nextTick(signal: AbortSignal): Promise<void> {
+function sleep(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(signal.reason); return; }
     const abort = () => { clearTimeout(timer); reject(signal.reason); };
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", abort);
       resolve();
-    }, 40);
+    }, milliseconds);
     signal.addEventListener("abort", abort, { once: true });
   });
 }
+
+function nextTick(signal: AbortSignal): Promise<void> { return sleep(40, signal); }
 
 async function wait<T>(
   check: () => T | undefined,
@@ -93,6 +95,11 @@ export async function runQuestSteps(
       currentLine = lines?.[index];
       progress?.(index, step);
       switch (step.kind) {
+        case "delay":
+          await sleep(step.milliseconds, signal);
+          break;
+        case "end":
+          return;
         case "waitmap":
           await wait(() => view().floor === step.floor && !view().fighting ? true : undefined,
             step.timeout, "未到达地图 " + step.floor, signal);
