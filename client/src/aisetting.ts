@@ -216,8 +216,8 @@ export class AiWindow {
       "控制地图上的胜利结果窗口；也可随时按关闭钮。", d => {
         s.resultHoldMs = holds[(holds.indexOf(s.resultHoldMs) + d + holds.length) % holds.length]; this.save();
       });
-    this.row(x, ry, "ai-walk", "当前走路", `${STEP_MS} 毫秒/格（${(260 / STEP_MS).toFixed(2)} 倍）`,
-      "显示服务端下发的当前步速，以 260 毫秒/格为 1 倍；个人设置不能改变实际步速。", null);
+    this.row(x, ry, "ai-walk", "寻路步速", `${STEP_MS} 毫秒/格（${(260 / STEP_MS).toFixed(2)} 倍）`,
+      "寻路使用服务端步速。方向输入每格至少 260 毫秒。", null);
   }
 
   private actorTab(x: number, y: number, pet: boolean) {
