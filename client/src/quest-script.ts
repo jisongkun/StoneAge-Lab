@@ -97,7 +97,7 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   if (/^button[ \t]+(?:确定|確定)[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return { kind: "assaButton", choice: "confirm" };
   // Only the evidenced wildcard and literal shop-title forms are understood.
-  if (/^waitdlg[ \t]+/i.test(line.slice(pos))) {
+  if (/^waitdlg[ \t]+(?![ \t]*\()/i.test(line.slice(pos))) {
     const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
     if (!match) fail("waitdlg 仅支持 ?,0 或商店标题,1、秒数及可选跳转目标");
     const title = match[1].trim(), seconds = Number(match[3]), target = match[4];

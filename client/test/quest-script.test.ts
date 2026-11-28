@@ -136,3 +136,10 @@ test("compiles exact map and position conditions with verified branch targets", 
     "ifmap 2009,A\nlabel A\nlabel AB\nend",
   ]) assert.throws(() => parseQuestProgram(bad), /第 \d+ 行/);
 });
+
+test("keeps whitespace before parentheses for SaSH dialog calls", () => {
+  assert.deepEqual(parseQuestScript('waitdlg   \t ("hello")\nbutton   \t ("OK")'), [
+    {kind: "waitdlg", match: "hello", timeout: 5000},
+    {kind: "button", choice: "OK"},
+  ]);
+});
