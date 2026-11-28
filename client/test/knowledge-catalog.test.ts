@@ -147,3 +147,22 @@ test("shop directories expose named goods and skills at their actual locations",
   assert.ok(shops.every(e => e.sources.some(s => s.url === "repo:/gamedata/item/itemset6.txt")));
   assert.ok(shops.every(e => e.sources.some(s => s.url === "repo:/gamedata/battle/petskill2.txt")));
 });
+
+test("2.5 quest guides retain historical routes and local implementation limits", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  for (const [id, clues] of [
+    ["quest-mission-v25-004", ["黑蛙王的金珠", "(46,23)", "四灵石", "79 级", "80 级", "事件 4、69、70", "尚未端到端验证"]],
+    ["quest-mission-v25-003", ["75 级", "85 级", "四色原石", "灵力护铠", "本服", "尚未端到端验证"]],
+    ["quest-mission-v25-002", ["装备灵力护铠", "天空之岛", "柯黑穆肯", "黑羊", "本服", "尚未端到端验证"]],
+  ] as const) {
+    const entry = entries.find(e => e.id === id);
+    assert.ok(entry, id);
+    const content = entry.sections.map(s => s.text).join(" ");
+    for (const clue of clues) assert.ok(content.includes(clue), `${id}: ${clue}`);
+  }
+  for (const id of ["quest-mission-v25-002", "quest-mission-v25-003", "quest-mission-v25-004"]) {
+    const entry = entries.find(e => e.id === id)!;
+    assert.ok(entry.sources.some(s => s.url.includes("17173.com/")), id);
+  }
+  assert.ok(entries.find(e => e.id === "quest-mission-v25-003")!.sources.some(s => s.url.endsWith("sa25_04.htm")));
+});

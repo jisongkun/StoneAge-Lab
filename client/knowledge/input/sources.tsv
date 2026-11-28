@@ -221,7 +221,7 @@ collection	title	url	entryIds	status	reason
 17173	精灵少女篇图文攻略(下篇)	https://news.17173.com/z/stoneage/renwu/big5-5.htm	quest-mission-v25-004	needs-check	原繁体页面的文本存在乱码。另有对应简体资料，原页细节尚待逐项校对。
 17173	精灵少女篇攻略(最后补充篇)	https://news.17173.com/z/stoneage/renwu/big5-6.htm	quest-mission-v25-004	needs-check	原繁体页面的文本存在乱码。另有对应简体资料，原页细节尚待逐项校对。
 17173	黑暗精灵王任务全解	https://news.17173.com/z/stoneage/renwu/big5-7.htm	quest-mission-v25-003	needs-check	原繁体页面的文本存在乱码。另有对应简体资料，原页细节尚待逐项校对。
-17173	黑暗精灵王任务全解	https://news.17173.com/z/stoneage/renwu/sa25_04.htm	quest-mission-v25-002	ready
+17173	黑暗精灵王任务全解	https://news.17173.com/z/stoneage/renwu/sa25_04.htm	quest-mission-v25-002,quest-mission-v25-003	ready
 17173	精灵少女篇攻略(最后补充篇)	https://news.17173.com/z/stoneage/renwu/sa25_06.htm	quest-mission-v25-004	ready
 17173	精灵少女篇图文攻略(上篇)	https://news.17173.com/z/stoneage/renwu/sa25_01.htm	quest-mission-v25-004	ready
 17173	精灵少女篇图文攻略(中篇)	https://news.17173.com/z/stoneage/renwu/sa25_03.htm	quest-mission-v25-004	ready
