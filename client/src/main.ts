@@ -1235,6 +1235,12 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
   const ownsShop = (win: import("./proto.gen.ts").S2CShopWindow) =>
     field === f && app.net === net && f.self?.id === selfId && !battle && screen instanceof FieldScreen
     && !f.follower && !f.locked && !f.questMoving(performance.now()) && modal?.kind === "shop" && shop.win === win;
+  const currentQuestPet = (expected: S2CPets, slot: number) => {
+    if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.locked || f.questMoving(performance.now())
+        || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || pets !== expected) return undefined;
+    const pet = pets.pets.find(entry => entry.slot === slot);
+    return pet?.state === "mail" || mailPetNo === slot ? undefined : pet;
+  };
   return {
     view() {
       const self = f.self;
@@ -1244,6 +1250,7 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
         fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
         shop: modal?.kind === "shop" && shop.open ? shop.win : null,
         inventory: inventoryReady ? inventory : null,
+        pets,
       };
     },
     walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
@@ -1265,6 +1272,18 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
         return false;
       }
       net.send({ t: "ItemUse", slot: item.slot, target: 0 });
+      return true;
+    },
+    renamePet(expected, slot, name) {
+      const pet = currentQuestPet(expected, slot);
+      if (!pet?.canRename || pet.guard) return false;
+      sendPetRename(slot, name);
+      return true;
+    },
+    setBattlePet(expected, slot) {
+      const pet = currentQuestPet(expected, slot);
+      if (!pet || pet.hp <= 0 || pet.state === "ride" || expected.ride === slot) return false;
+      net.send({ t: "PetState", slot, state: "battle" });
       return true;
     },
     interact(x, y) {

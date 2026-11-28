@@ -1,7 +1,7 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
-import { isPlainAssaItemText, isPlainAssaSay } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations } from "./quest-feathers.ts";
 
@@ -16,6 +16,7 @@ export interface QuestView {
   dialog: S2CNpcWindow | null;
   shop?: S2CShopWindow | null;
   inventory?: S2CInventory | null;
+  pets?: S2CPets | null;
 }
 
 export interface QuestPort {
@@ -27,8 +28,19 @@ export interface QuestPort {
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
   useWarpItem?(inventory: S2CInventory, item: InvItem): boolean;
   closeShop?(window: S2CShopWindow): boolean;
+  renamePet?(pets: S2CPets, slot: number, name: string): boolean;
+  setBattlePet?(pets: S2CPets, slot: number): boolean;
   stop(): void;
 }
+
+// Protocol zero values and empty lists are omitted by the Go JSON encoder.
+function petAt(pets: S2CPets | null | undefined, slot: number): PetInfo | undefined {
+  if (!pets || !Number.isInteger(slot) || slot < 0 || slot > 4 || !Array.isArray(pets.pets ?? [])) throw new Error("宠物数据不可用");
+  const all = pets.pets ?? [], slots = all.map(p => p.slot ?? 0);
+  if (slots.some(n => !Number.isInteger(n) || n < 0 || n > 4) || new Set(slots).size !== slots.length) throw new Error("宠物栏数据无效");
+  return all.find(p => (p.slot ?? 0) === slot);
+}
+function idleForPet(view: QuestView): boolean { return !view.moving && !view.fighting && !view.dialog && !view.shop; }
 
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
 const maxInstructions = 10000;
@@ -111,7 +123,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -150,6 +162,49 @@ export async function runQuestSteps(
             checkJump(step.target, step.relative);
             index = step.target - 1;
           }
+          break;
+        }
+        case "ifpet": {
+          if (!isPlainAssaPetText(step.text) || (step.operator !== "=" && step.operator !== "!=")) throw new Error("ifpet 条件无效");
+          const pet = petAt(view().pets, step.slot);
+          const checksEmpty = step.text === "空位" || step.text === "0";
+          const equal = checksEmpty ? !pet : !!pet && simplifyCharacters(pet.freeName || pet.name || "") === simplifyCharacters(step.text);
+          if (step.operator === "=" ? equal : !equal) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "assaRenamePet": {
+          if (!isPlainAssaPetName(step.name)) throw new Error("宠物名字无效");
+          const current = view(), before = current.pets, pet = petAt(before, step.slot);
+          if (!idleForPet(current) || !before || !pet || !pet.canRename || pet.guard) throw new Error("宠物不可改名或角色未空闲");
+          if ((pet.freeName ?? "") === step.name) break;
+          if (!port.renamePet || !port.renamePet(before, step.slot, step.name)) throw new Error("宠物改名不可用或数据已变化");
+          await wait(() => {
+            const next = view();
+            if (!idleForPet(next)) throw new Error("改名期间角色状态已变化");
+            if (!next.pets || next.pets === before) return undefined;
+            const result = petAt(next.pets, step.slot);
+            if (!result || result.name !== pet.name || result.sprite !== pet.sprite || (result.freeName ?? "") !== step.name) throw new Error("宠物改名结果不符");
+            return true;
+          }, 5000, "等待宠物改名结果超时", signal);
+          break;
+        }
+        case "assaBattlePet": {
+          const current = view(), before = current.pets, pet = petAt(before, step.slot);
+          if (!idleForPet(current) || !before || !pet || pet.state === "mail" || pet.state === "ride" || (before.ride ?? 0) === step.slot || !(pet.hp > 0)) throw new Error("宠物不可出战或角色未空闲");
+          if ((before.battle ?? 0) === step.slot) {
+            if (pet.state !== "battle") throw new Error("宠物战宠状态不一致");
+            break;
+          }
+          if (pet.state === "battle") throw new Error("宠物战宠状态不一致");
+          if (!port.setBattlePet || !port.setBattlePet(before, step.slot)) throw new Error("切换战宠不可用或数据已变化");
+          await wait(() => {
+            const next = view();
+            if (!idleForPet(next)) throw new Error("切换战宠期间角色状态已变化");
+            if (!next.pets || next.pets === before) return undefined;
+            const result = petAt(next.pets, step.slot);
+            if (!result || result.name !== pet.name || result.sprite !== pet.sprite || (next.pets.battle ?? 0) !== step.slot || result.state !== "battle") throw new Error("切换战宠结果不符");
+            return true;
+          }, 5000, "等待战宠切换结果超时", signal);
           break;
         }
         case "delay":

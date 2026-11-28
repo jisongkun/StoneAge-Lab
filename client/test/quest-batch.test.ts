@@ -241,3 +241,17 @@ test('batch admits evidenced ifitem literals but blocks unsupported forms and un
     assert.equal(missing.blockers.length, 0);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test('batch accepts supported pet instructions and blocks malformed operands', () => {
+  const root = mkdtempSync(join(tmpdir(), 'quest-batch-pet-'));
+  try {
+    const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+    writeFileSync(join(assa, 'a.txt'), 'ifpet 1,=,玛蕾菲雅,+2\nend\nchname 宠物1,二转MM\nchpet 1\nend\n');
+    writeFileSync(join(assa, 'b.txt'), 'chpet 1,2\nend\n');
+    execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+    const [valid, invalid] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    assert.equal(valid.status, 'candidate');
+    assert.deepEqual(valid.lines.map((line: {status: string}) => line.status), ['supported', 'supported', 'supported', 'supported', 'supported', 'ignored']);
+    assert.equal(invalid.status, 'blocked'); assert.equal(invalid.blockers[0].command, 'chpet');
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

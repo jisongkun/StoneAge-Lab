@@ -21,6 +21,7 @@ const CASES = {
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
+  'pet-assa': { floor: 1400, x: 70, y: 92, kind: 'pet-assa', relogFloor: 1400 },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
@@ -241,6 +242,25 @@ async function checkNpcAssa(page, trace) {
   return {quest:2, receivedItem:2415, replies:replies.map(reply => reply.button)};
 }
 
+async function checkPetAssa(page, trace) {
+  const before = await trace.evt('Pets');
+  assert.equal(before.pets.find(pet => (pet.slot ?? 0) === 0)?.freeName,'玛蕾菲雅');
+  assert.equal(before.battle ?? 0,0);
+  const lines = await executeFixtureScript(page, [
+    'ifpet 3,=,空位,+2', 'end', 'ifpet 1,=,瑪蕾菲雅,+2', 'end',
+    'chname 宠物1,二转MM', 'chpet 2', 'chpet 2', 'end',
+  ].join('\n'));
+  assert.deepEqual(lines,[1,3,5,6,7,8]);
+  const after = await trace.evt('Pets', m => m.battle === 1 && m.pets.some(pet => (pet.slot ?? 0) === 0 && pet.freeName === '二转MM'));
+  assert.equal(after.pets.find(pet => pet.slot === 1)?.state,'battle');
+  const requests = trace.sent.filter(m => m.t === 'PetRename' || m.t === 'PetState');
+  assert.deepEqual(requests.map(({t,slot,name,state,automatic}) => ({t,slot:slot ?? 0,name,state,automatic})), [
+    {t:'PetRename',slot:0,name:'二转MM',state:undefined,automatic:undefined},
+    {t:'PetState',slot:1,name:undefined,state:'battle',automatic:undefined},
+  ]);
+  return {renamedSlot:0,name:'二转MM',battleSlot:1,requests:requests.map(request => request.t)};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -251,13 +271,14 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
     let petSql = '';
-    if (def.kind === 'pet') {
+    if (def.kind === 'pet' || def.kind === 'pet-assa') {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
+      if (def.kind === 'pet-assa') pets[0].free = '玛蕾菲雅';
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
     }
     if (!def.naturalStart) {
@@ -292,6 +313,15 @@ async function runCase(id, opts) {
       }
     } else if (def.kind === 'npc-assa') {
       npc = await checkNpcAssa(page, trace);
+    } else if (def.kind === 'pet-assa') {
+      petScript = await checkPetAssa(page, trace);
+      assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page,url,trace,def.relogFloor);
+      const confirmed = await trace.evt('Pets');
+      assert.equal(confirmed.pets.find(pet => (pet.slot ?? 0) === petScript.renamedSlot)?.freeName,petScript.name);
+      assert.equal(confirmed.battle,petScript.battleSlot);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -379,6 +409,7 @@ async function runCase(id, opts) {
       ...(shop ? {shop} : {}),
       ...(npc ? {npc} : {}),
       ...(purchase ? {purchase} : {}),
+      ...(petScript ? {petScript} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {

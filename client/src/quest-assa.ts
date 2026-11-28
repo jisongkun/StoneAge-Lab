@@ -40,7 +40,7 @@ const knownCommands = new Set([
   "ifitem", "ifpet", "ifpos", "ifmap", "print", "end", "set", "say", "nearpos",
   "walkpos", "delay", "waitmap", "w", "waitdlg", "button", "pause", "goto",
   "label", "cls", "call", "useitem", "buy", "doffitem", "sellitem", "lclick",
-  "moveitem", "chname", "chmap",
+  "moveitem", "chname", "chmap", "chpet",
 ]);
 const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
 const ambiguousCommands = new Set(["ifitem", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label"]);
@@ -54,6 +54,16 @@ export function isPlainAssaSay(text: string): boolean {
 /** Only unquoted, non-numeric literal item text is established. */
 export function isPlainAssaItemText(text: string): boolean {
   return text.length > 0 && text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text) && !/^\d+$/u.test(text);
+}
+
+/** Literal displayed names can exceed the server's limit for user-assigned names. */
+export function isPlainAssaPetText(text: string): boolean {
+  return text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text);
+}
+
+/** Restrict names to literal letters, numbers and underscores; the server uses a 16-byte GBK limit. */
+export function isPlainAssaPetName(text: string): boolean {
+  return /^[\p{L}\p{N}_]+$/u.test(text) && [...text].reduce((n, ch) => n + (ch.codePointAt(0)! < 128 ? 1 : 2), 0) <= 16;
 }
 
 export function parseAssaSayLine(line: string): string | null {
