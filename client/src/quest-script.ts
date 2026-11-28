@@ -25,12 +25,13 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
+  | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "ifpet" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "ifpet" | "assaCheckPetSkill" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
-  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string }) & ({ label: string } | { offset: number })
+  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; timeout: number; failureLabel?: string; offset?: number };
 
@@ -102,6 +103,13 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const offset = Number(relativeGoto[1]);
     if (!Number.isSafeInteger(offset) || offset === 0) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "goto", offset };
+  }
+  const checkPetSkill = /^check[ \t]+宠物([1-5])[ \t]*,[ \t]*技能([1-7])[ \t]*,[ \t]*=[ \t]*,[ \t]*(料理|加工)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (checkPetSkill) {
+    const target = checkPetSkill[4];
+    const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "assaCheckPetSkill", petSlot: Number(checkPetSkill[1]) - 1, skillSlot: Number(checkPetSkill[2]) - 1, skillId: checkPetSkill[3] === "料理" ? 201 : 200, ...branch };
   }
   const ifpet = /^ifpet[ \t]+([1-5])[ \t]*,[ \t]*(!=|=)[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (ifpet && isPlainAssaPetText(ifpet[3])) {
@@ -301,8 +309,8 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
-    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet") {
-      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text };
+    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
+      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
       return "offset" in step
         ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
         : { ...condition, target: resolveLabel(step.label, index) };

@@ -283,3 +283,20 @@ test('batch recognizes only evidenced LL numeric forms', () => {
   assert.equal(names.blockers[0].command,'ll'); assert.equal(range.blockers[0].command,'ll');
  } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+test('batch counts verified pet skill checks while blocking unverified forms and ambiguous targets', () => {
+ const root = mkdtempSync(join(tmpdir(), 'quest-batch-check-'));
+ try {
+  const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+  writeFileSync(join(assa, 'a.txt'), 'check 宠物1,技能2,=,料理,+2\nend\nend\n');
+  writeFileSync(join(assa, 'b.txt'), 'check 人物,LV,>=,20,+2\nend\nend\n');
+  writeFileSync(join(assa, 'c.txt'), 'check 宠物2,技能3,=,加工,+2\n\' comment\nend\n');
+  execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+  const [valid, unsupported, ambiguous] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+  assert.equal(valid.status, 'candidate');
+  assert.equal(valid.supportedLines, 3);
+  assert.deepEqual(valid.candidate.steps[0], {kind:'assaCheckPetSkill', petSlot:0, skillSlot:1, skillId:201, target:2, relative:true});
+  assert.equal(unsupported.status, 'blocked'); assert.equal(unsupported.blockers[0].command, 'check');
+  assert.equal(ambiguous.status, 'blocked'); assert.equal(ambiguous.blockers.length, 0); assert.match(ambiguous.reason, /第 1 行/);
+ } finally { rmSync(root, {recursive:true, force:true}); }
+});

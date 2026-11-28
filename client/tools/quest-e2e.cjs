@@ -30,6 +30,8 @@ const CASES = {
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
+  'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
+  'cucumber-juice-partial': { title: '运行小黄瓜汁采购与料理', floor: 2009, x: 25, y: 36, gold: 120, stockedCucumber: true, kind: 'cucumber-juice', relogFloor: 2009 },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -39,7 +41,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice'];
 
 function parseArgs(args) {
   const options = {};
@@ -313,6 +315,15 @@ async function checkAssaMix(page, trace, fixture) {
   const loadout = await trace.evt('Pets', m => m.pets?.some(p => (p.slot ?? 0) === fixture.pet));
   const selected = loadout.pets.find(p => (p.slot ?? 0) === fixture.pet);
   assert.ok(selected.skills.some(skill => (skill.slot ?? 0) === fixture.skill && skill.id === fixture.skillId));
+  const operand = `宠物${fixture.pet + 1},技能${fixture.skill + 1},=`;
+  for (const [condition, target] of [
+    [operand + (fixture.skillId === 201 ? ',料理' : ',加工'), 3],
+    [operand + (fixture.skillId === 201 ? ',加工' : ',料理'), 2],
+    ['宠物5,技能1,=,料理', 2],
+  ]) {
+    assert.deepEqual(await executeFixtureScript(page, `check ${condition},+2\nend\nend`), [1,target]);
+    assert.equal(trace.sent.filter(message => message.t === 'PetSkillUse').length, 0);
+  }
   const before = await trace.evt('Inventory', m => m.items?.length === fixture.materials.length);
   assert.deepEqual(before.items.map(({slot,id}) => [slot,id]),fixture.materials);
   const first = trace.received.length;
@@ -328,7 +339,47 @@ async function checkAssaMix(page, trace, fixture) {
   const requests = trace.sent.filter(m => m.t === 'PetSkillUse').map(({pet,skill,data}) => ({pet:pet ?? 0,skill:skill ?? 0,data}));
   assert.deepEqual(requests,[{pet:fixture.pet,skill:fixture.skill,data:fixture.materials.map(([slot]) => slot).join('|')}]);
   assert.ok(!trace.sent.some(m => m.t === 'GmCommand' || m.t === 'Move' || m.t === 'ItemMove'));
-  return {used:fixture.materials.map(([slot,id]) => ({slot,id})), output:{slot:item.slot,id:item.id,name:item.name}, refundedMaterial:fixture.materials.some(([,id]) => id === item.id)};
+  return {used:fixture.materials.map(([slot,id]) => ({slot,id})), output:{slot:item.slot,id:item.id,name:item.name}, refundedMaterial:fixture.materials.some(([,id]) => id === item.id), verifiedSkillBranches:true};
+}
+
+async function checkCucumberJuice(page, trace, def) {
+  const expectedItems = def.stockedCucumber ? [12141] : [];
+  const expectedGold = def.gold - (def.stockedCucumber ? 120 : 220);
+  const initial = await trace.evt('Inventory');
+  assert.equal(initial.gold, def.gold);
+  assert.deepEqual((initial.items ?? []).map(item => item.id), expectedItems);
+  const pet = (await trace.evt('Pets')).pets.find(item => (item.slot ?? 0) === 0);
+  assert.ok(pet.skills.some(skill => skill.slot === 1 && skill.id === 201));
+
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox', {name:'搜索任务'}).fill('多多的小黄瓜汁');
+  await pane.getByRole('button', {name:def.title, exact:true}).click();
+  await trace.evt('QuestRouteResult', message => message.ok && message.segments?.at(-1)?.to?.floor === 2009);
+  const confirmed = await trace.evt('QuestRouteResult', message => message.ok && message.request === 2);
+  assert.deepEqual(confirmed.origin, {floor:2009,x:25,y:37});
+  const receipt = await trace.evt('PetSkillResult', message => message.ok);
+  const updates = trace.received.slice(0, trace.received.indexOf(receipt));
+  const purchased = updates.find(message => message.t === 'Inventory' && [12141,12209].every(id => message.items?.some(item => item.id === id)));
+  assert.ok(purchased);
+  assert.equal(purchased.gold ?? 0, expectedGold);
+  const final = updates.findLast(message => message.t === 'Inventory');
+  assert.equal(final.gold ?? 0, expectedGold);
+  assert.equal(final.items.length, 1);
+  const [output] = final.items;
+  assert.equal(output.merged, true);
+  await waitFor(() => pane.getByRole('button', {name:'停止任务'}).isDisabled(), 'one-click recipe finish');
+  const result = await pane.locator('p.assistant-tool-message[role=status]').textContent();
+  const prefix = output.id === 12871 ? '料理完成，获得' : [12141,12209].includes(output.id) ? '本次料理返还材料：' : '本次料理产出：';
+  assert.equal(result, prefix + output.name);
+  const purchases = trace.sent.filter(message => message.t === 'NpcWindowReply').map(message => message.data);
+  assert.deepEqual(purchases, def.stockedCucumber ? ['28|1'] : ['27|1','28|1']);
+  const skillCalls = trace.sent.filter(message => message.t === 'PetSkillUse');
+  assert.deepEqual(skillCalls.map(({pet,skill,data}) => [pet ?? 0,skill,data]), [[0,1,def.stockedCucumber ? '9|13' : '9|10']]);
+  assert.ok(!trace.received.some(message => message.t === 'PosCorrect' || message.t === 'GmMenu'));
+  assert.ok(!trace.sent.some(message => message.t === 'GmCommand'));
+  return {output:{slot:output.slot,id:output.id,name:output.name}, nativePurchases:def.stockedCucumber ? [12209] : [12141,12209],
+    goldBefore:initial.gold, goldAfter:final.gold ?? 0, result};
 }
 
 async function waitForPreset(stop, status, expected, limit) {
@@ -346,6 +397,14 @@ async function runCase(id, opts) {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
     let petSql = '', itemSql = '';
+    if (def.kind === 'cucumber-juice') {
+      const pet = {temp:1, enemy:9, name:'乌力', owner:charId, sprite:100250, lv:1, hp:20,
+        vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,201,-1,-1,-1,-1,-1], slot:6, limit:140};
+      petSql = `,pets='${JSON.stringify({pets:[pet],battle:-1,standby:1,ride:-1})}'`;
+      const items = Array(54).fill(null);
+      if (def.stockedCucumber) items[13] = {id:12141,n:1};
+      itemSql = `,items='${JSON.stringify(items)}'`;
+    }
     if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch' || def.mix) {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
       if (def.kind === 'pet-assa') pets[0].free = '玛蕾菲雅';
@@ -423,6 +482,18 @@ async function runCase(id, opts) {
       const persisted = await trace.evt('Inventory', m => m.items?.length === 1 && m.items[0].id === mix.output.id);
       assert.equal(persisted.items[0].slot,mix.output.slot);
       assert.equal(persisted.items[0].merged,true);
+    } else if (def.kind === 'cucumber-juice') {
+      mix = await checkCucumberJuice(page, trace, def);
+      initialMoves = trace.sent.filter(message => message.t === 'Move').length;
+      assert.ok(initialMoves > 0);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor);
+      const saved = await trace.evt('Inventory');
+      assert.equal(saved.gold ?? 0, mix.goldAfter);
+      assert.equal(saved.items.length, 1);
+      assert.equal(saved.items[0].id, mix.output.id);
+      assert.equal(saved.items[0].merged, true);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();

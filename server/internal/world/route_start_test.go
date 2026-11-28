@@ -98,6 +98,19 @@ func TestQuestRouteScenicUsesVerifiedStart(t *testing.T) {
 	}
 }
 
+func TestQuestRouteCucumberJuiceUsesTheAdjacentShopEntrance(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routejuice", 2009, 25, 36)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 47, "cucumber-juice")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || len(result.Segments) != 1 || result.Segments[0].To != (proto.RoutePoint{Floor: 2009, X: 25, Y: 37}) {
+		t.Fatalf("expected one step to the shop entrance: %+v", result)
+	}
+}
+
 func TestQuestRouteHotelKatanUsesVerifiedEntrance(t *testing.T) {
 	for _, tc := range []struct{ x, y int }{{27, 23}, {27, 24}} {
 		t.Run(fmt.Sprintf("%d_%d", tc.x, tc.y), func(t *testing.T) {

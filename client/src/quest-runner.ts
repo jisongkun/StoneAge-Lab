@@ -45,12 +45,29 @@ function petAt(pets: S2CPets | null | undefined, slot: number): PetInfo | undefi
   if (slots.some(n => !Number.isInteger(n) || n < 0 || n > 4) || new Set(slots).size !== slots.length) throw new Error("宠物栏数据无效");
   return all.find(p => (p.slot ?? 0) === slot);
 }
+function checkedPetSkill(pets: S2CPets | null | undefined, petSlot: number, skillSlot: number, skillId: number): boolean {
+  if (!pets || pets.t !== "Pets" || !Number.isInteger(petSlot) || petSlot < 0 || petSlot > 4 ||
+      !Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 6 || (skillId !== 200 && skillId !== 201) ||
+      (pets.pets !== undefined && !Array.isArray(pets.pets))) throw new Error("宠物数据不可用");
+  const entries = pets.pets ?? [];
+  const slots = entries.map(p => p && typeof p === "object" && !Array.isArray(p) && p.slot !== null ? (p.slot ?? 0) : NaN);
+  if (slots.some(slot => !Number.isInteger(slot) || slot < 0 || slot > 4) || new Set(slots).size !== slots.length) throw new Error("宠物栏数据无效");
+  const pet = entries[slots.indexOf(petSlot)];
+  if (!pet) return false;
+  if (pet.skills !== undefined && !Array.isArray(pet.skills)) throw new Error("宠物技能数据无效");
+  const skills = pet.skills ?? [];
+  const skillSlots = skills.map(s => s && typeof s === "object" && !Array.isArray(s) && s.slot !== null ? (s.slot ?? 0) : NaN);
+  if (skillSlots.some(slot => !Number.isInteger(slot) || slot < 0 || slot > 6) || new Set(skillSlots).size !== skillSlots.length ||
+      skills.some(s => s.id === null || !Number.isSafeInteger(s.id ?? 0) || (s.id ?? 0) < 0)) throw new Error("宠物技能数据无效");
+  const skill = skills[skillSlots.indexOf(skillSlot)];
+  return !!skill && (skill.id ?? 0) === skillId;
+}
 function idleForPet(view: QuestView): boolean { return !view.moving && !view.fighting && !view.dialog && !view.shop; }
 
 // A single newly marked item must explain the entire inventory delta after
 // consuming one from every selected slot. An unmarked stack is ambiguous.
-function confirmsMix(before: S2CInventory, after: S2CInventory, slots: readonly number[]): boolean {
-  if ((after.gold ?? 0) !== (before.gold ?? 0) || !validInventory(after)) return false;
+export function confirmedMixProduct(before: S2CInventory, after: S2CInventory, slots: readonly number[]): InvItem | undefined {
+  if ((after.gold ?? 0) !== (before.gold ?? 0) || !validInventory(after)) return;
   const selected = new Set(slots);
   const expected = before.items.flatMap(item => selected.has(item.slot)
     ? item.pile === 1 ? [] : [{...item, pile: item.pile - 1}]
@@ -58,7 +75,7 @@ function confirmsMix(before: S2CInventory, after: S2CInventory, slots: readonly 
   const canonical = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
   const remaining = (items: InvItem[]) => items.map(canonical).sort();
   const expectedText = JSON.stringify(remaining(expected));
-  return after.items.some((item, index) => {
+  return after.items.find((item, index) => {
     const old = before.items.find(entry => entry.slot === item.slot);
     return item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 45 && item.merged === true && item.pile === 1 &&
       (!old || canonical(old) !== canonical(item)) && JSON.stringify(remaining(after.items.filter((_, i) => i !== index))) === expectedText;
@@ -153,7 +170,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -192,6 +209,10 @@ export async function runQuestSteps(
             checkJump(step.target, step.relative);
             index = step.target - 1;
           }
+          break;
+        }
+        case "assaCheckPetSkill": {
+          if (checkedPetSkill(view().pets, step.petSlot, step.skillSlot, step.skillId)) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "ifpet": {
@@ -262,7 +283,7 @@ export async function runQuestSteps(
               after.x !== current.x || after.y !== current.y || after.corrected !== current.corrected ||
               after.pets !== pets || response.inventory === before || after.inventory !== response.inventory ||
               !response.result || response.result.t !== "PetSkillResult" || !response.result.ok || (response.result.pet ?? 0) !== step.petSlot || (response.result.skill ?? 0) !== step.skillSlot ||
-              !confirmsMix(before, response.inventory, ordered)) throw new Error("加工结果失败或无法确认，已停止");
+              !confirmedMixProduct(before, response.inventory, ordered)) throw new Error("加工结果失败或无法确认，已停止");
           break;
         }
         case "delay":

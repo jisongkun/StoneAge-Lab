@@ -7,9 +7,10 @@ import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
+import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice";
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -45,6 +46,9 @@ export const runnableTasks = [
   { id: "samgir-marinas", title: "萨姆吉尔村到玛丽娜丝渔村", action: "运行萨姆吉尔村到玛丽娜丝渔村", name: "萨姆吉尔村到玛丽娜丝渔村", category: "南岛",
     aliases: ["萨村到渔村"], locations: ["萨姆吉尔村", "玛丽娜丝渔村", "萨村", "渔村"], rewards: [],
     summary: "交通路线：从萨姆吉尔村前往玛丽娜丝渔村（67,63），无道具奖励。" },
+  { id: "cucumber-juice", title: "小黄瓜汁采购与料理", action: "运行小黄瓜汁采购与料理", name: "小黄瓜汁采购与料理", category: "料理",
+    aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
+    summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -192,6 +196,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     "samgir-manor": samgirManorCandidates.map(candidate => candidate.start),
     "kakara-manor": kakaraManorCandidates.map(candidate => candidate.start),
     "samgir-marinas": samgirMarinasCandidates.map(candidate => candidate.start),
+    "cucumber-juice": [cucumberJuiceEntrance],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -293,6 +298,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       };
       let port = open();
       activePort = port;
+      const cookJuice = quest === "cucumber-juice";
+      const canCookHere = cookJuice && planCucumberJuice(port.view()).missing.length === 0;
       const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
         : quest === "herb" ? { floor: herbQuest.startFloor, script: herbQuestScript } : null;
       let expectedItemSource: string | null = null;
@@ -301,7 +308,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         expectedItemSource = source;
         return source;
       };
-      await retryQuestRouteAfterBattle(async () => {
+      if (!canCookHere) await retryQuestRouteAfterBattle(async () => {
         const state = host.adultState();
         if (!state) throw new Error("还未收到角色状态");
         if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
@@ -333,6 +340,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         port = open();
         activePort = port;
       }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
+      if (cookJuice) {
+        const product = await runCucumberJuice(port, controller.signal, message => { status.textContent = message; });
+        status.textContent = cucumberJuiceResult(product);
+        return;
+      }
       if (!program) {
         const state = host.adultState();
         const view = port.view();
