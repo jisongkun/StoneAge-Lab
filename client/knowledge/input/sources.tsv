@@ -293,3 +293,6 @@ We Love SA	白虎技能	https://bbs.welovesa.com/mission.php?mission_id=44&missi
 We Love SA	卡罗的回忆	https://bbs.welovesa.com/mission.php?mission_id=612&mission_type=13	quest-mission-v40-003	ready
 We Love SA	火城精灵召唤	https://bbs.welovesa.com/mission.php?mission_id=617&mission_type=13	quest-mission-v75-004	ready
 版本差异参考	爱作画的少女（任务条件与单幅画像）	https://www.shiqiso.com/sq/196.htm	quest-love-painting-girl	ready
+本服	水城爱情故事 NPC 配置	repo:/gamedata/npc/add80/eden2/love.create	quest-mission-v30-005,quest-mission-v30-007	ready
+本服	水城爱情故事旧脚本	repo:/gamedata/npc/add80/eden2/love	quest-mission-v30-005,quest-mission-v30-007	ready
+本服	水城手环与任务道具	repo:/gamedata/item/itemset6.txt	quest-mission-v30-005,quest-mission-v30-007	ready
