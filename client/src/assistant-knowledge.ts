@@ -52,6 +52,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   let page = 0;
   let coverage = new Map<string, CoverageRow>();
   let sourceCoverage = new Map<string, SourceCoverage>();
+  let refreshDetailCoverage: (() => void) | null = null;
   let removed = false;
   let loaded = false;
   let generation = 0;
@@ -76,9 +77,9 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   function showDetail(hit: Hit) {
     const { entry } = hit.indexed;
     content.replaceChildren();
+    const entryStatus = make("p", "");
     content.append(button("返回结果", renderResults), make("h4", entry.title),
-      make("p", `${entry.category} · ${entry.era} · ${entry.id}`), make("p", entry.summary),
-      make("p", `条目状态：${stateText(coverage.get(entry.id))}`));
+      make("p", `${entry.category} · ${entry.era} · ${entry.id}`), make("p", entry.summary), entryStatus);
     if (entry.local?.questLogId !== undefined && host.openQuestLog) {
       const questLogId = entry.local.questLogId;
       content.append(button("打开任务日志", () => host.openQuestLog!(questLogId)));
@@ -91,10 +92,20 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
       content.append(make("h5", part.title), make("p", part.text));
     }
     content.append(make("h5", "来源"));
-    for (const source of entry.sources) content.append(make("p", `${source.label} · ${stateText(sourceCoverage.get(source.url))}`));
+    const sourceStatuses = entry.sources.map(source => {
+      const line = make("p", "");
+      content.append(line);
+      return { source, line };
+    });
+    refreshDetailCoverage = () => {
+      entryStatus.textContent = `条目状态：${stateText(coverage.get(entry.id))}`;
+      for (const { source, line } of sourceStatuses) line.textContent = `${source.label} · ${stateText(sourceCoverage.get(source.url))}`;
+    };
+    refreshDetailCoverage();
   }
 
   function renderResults() {
+    refreshDetailCoverage = null;
     content.replaceChildren();
     status.textContent = `共 ${hits.length} 条结果`;
     if (!hits.length) content.append(make("p", "没有找到相关资料"));
@@ -152,30 +163,31 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     controller = new AbortController();
     const options = { signal: controller.signal };
     loaded = false;
+    coverage = new Map();
+    sourceCoverage = new Map();
+    refreshDetailCoverage = null;
     status.textContent = "正在加载本地资料…";
     content.replaceChildren();
+    // Coverage is optional: never hold the required catalog or its error UI for it.
+    void (async () => {
+      try {
+        const response = await fetchLocal("/knowledge/coverage.json", options);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (removed || current !== generation || data.version !== 1) return;
+        const nextCoverage = new Map<string, CoverageRow>((data.entries ?? []).map((row: CoverageRow) => [row.id, row]));
+        const nextSourceCoverage = new Map<string, SourceCoverage>((data.sources ?? []).map((row: SourceCoverage) => [row.url, row]));
+        coverage = nextCoverage;
+        sourceCoverage = nextSourceCoverage;
+        refreshDetailCoverage?.();
+      } catch { /* The catalog is usable without optional coverage. */ }
+    })();
     try {
-      const [catalogResponse, coverageResponse] = await Promise.all([
-        Promise.resolve().then(() => fetchLocal("/knowledge/catalog.json", options)),
-        Promise.resolve().then(() => fetchLocal("/knowledge/coverage.json", options)).catch(() => null),
-      ]);
+      const catalogResponse = await fetchLocal("/knowledge/catalog.json", options);
       if (!catalogResponse.ok) throw new Error("目录不可用");
       const catalog = await catalogResponse.json();
       if (catalog.version !== 1 || !Array.isArray(catalog.entries)) throw new Error("目录格式不受支持");
-      let nextCoverage = new Map<string, CoverageRow>();
-      let nextSourceCoverage = new Map<string, SourceCoverage>();
-      if (coverageResponse?.ok) {
-        try {
-          const data = await coverageResponse.json();
-          if (data.version === 1) {
-            nextCoverage = new Map((data.entries ?? []).map((row: CoverageRow) => [row.id, row]));
-            nextSourceCoverage = new Map((data.sources ?? []).map((row: SourceCoverage) => [row.url, row]));
-          }
-        } catch { /* The catalog is usable without optional coverage. */ }
-      }
       if (removed || current !== generation) return;
-      coverage = nextCoverage;
-      sourceCoverage = nextSourceCoverage;
       entries = (catalog.entries as KnowledgeEntry[]).map(entry => ({
         entry,
         names: [entry.id, entry.title, ...entry.aliases, String(entry.local?.questLogId ?? "")].map(normalize),

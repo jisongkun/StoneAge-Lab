@@ -208,7 +208,7 @@ test("load failure remains visible during edits and retries the local catalog", 
   }
   find("乌力（1）").dispatch("click");
   assert.match(root.textContent, /成长参数/);
-  assert.deepEqual(requests, ["/knowledge/catalog.json", "/knowledge/coverage.json", "/knowledge/catalog.json", "/knowledge/coverage.json"]);
+  assert.deepEqual(requests.sort(), ["/knowledge/catalog.json", "/knowledge/catalog.json", "/knowledge/coverage.json", "/knowledge/coverage.json"]);
 });
 
 test("a superseded retry is aborted and cannot overwrite the newer result", async () => {
@@ -254,4 +254,89 @@ test("a merged quest opens its strongest matching section", async () => {
   search.dispatch("input");
   find("示例任务").dispatch("click");
   assert.equal(root.all().find(e => e.tagName === "h5")?.textContent, "收益");
+});
+
+test("pending optional coverage never blocks catalog success or catalog failure retry", async () => {
+  for (const catalogOk of [true, false]) {
+    const { root, mounted, find } = setup({ fetch: async (url: string) => {
+      if (url === "/knowledge/coverage.json") return new Promise(() => {});
+      assert.equal(url, "/knowledge/catalog.json");
+      return { ok: catalogOk, json: async () => catalog };
+    } });
+    let settled = false;
+    void mounted.ready.then(() => { settled = true; });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(settled, `catalog ${catalogOk ? "success" : "failure"} was blocked by coverage`);
+    if (catalogOk) {
+      const search = find("搜索百科");
+      search.value = "烏力";
+      search.dispatch("input");
+      find("乌力（1）").dispatch("click");
+      assert.match(root.textContent, /成长参数/);
+    } else {
+      assert.match(root.textContent, /加载失败/);
+      find("重试");
+    }
+    mounted.destroy();
+  }
+});
+
+test("late coverage updates an open detail and ignores coverage from an older attempt", async () => {
+  let firstCoverage!: (response: { ok: boolean; json(): Promise<unknown> }) => void;
+  let currentCoverage!: (response: { ok: boolean; json(): Promise<unknown> }) => void;
+  let catalogAttempts = 0;
+  let coverageAttempts = 0;
+  const { root, mounted, find } = setup({ fetch: async (url: string) => {
+    if (url === "/knowledge/coverage.json") {
+      coverageAttempts++;
+      return new Promise(resolve => { if (coverageAttempts === 1) firstCoverage = resolve; else currentCoverage = resolve; });
+    }
+    assert.equal(url, "/knowledge/catalog.json");
+    if (++catalogAttempts === 1) return { ok: false, json: async () => ({}) };
+    return { ok: true, json: async () => catalog };
+  } });
+  let settled = false;
+  void mounted.ready.then(() => { settled = true; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(settled, "catalog failure was blocked by coverage");
+  find("重试").dispatch("click");
+  await new Promise(resolve => setImmediate(resolve));
+  const search = find("搜索百科");
+  search.value = "弥生";
+  search.dispatch("input");
+  find("弥生与日美子").dispatch("click");
+  assert.match(root.textContent, /条目状态：核对状态未知/);
+  currentCoverage({ ok: true, json: async () => coverage });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(root.textContent, /条目状态：已整理/);
+  firstCoverage({ ok: true, json: async () => ({ version: 1, entries: [{ id: "quest-mission-v182-003", status: "unavailable" }], sources: [] }) });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(root.textContent, /条目状态：已整理/);
+  mounted.destroy();
+});
+
+test("destroy aborts optional coverage and ignores its late result", async () => {
+  let resolveCoverage!: (response: { ok: boolean; json(): Promise<unknown> }) => void;
+  let signal: AbortSignal | undefined;
+  const { root, mounted, find } = setup({ fetch: async (url: string, options: { signal: AbortSignal }) => {
+    if (url === "/knowledge/coverage.json") {
+      signal = options.signal;
+      return new Promise(resolve => { resolveCoverage = resolve; });
+    }
+    assert.equal(url, "/knowledge/catalog.json");
+    return { ok: true, json: async () => catalog };
+  } });
+  await mounted.ready;
+  const search = find("搜索百科");
+  search.value = "弥生";
+  search.dispatch("input");
+  find("弥生与日美子").dispatch("click");
+  const status = root.all().find(e => e.textContent === "条目状态：核对状态未知");
+  assert.ok(status);
+  mounted.destroy();
+  assert.ok(signal?.aborted);
+  resolveCoverage({ ok: true, json: async () => coverage });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(status.textContent, "条目状态：核对状态未知");
+  assert.equal(root.children.length, 0);
 });
