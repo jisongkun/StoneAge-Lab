@@ -99,14 +99,18 @@
     font-weight: 700;
   }
   .assistant-tabs {
-    display: grid;
-    grid-template-columns: max-content 1fr 1fr;
+    display: flex;
+    overflow-x: auto;
     margin: 0 var(--assistant-pad);
     border-block-end: 1px solid var(--assistant-line);
   }
   .assistant-tabs button {
+    flex: 1 0 auto;
+    box-sizing: border-box;
+    min-width: 44px;
     min-height: 44px;
-    padding: 8px 10px;
+    padding: 8px 4px;
+    font-size: 12px;
     color: var(--assistant-muted);
     background: transparent;
     border: 0;
@@ -199,6 +203,9 @@
   .assistant-tool-check { display: flex; align-items: flex-start; gap: 5px; cursor: pointer; }
   .assistant-tool-check input { flex: none; margin: 2px 0 0; accent-color: #d2ba83; }
   .assistant-copy-source { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  @media (max-width: 360px) {
+    .assistant-tabs { margin-inline: 4px; }
+  }
   @media (pointer: coarse) {
     .assistant-button, .assistant-switch, .assistant-tool-button { min-height: 44px; }
   }
@@ -224,6 +231,7 @@
     <div class="assistant-tabs" role="tablist" aria-label="助手工具">
       <button id="assistant-tab-character" role="tab" type="button" aria-controls="assistant-character" aria-selected="true">角色与战斗</button>
       <button id="assistant-tab-pets" role="tab" type="button" aria-controls="assistant-pets" aria-selected="false" tabindex="-1">宠物</button>
+      <button id="assistant-tab-knowledge" role="tab" type="button" aria-controls="assistant-knowledge" aria-selected="false" tabindex="-1">百科</button>
       <button id="assistant-tab-records" role="tab" type="button" aria-controls="assistant-records" aria-selected="false" tabindex="-1">记录</button>
     </div>
     <div class="assistant-scroll">
@@ -249,6 +257,7 @@
         <button class="assistant-button" data-assistant-action="petWindow" type="button" disabled>打开宠物窗口</button>
         <div id="assistant-pets-data"></div>
       </section>
+      <section id="assistant-knowledge" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-knowledge" tabindex="0" hidden></section>
       <section id="assistant-records" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-records" tabindex="0" hidden></section>
     </div>
   </aside>

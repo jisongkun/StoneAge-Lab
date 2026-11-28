@@ -100,8 +100,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     return element;
   }
 
-  const start = button("运行友谊任务", () => void run(friendshipScript, "friendship"));
-  const adult = button("运行成人仪式", () => void run("", "adult"));
+  function startPreset(quest: "friendship" | "adult") {
+    void run(quest === "friendship" ? friendshipScript : "", quest);
+  }
+  const start = button("运行友谊任务", () => startPreset("friendship"));
+  const adult = button("运行成人仪式", () => startPreset("adult"));
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   const example = button("载入万事通示例", () => { source.value = introductionScript; });
   const submit = button("运行脚本", () => void run(source.value, source.value.trim() === friendshipScript ? "friendship" : "custom"));
@@ -224,7 +227,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     }
   }
 
-  return { cancel, partyChanged() {
+  return { cancel, startPreset, partyChanged() {
     if (activeQuest === "adult" && host.inParty()) {
       activePort?.stop();
       cancel("成人仪式需要单人，加入队伍后任务已停止");

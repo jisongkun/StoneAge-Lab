@@ -1,7 +1,9 @@
 // H5 客户端入口。登录前的画面在 screens.ts，游戏画面在这里（FieldScreen）。
 
 import { Assets } from "./assets.ts";
-import { mountAssistant, type AssistantAction } from "./assistant.ts";
+import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from "./assistant.ts";
+import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
+import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
 import { adultQuestComplete } from "./quest-adult.ts";
@@ -24,9 +26,7 @@ import { AiMemory } from "./aismart.ts";
 import type { AddressEntry, CharSummary, GmEntry, GmItem, PartyMember, QuestEntry, S2CBattleEnd, S2CFamilyStatus, S2CGmDetail, S2CInventory, S2CNpcWindow, S2CPets, S2CStatus, ServerGroup } from "./proto.gen.ts";
 
 const params = new URLSearchParams(location.search);
-const ASSETS = params.get("assets") ?? "/assets/";
-// 连到别的服务端只给调试用（?debug&ws=…）：不然一条带 ?ws= 的网址就能把账号密码送到别人的服务器
-const WS_URL = (params.has("debug") ? params.get("ws") : null) ?? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
+const { assets: ASSETS, socket: WS_URL } = resolveRuntimeURLs(location);
 
 
 const canvas = document.getElementById("view") as HTMLCanvasElement;
@@ -1094,6 +1094,21 @@ const assistant = mountAssistant(action => {
   }
   updateAssistant();
   return true;
+}, () => {
+  mountAssistantKnowledge(assistant.panes.knowledge, {
+    hasVerifiedPreset: entry => verifiedKnowledgePreset(entry.id) !== null,
+    runVerifiedPreset: entry => {
+      const preset = verifiedKnowledgePreset(entry.id);
+      if (!preset) return;
+      assistant.showPane("records");
+      questPanel.startPreset(preset);
+    },
+    openQuestLog: () => {
+      if (!(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return;
+      if (!screen.menus.quests.open) screen.menus.toggleQuests();
+      assistant.showGame();
+    },
+  });
 });
 const assistantTools = mountAssistantTools(assistant.panes, {
   renamePet: (slot, name) => {

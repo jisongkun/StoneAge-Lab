@@ -2,7 +2,14 @@
 export interface AssistantPanes {
   character: HTMLElement;
   pets: HTMLElement;
+  knowledge: HTMLElement;
   records: HTMLElement;
+}
+
+export function verifiedKnowledgePreset(id: string): "friendship" | "adult" | null {
+  if (id === "quest-mission-v182-003") return "friendship";
+  if (id === "quest-mission-v182-009") return "adult";
+  return null;
 }
 
 type AssistantMode = "loading" | "login" | "map" | "battle";
@@ -14,7 +21,7 @@ const MODES: Record<AssistantMode, string> = {
   loading: "正在加载游戏", login: "尚未进入游戏", map: "探索中", battle: "战斗中",
 };
 
-export function mountAssistant(run: (action: AssistantAction) => boolean) {
+export function mountAssistant(run: (action: AssistantAction) => boolean, openKnowledge: () => void = () => {}) {
   const root = document.getElementById("assistant")!;
   const workspace = root.parentElement!;
   const canvas = document.getElementById("view")!;
@@ -25,14 +32,20 @@ export function mountAssistant(run: (action: AssistantAction) => boolean) {
   const panes: AssistantPanes = {
     character: document.getElementById("assistant-character")!,
     pets: document.getElementById("assistant-pets")!,
+    knowledge: document.getElementById("assistant-knowledge")!,
     records: document.getElementById("assistant-records")!,
   };
   const tabs = Object.values(panes).map(pane => ({
     pane, button: document.getElementById(pane.getAttribute("aria-labelledby")!)!,
   }));
   let activeTab = 0;
+  let knowledgeMounted = false;
   function selectTab(index: number, focus: boolean) {
     activeTab = index;
+    if (tabs[index].pane === panes.knowledge && !knowledgeMounted) {
+      knowledgeMounted = true;
+      openKnowledge();
+    }
     tabs.forEach(({ button, pane }, i) => {
       const selected = i === index;
       button.setAttribute("aria-selected", String(selected));
@@ -121,5 +134,8 @@ export function mountAssistant(run: (action: AssistantAction) => boolean) {
     previous = state;
   }
 
-  return { panes, sync, owns: (target: EventTarget | null) => target instanceof Node && (root.contains(target) || opener.contains(target)) };
+  return { panes, sync,
+    showPane(name: keyof AssistantPanes) { selectTab(Object.keys(panes).indexOf(name), true); },
+    showGame() { closeDrawer(false); canvas.focus({ preventScroll: true }); },
+    owns: (target: EventTarget | null) => target instanceof Node && (root.contains(target) || opener.contains(target)) };
 }

@@ -105,3 +105,44 @@ test("adult task rejects parties and stops immediately if a party forms during r
     if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document");
   }
 });
+
+test("preset entry point uses the existing runner and respects its busy and stop state", async () => {
+  class Element {
+    textContent = ""; disabled = false; children: Element[] = []; listeners: Record<string, () => void> = {};
+    className = ""; type = ""; rows = 0; spellcheck = false; value = "";
+    setAttribute() {} append(...children: Element[]) { this.children.push(...children); }
+    prepend(child: Element) { this.children.unshift(child); }
+    addEventListener(event: string, fn: () => void) { this.listeners[event] = fn; }
+  }
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {value: {createElement: () => new Element()}, configurable: true});
+  const calls: string[] = [];
+  const host = {
+    open: () => ({view: () => ({floor:1006,x:15,y:22,moving:false,fighting:false,corrected:0,dialog:null}), stop() {}}),
+    adultState: () => initial, inParty: () => false,
+    route: (quest: string, _port: unknown, signal: AbortSignal) => {
+      calls.push(quest);
+      return new Promise<never>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), {once: true}));
+    },
+    verifyAdult: async () => false, verifyFriendship: async () => false,
+  };
+  try {
+    const parent = new Element();
+    const mounted = panel.mountQuestPanel(parent as unknown as HTMLElement, host as unknown as panel.QuestPanelHost);
+    mounted.startPreset("friendship");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ["friendship"]);
+    assert.match(parent.children[0].children.find(e => e.className === "assistant-tool-message")!.textContent, /规划/);
+    mounted.startPreset("adult");
+    assert.deepEqual(calls, ["friendship"]);
+    mounted.cancel("测试停止");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(parent.children[0].children.find(e => e.className === "assistant-tool-message")!.textContent, /测试停止/);
+    mounted.startPreset("adult");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ["friendship", "adult"]);
+    mounted.cancel("测试停止");
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous); else Reflect.deleteProperty(globalThis, "document");
+  }
+});
