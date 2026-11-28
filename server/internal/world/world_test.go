@@ -386,7 +386,12 @@ func TestBattleFlow(t *testing.T) {
 	cl := &fakeClient{}
 	w.Enter(c, cl)
 	cl.take()
-	w.Do(func() { w.startBattle(w.players[int(c.ID)], a) })
+	var startLevel, startExp int
+	w.Do(func() {
+		e := w.players[int(c.ID)]
+		startLevel, startExp = e.char.Level, e.char.Exp
+		w.startBattle(e, a)
+	})
 	st, ok := find[*proto.BattleStart](cl.take())
 	if !ok || st.MySlot != 0 || len(st.Fighters) < 2 {
 		t.Fatalf("应收到 BattleStart：%+v", st)
@@ -417,8 +422,17 @@ func TestBattleFlow(t *testing.T) {
 		if e.fight != nil {
 			t.Error("战斗结束后应清掉战斗状态")
 		}
-		if end.Result == "win" && e.char.Exp != end.Exp {
-			t.Errorf("经验应为 %d，实际 %d", end.Exp, e.char.Exp)
+		if end.Result == "win" {
+			if ups := e.char.Level - startLevel; ups != end.LevelUp {
+				t.Errorf("升级数应为 %d，实际 %d", ups, end.LevelUp)
+			}
+			total := e.char.Exp
+			for level := startLevel; level < e.char.Level; level++ {
+				total += g.Battle.NextLevelExp(level)
+			}
+			if want := startExp + end.Exp; total != want {
+				t.Errorf("剩余经验和升级消耗之和应为 %d，实际 %d", want, total)
+			}
 		}
 	})
 }
