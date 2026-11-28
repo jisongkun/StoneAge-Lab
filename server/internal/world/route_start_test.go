@@ -164,3 +164,88 @@ func TestManorRoutesFindEntranceAndConfirmDestination(t *testing.T) {
 		}
 	}
 }
+
+func TestTrafficRouteEntrancesFollowServerWarpLandings(t *testing.T) {
+	for _, tc := range []struct {
+		id      string
+		starts  []data.RoutePoint
+		entries []data.RoutePoint
+	}{
+		{"hotel-katan", []data.RoutePoint{{1300, 27, 23}, {100, 621, 192}, {1400, 71, 115}}, []data.RoutePoint{{1300, 23, 61}, {100, 259, 170}}},
+		{"samgir-manor", []data.RoutePoint{{1000, 93, 101}, {100, 637, 492}, {1040, 24, 41}}, []data.RoutePoint{{1000, 49, 117}, {100, 607, 561}}},
+		{"kakara-manor", []data.RoutePoint{{4000, 67, 57}, {200, 304, 600}, {4030, 61, 34}}, []data.RoutePoint{{4000, 104, 56}, {200, 274, 532}}},
+		{"samgir-marinas", []data.RoutePoint{{1000, 92, 99}, {100, 637, 493}, {2000, 107, 80}}, []data.RoutePoint{{1000, 49, 118}, {100, 113, 661}}},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			w, db, g := setup(t)
+			for i, entry := range tc.entries {
+				warp, ok := g.WarpAt(entry.Floor, entry.X, entry.Y)
+				if !ok || (data.RoutePoint{warp.ToFloor, warp.ToX, warp.ToY}) != tc.starts[i+1] {
+					t.Fatalf("landing %d: %+v %v", i, warp, ok)
+				}
+			}
+			for i, start := range tc.starts {
+				if _, ok := g.WarpAt(start.Floor, start.X, start.Y); ok {
+					t.Fatalf("candidate %d is a warp entry", i)
+				}
+				c := newChar(t, db, fmt.Sprintf("traffic%d", i), start.Floor, start.X, start.Y)
+				cl := &fakeClient{}
+				w.Enter(c, cl)
+				cl.take()
+				w.QuestRoute(int(c.ID), cl, 100+i, tc.id)
+				got, ok := find[*proto.QuestRouteResult](cl.take())
+				if !ok || !got.OK || got.Candidate != i || len(got.Segments) != 0 {
+					t.Fatalf("candidate %d: %+v", i, got)
+				}
+			}
+		})
+	}
+}
+
+func TestTrafficRouteFromAdjacentPointUsesSameFloorCandidate(t *testing.T) {
+	for _, tc := range []struct {
+		id         string
+		from, goal data.RoutePoint
+		candidate  int
+	}{
+		{"hotel-katan", data.RoutePoint{100, 620, 192}, data.RoutePoint{100, 621, 192}, 1},
+		{"samgir-manor", data.RoutePoint{100, 637, 491}, data.RoutePoint{100, 637, 492}, 1},
+		{"kakara-manor", data.RoutePoint{4030, 60, 34}, data.RoutePoint{4030, 61, 34}, 2},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			w, db, _ := setup(t)
+			c := newChar(t, db, "trafficnear", tc.from.Floor, tc.from.X, tc.from.Y)
+			cl := &fakeClient{}
+			w.Enter(c, cl)
+			cl.take()
+			w.QuestRoute(int(c.ID), cl, 111, tc.id)
+			got, ok := find[*proto.QuestRouteResult](cl.take())
+			if !ok || !got.OK || got.Candidate != tc.candidate || len(got.Segments) != 1 || got.Segments[0].Kind != "walk" || got.Segments[0].To != routePoint(tc.goal) {
+				t.Fatalf("wrong nearby candidate: %+v", got)
+			}
+		})
+	}
+}
+
+func TestTrafficRouteFallsBackWhenSameFloorCandidateIsIsolated(t *testing.T) {
+	floor := func(id int, tiles ...uint16) *data.Floor {
+		return &data.Floor{ID: id, W: len(tiles), H: 1, Tiles: tiles, Objs: make([]uint16, len(tiles))}
+	}
+	// The same-floor candidate x=4 is separated by an unwalkable tile.
+	// The only way forward is a declared warp at x=1 to the next floor.
+	g := &data.Game{
+		Floors: map[int]*data.Floor{1: floor(1, 1, 1, 0, 1, 1), 2: floor(2, 1, 1)},
+		Tiles:  data.TileSet{0: {Walkable: 1}, 1: {Walkable: 1}},
+		Warps:  map[int]map[[2]int]data.Warp{1: {{1, 0}: {ToFloor: 2, ToX: 0, ToY: 0}}},
+	}
+	origin := data.RoutePoint{1, 0, 0}
+	goals := []data.RoutePoint{{1, 4, 0}, {2, 1, 0}}
+	plan, ok := nearestQuestRouteStart(g, origin, goals, true)
+	if !ok || plan.Candidate != 1 || plan.Transitions != 1 {
+		t.Fatalf("expected reachable later candidate through warp: %+v (%v)", plan, ok)
+	}
+	segments, ok := routeSegments(g, plan.Points)
+	if !ok || len(segments) != 2 || segments[0].Kind != "warp" || segments[0].Enter != routePoint(data.RoutePoint{1, 1, 0}) || segments[0].To != routePoint(data.RoutePoint{2, 0, 0}) || segments[1].To != routePoint(goals[1]) {
+		t.Fatalf("fallback must follow the declared warp: %+v (%v)", segments, ok)
+	}
+}

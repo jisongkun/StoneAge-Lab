@@ -4,11 +4,12 @@ import type { S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
-import { hotelKatanStart, hotelKatanEnd, hotelKatanScript } from "./quest-hotel-katan.ts";
-import { samgirManorStart, samgirManorEnd, samgirManorScript, kakaraManorStart, kakaraManorEnd, kakaraManorScript } from "./quest-manors.ts";
+import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
+import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd } from "./quest-manors.ts";
+import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas";
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -41,6 +42,9 @@ export const runnableTasks = [
   { id: "kakara-manor", title: "卡村到卡庄", action: "运行卡村到卡庄", name: "卡村到卡庄", category: "南岛",
     aliases: ["卡村→卡庄"], locations: ["卡村", "卡庄"], rewards: [],
     summary: "交通路线：从卡村前往卡庄（49,34），无道具奖励。" },
+  { id: "samgir-marinas", title: "萨姆吉尔村到玛丽娜丝渔村", action: "运行萨姆吉尔村到玛丽娜丝渔村", name: "萨姆吉尔村到玛丽娜丝渔村", category: "南岛",
+    aliases: ["萨村到渔村"], locations: ["萨姆吉尔村", "玛丽娜丝渔村", "萨村", "渔村"], rewards: [],
+    summary: "交通路线：从萨姆吉尔村前往玛丽娜丝渔村（67,63），无道具奖励。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -184,9 +188,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
     scenic: [scenicStart],
-    "hotel-katan": [hotelKatanStart],
-    "samgir-manor": [samgirManorStart],
-    "kakara-manor": [kakaraManorStart],
+    "hotel-katan": hotelKatanCandidates.map(candidate => candidate.start),
+    "samgir-manor": samgirManorCandidates.map(candidate => candidate.start),
+    "kakara-manor": kakaraManorCandidates.map(candidate => candidate.start),
+    "samgir-marinas": samgirMarinasCandidates.map(candidate => candidate.start),
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -268,9 +273,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       let program;
       if (quest === "friendship") program = parseQuestProgram(friendshipScript);
       if (quest === "scenic") program = parseQuestProgram(scenicScript);
-      if (quest === "hotel-katan") program = parseQuestProgram(hotelKatanScript);
-      if (quest === "samgir-manor") program = parseQuestProgram(samgirManorScript);
-      if (quest === "kakara-manor") program = parseQuestProgram(kakaraManorScript);
+      const traffic = quest === "hotel-katan" ? hotelKatanCandidates
+        : quest === "samgir-manor" ? samgirManorCandidates
+        : quest === "kakara-manor" ? kakaraManorCandidates
+        : quest === "samgir-marinas" ? samgirMarinasCandidates : null;
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -304,9 +310,12 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "正在规划前往任务入口的路线…";
         const route = await host.route(quest, port, controller.signal);
         if (!route.ok) throw new Error(route.message || "没有可用路线");
+        const goal = goals[quest][route.candidate];
+        const endpoint = route.segments.at(-1)?.to ?? route.origin;
+        if (traffic && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
         status.textContent = "正在前往任务入口…";
         await runQuestRoute(route.segments, route.origin, port, controller.signal);
-        const goal = goals[quest][route.candidate], arrived = port.view();
+        const arrived = port.view();
         if (!goal || !arrived || arrived.floor !== goal.floor || arrived.x !== goal.x || arrived.y !== goal.y || arrived.moving || arrived.fighting) throw new Error("未到达任务入口，任务停止");
         // A second session snapshot follows all Move messages on the socket. It
         // confirms arrival on the server, including the zero-step case.
@@ -320,6 +329,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         controller.signal.throwIfAborted();
         const confirmed = await host.route(quest, port, controller.signal);
         if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
+        if (traffic) program = parseQuestProgram(traffic[route.candidate].script);
         port = open();
         activePort = port;
       }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
@@ -335,14 +345,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
-      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor") {
-        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd : kakaraManorEnd;
+      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor" || quest === "samgir-marinas") {
+        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd : quest === "kakara-manor" ? kakaraManorEnd : samgirMarinasEnd;
         status.textContent = "正在向服务器核对终点坐标…";
         const { ok, origin } = await host.route(quest, port, controller.signal);
         if (!ok || origin.floor !== end.floor || origin.x !== end.x || origin.y !== end.y) {
           throw new Error("服务器尚未确认抵达终点");
         }
-        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园" : "卡庄";
+        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园" : quest === "kakara-manor" ? "卡庄" : "玛丽娜丝渔村";
         status.textContent = `已到达${destination}（${end.x},${end.y}）`;
       } else if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";

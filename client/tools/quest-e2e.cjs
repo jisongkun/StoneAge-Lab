@@ -30,10 +30,14 @@ const CASES = {
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
+  'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
   'samgir-manor': { title: '运行萨村到萨村庄园', alias: '萨村→萨村庄园', floor: 1000, x: 92, y: 100, kind: 'travel', end: {floor:1040,x:28,y:41}, expected: '已到达萨村庄园（28,41）', minMoves: 136, floorSequence: [1000,100,1040] },
+  'samgir-manor-mid': { title: '运行萨村到萨村庄园', alias: '萨村→萨村庄园', floor: 100, x: 637, y: 491, kind: 'travel', end: {floor:1040,x:28,y:41}, expected: '已到达萨村庄园（28,41）', minMoves: 2, floorSequence: [100,1040], entry: {candidate:1, goal:{floor:100,x:637,y:492}} },
+  'samgir-marinas': { title: '运行萨姆吉尔村到玛丽娜丝渔村', alias: '萨村到渔村', floor: 1000, x: 92, y: 100, kind: 'travel', end: {floor:2000,x:67,y:63}, expected: '已到达玛丽娜丝渔村（67,63）', minMoves: 640, floorSequence: [1000,100,2000], entry: {candidate:0, goal:{floor:1000,x:92,y:99}} },
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
+  'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'kakara-manor'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor'];
 
 function parseArgs(args) {
   const options = {};
@@ -397,7 +401,18 @@ async function runCase(id, opts) {
       if (def.alias) await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(def.alias);
       await page.getByRole('button',{name:def.title,exact:true}).click();
       if (def.kind === 'scenic' || def.kind === 'travel') {
-        await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && m.segments?.length > 0);
+        const first = await trace.evt('QuestRouteResult', m => m.request === 1);
+        assert.equal(first.ok,true,first.message);
+        assert.ok(first.segments?.length > 0);
+        if (def.entry) {
+          assert.equal(first.candidate ?? 0,def.entry.candidate);
+          assert.deepEqual(first.segments.at(-1).to,def.entry.goal);
+          const confirmed = await trace.evt('QuestRouteResult', m => m.request === 2);
+          assert.equal(confirmed.ok,true,confirmed.message);
+          assert.equal(confirmed.candidate ?? 0,def.entry.candidate);
+          assert.deepEqual(confirmed.origin,def.entry.goal);
+          assert.equal(confirmed.segments?.length ?? 0,0);
+        }
         await waitForPreset(stop, status, def.expected, def.kind === 'travel' ? 120000 : 30000);
         const terminal = await trace.evt('QuestRouteResult', m => m.request === 3);
         assert.deepEqual(terminal.origin, def.end);
@@ -471,6 +486,7 @@ async function runCase(id, opts) {
       ...(petBatch ? {petBatch} : {}),
       ...(turn ? {turn} : {}),
       ...(def.end ? {destination:def.end} : {}),
+      ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
     if (page && !page.isClosed()) {

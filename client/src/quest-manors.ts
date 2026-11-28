@@ -132,3 +132,15 @@ walkpos 51,34
 walkpos 49,34
 end
 `;
+
+// Candidate order must match QuestRoute's server-side goals.
+export const samgirManorCandidates = [
+  { start: samgirManorStart, script: samgirManorScript },
+  { start: { floor: 100, x: 637, y: 492 }, script: samgirManorScript.slice(samgirManorScript.indexOf("waitmap 100,10")) },
+  { start: { floor: 1040, x: 24, y: 41 }, script: samgirManorScript.slice(samgirManorScript.indexOf("waitmap 1040,10")) },
+] as const;
+export const kakaraManorCandidates = [
+  { start: kakaraManorStart, script: kakaraManorScript },
+  { start: { floor: 200, x: 304, y: 600 }, script: kakaraManorScript.slice(kakaraManorScript.indexOf("waitmap 200,10")) },
+  { start: { floor: 4030, x: 61, y: 34 }, script: kakaraManorScript.slice(kakaraManorScript.indexOf("waitmap 4030,10")) },
+] as const;

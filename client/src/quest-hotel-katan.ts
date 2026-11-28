@@ -90,3 +90,10 @@ walkpos 71,102
 walkpos 74,102
 end
 `;
+
+// Candidate order must match QuestRoute's server-side goals.
+export const hotelKatanCandidates = [
+  { start: hotelKatanStart, script: hotelKatanScript },
+  { start: { floor: 100, x: 621, y: 192 }, script: hotelKatanScript.slice(hotelKatanScript.indexOf("waitmap 100,10")) },
+  { start: { floor: 1400, x: 71, y: 115 }, script: hotelKatanScript.slice(hotelKatanScript.indexOf("waitmap 1400,10")) },
+] as const;

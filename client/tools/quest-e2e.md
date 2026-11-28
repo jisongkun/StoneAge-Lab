@@ -28,6 +28,8 @@ Every case starts its own loopback-only server, fresh SQLite database, generated
 - `scenic`: search using the original script alias, approach the route entrance from an adjacent tile, and confirm the server reports floor 1000 (78,69) on arrival.
 - `hotel-katan`: search by alias, start adjacent to the entrance, verify the route moves through floors 1300, 100, and 1400, and confirm the server reports arrival at (74,102) with no chat or NPC requests.
 - `samgir-manor`, `kakara-manor`: find either route by its original alias and start on an adjacent tile. Verify both transitions and the authoritative endpoints at floor 1040 (28,41) and floor 4030 (49,34).
+- `hotel-katan-mid`, `samgir-manor-mid`, `kakara-manor-last`: start a tile away from a later waypoint. Check the first route's selected waypoint, server confirmation on reaching it, and the remaining route through the expected floors. Select these shorter entry variants with `--cases`.
+- `samgir-marinas`: search by the native route alias and start adjacent to the original Samgir point. Check the server-confirmed entrance, both transitions through floor 100 to floor 2000, and arrival at (67,63).
 - `pet`: seed a temporary pair of ordinary pets, enable the in-game switch and verify a server-confirmed automatic rotation before encounter movement.
 - `pet-assa`: seed two ordinary pets and confirm the empty-slot and display-name branches, one native rename, and one native battle selection even when the instruction is repeated. Relog to check the name and selected battle pet.
 - `pet-batch`: preview server-derived nicknames for two pets, apply them with one click, verify each native request and the server's confirmed names, then relog.

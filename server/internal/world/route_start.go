@@ -42,10 +42,41 @@ func routeSegments(g *data.Game, points []data.RoutePoint) ([]proto.RouteSegment
 	return out, true
 }
 
+// nearestQuestRouteStart keeps candidate indices in the original goal order.
+func nearestQuestRouteStart(g *data.Game, origin data.RoutePoint, goals []data.RoutePoint, traffic bool) (data.RouteStartPlan, bool) {
+	candidates := goals
+	indices := make([]int, len(goals))
+	for i := range indices {
+		indices[i] = i
+	}
+	if traffic {
+		var sameFloor []data.RoutePoint
+		var sameFloorIndices []int
+		for i, goal := range goals {
+			if goal.Floor == origin.Floor {
+				sameFloor = append(sameFloor, goal)
+				sameFloorIndices = append(sameFloorIndices, i)
+			}
+		}
+		if len(sameFloor) > 0 {
+			candidates, indices = sameFloor, sameFloorIndices
+		}
+	}
+	plan, ok := g.NearestRouteStart(origin, candidates)
+	if !ok && len(candidates) < len(goals) {
+		return g.NearestRouteStart(origin, goals)
+	}
+	if ok {
+		plan.Candidate = indices[plan.Candidate]
+	}
+	return plan, ok
+}
+
 // QuestRoute snapshots the authenticated entity and refuses stale results.
 func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	result := &proto.QuestRouteResult{Request: request}
 	var goals []data.RoutePoint
+	traffic := false
 	switch quest {
 	case "friendship":
 		goals = []data.RoutePoint{{Floor: 1006, X: 15, Y: 22}}
@@ -55,12 +86,18 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 1400, X: 70, Y: 90}}
 	case "herb":
 		goals = []data.RoutePoint{{Floor: 3110, X: 15, Y: 15}}
+	case "samgir-marinas":
+		traffic = true
+		goals = []data.RoutePoint{{Floor: 1000, X: 92, Y: 99}, {Floor: 100, X: 637, Y: 493}, {Floor: 2000, X: 107, Y: 80}}
 	case "samgir-manor":
-		goals = []data.RoutePoint{{Floor: 1000, X: 93, Y: 101}}
+		traffic = true
+		goals = []data.RoutePoint{{Floor: 1000, X: 93, Y: 101}, {Floor: 100, X: 637, Y: 492}, {Floor: 1040, X: 24, Y: 41}}
 	case "kakara-manor":
-		goals = []data.RoutePoint{{Floor: 4000, X: 67, Y: 57}}
+		traffic = true
+		goals = []data.RoutePoint{{Floor: 4000, X: 67, Y: 57}, {Floor: 200, X: 304, Y: 600}, {Floor: 4030, X: 61, Y: 34}}
 	case "hotel-katan":
-		goals = []data.RoutePoint{{Floor: 1300, X: 27, Y: 23}}
+		traffic = true
+		goals = []data.RoutePoint{{Floor: 1300, X: 27, Y: 23}, {Floor: 100, X: 621, Y: 192}, {Floor: 1400, X: 71, Y: 115}}
 	case "scenic":
 		goals = []data.RoutePoint{{Floor: 1000, X: 90, Y: 99}}
 	default:
@@ -90,7 +127,7 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		client.Send(result)
 		return
 	}
-	plan, ok := w.game.NearestRouteStart(origin, goals)
+	plan, ok := nearestQuestRouteStart(w.game, origin, goals, traffic)
 	if ok {
 		result.Segments, ok = routeSegments(w.game, plan.Points)
 	}
