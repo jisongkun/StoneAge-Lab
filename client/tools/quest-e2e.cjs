@@ -1,0 +1,302 @@
+#!/usr/bin/env node
+/* Isolated native browser regression. No archive script is executed by this tool. */
+const assert = require('node:assert/strict');
+const { spawn, execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const { createWriteStream, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
+const { readFile } = require('node:fs/promises');
+const { createServer } = require('node:net');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
+
+// One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
+const CASES = {
+  herb: { title: '运行塔姆塔姆的药草', floor: 3110, x: 15, y: 17, kind: 'complete', reward: 2427, consumed: [2401], events: [1], expected: '任务已完成，已收到老爷爷的护身符', minMoves: 550 },
+  axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
+  letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
+  battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
+  pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
+};
+const DEFAULT_CASES = ['herb', 'axe', 'letter', 'battle'];
+
+function parseArgs(args) {
+  const options = {};
+  const allowed = new Set(['--source','--client','--server','--go','--playwright','--chrome','--sqlite','--out','--parallel','--cases']);
+  for (let i = 0; i < args.length; i += 2) {
+    const key = args[i], value = args[i + 1];
+    if (!allowed.has(key) || !value || value.startsWith('--') || key in options) throw Error(`Invalid or duplicate option: ${key}`);
+    options[key] = value;
+  }
+  const parallel = Number(options['--parallel'] || 2);
+  if (!Number.isInteger(parallel) || parallel < 1 || parallel > 4) throw Error('parallel must be an integer from 1 to 4');
+  const cases = options['--cases'] ? options['--cases'].split(',') : DEFAULT_CASES;
+  if (!cases.length || cases.some(id => !CASES[id]) || new Set(cases).size !== cases.length) throw Error('unknown, empty or duplicate case');
+  return { options, parallel, cases };
+}
+async function runJobs(ids, limit, run) {
+  const results = new Array(ids.length); let next = 0;
+  await Promise.all(Array.from({length: Math.min(limit, ids.length)}, async () => {
+    while (next < ids.length) {
+      const i = next++, id = ids[i];
+      try { results[i] = await run(id); }
+      catch (error) { results[i] = {id, status: 'failed', error: error instanceof Error ? error.message : String(error)}; }
+    }
+  }));
+  return results;
+}
+module.exports = { parseArgs, runJobs, battleOverlay, launchGame };
+
+const md5 = value => createHash('md5').update(value).digest('hex');
+const password = 'LocalFixture48', secret = 'LocalFixture61';
+const user = {account: 'questfixture', name: '测试任务角色'};
+async function waitFor(fn, description, limit = 15000) {
+  const end = Date.now() + limit;
+  while (Date.now() < end) { const result = await fn(); if (result) return result; await delay(40); }
+  throw Error(`Timed out waiting for ${description}`);
+}
+async function freePort() {
+  const server = createServer();
+  await new Promise((yes, no) => server.once('error', no).listen(0, '127.0.0.1', yes));
+  const port = server.address().port;
+  await new Promise(yes => server.close(yes));
+  return port;
+}
+function battleOverlay(data, dir) {
+  const target = join(dir, 'encounter-data');
+  // Go's WalkDir does not descend through symlinked directories. Copy the
+  // data into the fixture before changing the encounter table.
+  cpSync(data, target, {recursive:true, dereference:true});
+  // One deterministic level-120 encounter on the first step, avoiding modifications to source data.
+  writeFileSync(join(target, 'battle', 'encount.txt'), '2001,1400,69,91,69,91,120,120,1,200,88,,,,,,,,,,100,,,,,,,,,\n');
+  return target;
+}
+async function launchGame(opts, def, dir, port) {
+  const data = def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
+  const yaml = [
+    `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
+    `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
+    '  battleSpeed: 12', '  walkSpeed: 3', '  turnTime: 30', `  encounterRate: ${def.kind === 'battle' ? 1 : 0}`, '',
+  ].join('\n');
+  writeFileSync(join(dir, 'config.yaml'), yaml);
+  const log = createWriteStream(join(dir, 'server.log'));
+  const env = {...process.env}; delete env.STONEAGE_ADMIN_ADDR;
+  const proc = spawn(opts.server, [], {cwd: dir, env});
+  let launchError = null; proc.once('error', error => { launchError = error; });
+  proc.stdout.pipe(log); proc.stderr.pipe(log);
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    await waitFor(async () => {
+      if (launchError) throw Error(`Server failed to start: ${launchError.message}`);
+      if (proc.exitCode !== null) throw Error(`Server exited ${proc.exitCode}: ${(await readFile(join(dir, 'server.log'), 'utf8')).slice(-2000)}`);
+      try { return (await fetch(url, {signal: AbortSignal.timeout(1000)})).ok; } catch { return false; }
+    }, 'local server', 30000);
+    return proc;
+  } catch (e) { proc.kill('SIGINT'); throw e; }
+}
+async function stopGame(proc) {
+  if (!proc || proc.exitCode !== null) return;
+  await new Promise(resolveDone => {
+    const timer = setTimeout(() => { proc.kill('SIGKILL'); resolveDone(); }, 5000);
+    proc.once('exit', () => { clearTimeout(timer); resolveDone(); }); proc.kill('SIGINT');
+  });
+}
+async function seedCharacter(url) {
+  const socket = new WebSocket(url.replace('http:', 'ws:') + '/ws'), messages = [];
+  socket.addEventListener('message', event => messages.push(JSON.parse(event.data)));
+  const recv = async type => { const m = await waitFor(() => messages.find(m => m.t === type), type); assert.equal(m.ok ?? true, true, m.message); return m; };
+  try {
+    await recv('Hello'); socket.send(JSON.stringify({t:'Register', account:user.account, password:md5(password), secret:md5(secret)}));
+    await recv('AuthResult'); const list = await recv('ServerList');
+    socket.send(JSON.stringify({t:'SelectLine', id:list.groups[0].lines[0].id})); await recv('LineSelected');
+    socket.send(JSON.stringify({t:'CharCreate', name:user.name, sprite:100000, face:30007, vital:10, str:10, tgh:0, dex:0, earth:10, water:0, fire:0, wind:0, hometown:0}));
+    return (await recv('CharCreateResult')).id;
+  } finally { socket.close(); }
+}
+function traceSocket(page, errors, port) {
+  const received = [], sent = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('404 (Not Found)')) errors.push(msg.text()); });
+  page.on('websocket', socket => {
+    const u = new URL(socket.url());
+    if (u.hostname !== '127.0.0.1' || Number(u.port) !== port) { errors.push('Unexpected WebSocket endpoint'); return; }
+    socket.on('framereceived', ({payload}) => { try { received.push(JSON.parse(payload)); } catch { errors.push('Invalid server frame'); } });
+    socket.on('framesent', ({payload}) => { try { const {password,secret,...message} = JSON.parse(payload); sent.push({...message, receivedAt: Date.now()}); } catch { errors.push('Invalid client frame'); } });
+  });
+  return { received, sent, evt: (type, pred = () => true, limit) => waitFor(() => received.find(m => m.t === type && pred(m)), type, limit) };
+}
+async function clickHit(page, id) {
+  await page.waitForFunction(id => window.sa?.ui.hits.some(hit => hit.id === id), id);
+  const [x,y] = await page.evaluate(id => { const h = window.sa.ui.hits.find(h => h.id === id), r = document.querySelector('#view').getBoundingClientRect(); return [r.x+(h.x1+h.x2)/1600*r.width, r.y+(h.y1+h.y2)/1200*r.height]; }, id);
+  await page.mouse.click(x,y);
+}
+async function login(page, url, trace, floor) {
+  await page.goto(url); await page.waitForFunction(() => window.sa?.screen.constructor.name === 'LoginScreen');
+  await page.locator('.stage input[type=text]').fill(user.account);
+  await page.locator('.stage input[type=password]').fill(password); await page.locator('.stage input[type=password]').press('Enter');
+  assert.equal((await trace.evt('AuthResult')).ok, true); await clickHit(page,'item0');
+  await page.waitForFunction(() => window.sa?.screen.group === 0); await clickHit(page,'item0');
+  await trace.evt('CharListResult', m => m.chars?.some(c => c.name === user.name)); await clickHit(page,'login0');
+  const arrival = await trace.evt('EnterFloor'); assert.equal(arrival.floor, floor); assert.equal(arrival.step, 87);
+  await trace.evt('Status', m => m.name === user.name); await trace.evt('Pets'); await trace.evt('QuestLog');
+  await page.waitForFunction(() => document.querySelector('#assistant-status')?.dataset.state === 'map');
+}
+function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !m.items.some(i => def.consumed.includes(i.id)); }
+function hasEvents(m, def) { return def.events.every(id => m.quests?.some(q => q.id === id && q.state === '已完成')); }
+async function checkComplete(trace, def) { await trace.evt('Inventory', m => hasReward(m,def)); await trace.evt('QuestLog', m => hasEvents(m,def)); }
+async function waitForPreset(stop, status, expected, limit) {
+  await waitFor(() => stop.isEnabled(), 'preset start', 10000);
+  await waitFor(() => stop.isDisabled(), 'preset finish', limit);
+  const actual = await status.textContent();
+  assert.equal(actual, expected, `Preset stopped: ${actual}`);
+}
+
+async function runCase(id, opts) {
+  const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
+  const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
+  let proc, browser, page, trace, initialMoves = null, resumedMoves = null;
+  try {
+    proc = await launchGame(opts, def, dir, port);
+    const charId = await seedCharacter(url);
+    let petSql = '';
+    if (def.kind === 'pet') {
+      const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
+      petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
+    }
+    execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${petSql} WHERE id=${Number(charId)}`]);
+    browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+    const context = await browser.newContext({viewport:{width:1440,height:900}});
+    await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
+    await context.routeWebSocket(u => u.hostname !== '127.0.0.1' || Number(u.port) !== port, ws => ws.close());
+    page = await context.newPage(); trace = traceSocket(page, errors, port);
+    await login(page,url,trace,def.floor);
+    const initial = await trace.evt('Status'); assert.equal(initial.level,1);
+    assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
+    if (def.kind === 'pet') {
+      assert.equal((await trace.evt('Pets')).battle ?? 0,0);
+      await page.locator('#assistant-tab-pets').click();
+      await page.getByRole('button',{name:'打开宠物窗口',exact:true}).click(); await clickHit(page,'pet-auto-rotate');
+      await page.getByRole('button',{name:'打开宠物窗口',exact:true}).click(); await page.locator('#assistant-tab-character').click();
+      const encounter = page.locator('[data-assistant-action="encounter"]'); await encounter.click();
+      const change = await waitFor(() => trace.sent.find(m => m.t === 'PetState' && m.automatic === true), 'automatic PetState');
+      assert.equal(change.slot,1); await trace.evt('Pets', m => m.battle === 1 && m.pets.some(p => p.slot === 1));
+      const move = await waitFor(() => trace.sent.find(m => m.t === 'Move'), 'movement after pet change');
+      assert.ok(move.receivedAt >= change.receivedAt); assert.equal(trace.sent.filter(m => m.t === 'PetState' && m.automatic).length,1);
+      await encounter.click();
+    } else {
+      await page.locator('#assistant-tab-tasks').click();
+      const stop = page.getByRole('button',{name:'停止任务',exact:true}), status = page.locator('#assistant-tasks p[role=status]').first();
+      await page.getByRole('button',{name:def.title,exact:true}).click();
+      if (def.kind === 'battle') {
+        await trace.evt('BattleStart', m => !m.watch && !m.event, 30000);
+        await status.filter({hasText:'战斗中'}).waitFor({timeout:10000});
+        const count = trace.sent.filter(m => m.t === 'Move').length; assert.equal(count,1);
+        await delay(750); assert.equal(trace.sent.filter(m => m.t === 'Move').length,count);
+        assert.ok(!trace.sent.some(m => m.t === 'BattleCommand'));
+        for (let i=0; i<4 && !trace.received.some(m => m.t === 'BattleEnd'); i++) { await clickHit(page,'b-escape'); await delay(2200); }
+        assert.equal((await trace.evt('BattleEnd')).result,'escape');
+        await waitFor(() => trace.sent.filter(m => m.t === 'QuestRouteReq').length > 1,'route replan');
+        const route = await trace.evt('QuestRouteResult',m => m.request === 2 && m.ok);
+        assert.deepEqual(route.origin,{floor:1400,x:69,y:91});
+        await waitFor(() => trace.sent.filter(m => m.t === 'Move').length > count,'movement after battle');
+        await stop.click(); await status.filter({hasText:'已手动停止任务'}).waitFor();
+      } else if (def.kind === 'resume') {
+        await waitFor(async () => {
+          const frame = trace.received.find(m => m.t === 'Inventory' && m.items?.some(i => i.id === def.checkpoint));
+          if (frame) return frame;
+          if (await stop.isDisabled()) throw Error(`Preset stopped before checkpoint: ${await status.textContent()}`);
+          return undefined;
+        }, 'intermediate item', 135000);
+        await delay(650); await stop.click(); await status.filter({hasText:'已手动停止任务'}).waitFor();
+        initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+        assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+        assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+        await page.close(); const again = await context.newPage(), resumed = traceSocket(again,errors,port);
+        page = again; trace = resumed;
+        await login(again,url,resumed,def.resumeFloor); await resumed.evt('Inventory', m => m.items?.some(i => i.id === def.checkpoint));
+        await again.locator('#assistant-tab-tasks').click(); await again.getByRole('button',{name:def.title,exact:true}).click();
+        await waitForPreset(again.getByRole('button',{name:'停止任务',exact:true}), again.locator('#assistant-tasks p[role=status]').first(), def.expected, 240000);
+        await checkComplete(resumed,def);
+        resumedMoves = resumed.sent.filter(m => m.t === 'Move').length;
+        assert.equal(resumed.received.filter(m => m.t === 'NpcWindow' && m.text.includes('你能不能听听我的请求')).length,0);
+        assert.ok(!resumed.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+      } else {
+        await trace.evt('QuestRouteResult', m => m.request === 1 && m.ok && m.segments.length > 0);
+        await waitForPreset(stop, status, def.expected, 180000);
+        await checkComplete(trace,def); assert.ok(trace.sent.filter(m => m.t === 'Move').length >= def.minMoves);
+      }
+    }
+    assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+    assert.ok(!trace.sent.some(m => m.t === 'GmCommand')); assert.deepEqual(errors,[]);
+    return {id,status:'passed',durationMs:Date.now()-started,scenario:def.kind,prepositioned:{floor:def.floor,x:def.x,y:def.y},
+      encounter:def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
+      ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
+      ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
+  } catch (error) {
+    if (page && !page.isClosed()) {
+      const state = await page.evaluate(() => ({
+        floor:window.sa?.field?.floor, x:window.sa?.field?.self?.x, y:window.sa?.field?.self?.y,
+        status:document.querySelector('#assistant-tasks p[role=status]')?.textContent,
+      })).catch(() => null);
+      writeFileSync(join(dir, 'diagnostic.json'), JSON.stringify({state, errors,
+        sentTypes:trace?.sent.slice(-30).map(m => m.t), receivedTypes:trace?.received.slice(-30).map(m => m.t),
+        recentMoves:trace?.sent.filter(m => m.t === 'Move').slice(-20).map(({x,y,dir}) => ({x,y,dir})),
+        recentCorrections:trace?.received.filter(m => m.t === 'PosCorrect').slice(-20).map(({x,y,dir}) => ({x,y,dir}))}, null, 2));
+      await page.screenshot({path:join(dir, 'failure.png'),timeout:5000}).catch(() => {});
+    }
+    throw error;
+  } finally { try { if (browser) await browser.close(); } finally { await stopGame(proc); } }
+}
+
+function prepare(args) {
+  const o = args.options, source = resolve(o['--source'] || process.cwd());
+  const playwright = o['--playwright'] || process.env.STONEAGE_E2E_PLAYWRIGHT;
+  const chrome = o['--chrome'] || process.env.STONEAGE_E2E_CHROME;
+  if (!playwright || !chrome || !o['--out']) throw Error('Required: --out DIR and --playwright PATH / STONEAGE_E2E_PLAYWRIGHT, --chrome PATH / STONEAGE_E2E_CHROME');
+  const runDir = mkdtempSync(join(tmpdir(), 'stoneage-e2e-'));
+  const client = o['--client'] ? resolve(o['--client']) : join(runDir,'client');
+  if (!o['--client']) {
+    cpSync(join(source,'client'), client, {recursive:true, filter: path => !path.includes('/dist/') && !path.endsWith('/dist')});
+    execFileSync(process.execPath,[join(client,'build.mjs')],{cwd:source,stdio:'pipe'});
+  }
+  if (!existsSync(join(client,'dist','main.js'))) throw Error('Provided client must include a built dist/main.js');
+  const server = o['--server'] ? resolve(o['--server']) : join(runDir,'saserver');
+  if (!o['--server']) execFileSync(o['--go'] || process.env.STONEAGE_E2E_GO || 'go', ['build','-mod=readonly','-o',server,'./cmd/saserver'], {
+    cwd:join(source,'server'), env:{...process.env,GOTOOLCHAIN:'local',GOPROXY:'off',GOSUMDB:'off'}, stdio:'pipe', timeout:180000,
+  });
+  let revision = null;
+  try { revision = execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); } catch {}
+  let release = null;
+  try { release = JSON.parse(readFileSync(join(client, 'release.json'), 'utf8')); } catch {}
+  const sha256 = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+  const artifactHashes = {clientMainSha256:sha256(join(client,'dist','main.js')), serverSha256:sha256(server)};
+  return {source, runDir, client, server, revision, release, artifactHashes, data:join(source,'gamedata'), assets:join(source,'assets'),
+    chromium:require(resolve(playwright)).chromium, chrome:resolve(chrome), sqlite:o['--sqlite'] || process.env.STONEAGE_E2E_SQLITE || 'sqlite3'};
+}
+async function main() {
+  if (process.argv.includes('--help')) {
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases herb,axe,letter,battle,pet]'); return;
+  }
+  const args = parseArgs(process.argv.slice(2));
+  if (!args.options['--out']) throw Error('Required: --out DIR');
+  const out = resolve(args.options['--out']);
+  mkdirSync(out,{recursive:true});
+  const report = {schema:1, kind:'isolated-native-preset-e2e', startedAt:new Date().toISOString(), archiveCoverage:'not assessed; static syntax candidates are not E2E results', cases:[]};
+  try {
+    const opts = prepare(args);
+    Object.assign(report,{source:opts.source,sourceRevision:opts.revision,client:opts.client,clientRelease:opts.release,server:opts.server,artifactHashes:opts.artifactHashes,runDir:opts.runDir,parallel:args.parallel});
+    report.cases = await runJobs(args.cases,args.parallel,async id => {
+      process.stderr.write(`Starting ${id}\n`);
+      try { const result = await runCase(id,opts); process.stderr.write(`Passed ${id}\n`); return result; }
+      catch (error) { process.stderr.write(`Failed ${id}: ${error instanceof Error ? error.message : String(error)}\n`); throw error; }
+    });
+    for (const result of report.cases) result.artifacts = join(opts.runDir, result.id);
+    if (report.cases.some(c => c.status !== 'passed')) process.exitCode = 1;
+  } catch (error) { report.error = error instanceof Error ? error.message : String(error); process.exitCode = 1; }
+  report.finishedAt = new Date().toISOString();
+  report.status = process.exitCode ? 'failed' : 'passed';
+  const output = join(out,'quest-e2e-report.json'); writeFileSync(output,JSON.stringify(report,null,2)+'\n');
+  console.log(output);
+  if (report.error) console.error(report.error);
+}
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

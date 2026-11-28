@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parseArgs, runJobs } = require('./quest-e2e.cjs');
+
+test('invalid concurrency and unknown or duplicate cases are rejected before launching anything', () => {
+  assert.throws(() => parseArgs(['--parallel','0']), /parallel/);
+  assert.throws(() => parseArgs(['--cases','herb,missing']), /case/);
+  assert.throws(() => parseArgs(['--cases','herb,herb']), /case/);
+});
+
+test('batch limits concurrency, preserves case order and reports every failure', async () => {
+  let active = 0, max = 0;
+  const out = await runJobs(['a','b','c'], 2, async name => {
+    max = Math.max(max, ++active);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    active--;
+    if (name === 'b') throw Error('broken case');
+    return { id: name, status: 'passed' };
+  });
+  assert.equal(max, 2);
+  assert.deepEqual(out.map(x => x.id), ['a','b','c']);
+  assert.equal(out[1].status, 'failed');
+  assert.match(out[1].error, /broken case/);
+});
+
+test('battle overlay contains real map directories and leaves the original encounter file unchanged', () => {
+  const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+  const { battleOverlay } = require('./quest-e2e.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-overlay-test-'));
+  const data = path.join(root, 'source'), run = path.join(root, 'case');
+  fs.mkdirSync(path.join(data, 'map', 'nested'), {recursive:true});
+  fs.mkdirSync(path.join(data, 'battle'), {recursive:true});
+  fs.writeFileSync(path.join(data, 'map', 'nested', 'mapfile'), 'map');
+  fs.writeFileSync(path.join(data, 'battle', 'encount.txt'), 'original');
+  const overlay = battleOverlay(data, run);
+  assert.equal(fs.lstatSync(path.join(overlay, 'map')).isDirectory(), true);
+  assert.equal(fs.readFileSync(path.join(overlay, 'map', 'nested', 'mapfile'), 'utf8'), 'map');
+  assert.equal(fs.readFileSync(path.join(data, 'battle', 'encount.txt'), 'utf8'), 'original');
+  assert.match(fs.readFileSync(path.join(overlay, 'battle', 'encount.txt'), 'utf8'), /^2001,/);
+  fs.rmSync(root, {recursive:true});
+});
+
+test('missing report directory fails without writing a report into the working directory', () => {
+  const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawnSync} = require('node:child_process');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-no-output-'));
+  const result = spawnSync(process.execPath, [path.join(__dirname,'quest-e2e.cjs'), '--cases','herb'], {cwd:temp,encoding:'utf8'});
+  assert.notEqual(result.status,0);
+  assert.equal(fs.existsSync(path.join(temp,'quest-e2e-report.json')),false);
+  fs.rmSync(temp,{recursive:true});
+});
+
+test('bootstrap failure writes a failed machine-readable report and exits nonzero', () => {
+  const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawnSync} = require('node:child_process');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-bootstrap-'));
+  const result = spawnSync(process.execPath, [path.join(__dirname,'quest-e2e.cjs'), '--out',temp, '--client',path.join(temp,'missing'), '--playwright',temp, '--chrome',temp], {encoding:'utf8'});
+  assert.notEqual(result.status,0);
+  const report = JSON.parse(fs.readFileSync(path.join(temp,'quest-e2e-report.json'),'utf8'));
+  assert.equal(report.status, 'failed');
+  assert.match(report.error,/built dist/);
+  fs.rmSync(temp,{recursive:true});
+});
+
+test('missing server executable becomes a reported case failure', async () => {
+  const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+  const { launchGame } = require('./quest-e2e.cjs');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-no-server-'));
+  const server = require('node:net').createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  await assert.rejects(launchGame({server:path.join(temp,'missing'), data:temp, assets:temp, client:temp}, {kind:'complete'}, temp, port), /failed to start/);
+  fs.rmSync(temp,{recursive:true});
+});
