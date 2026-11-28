@@ -1,0 +1,79 @@
+# 石器网页助手基础交付 Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+
+**Goal:** 在飞牛离线运行网页，能搜到本地攻略，并让内置任务从可达入口无缝启动，同时为旧脚本兼容和后续功能留出可验证的共同接口。
+
+**Architecture:** Go 的地图服务计算允许路径的步数与预计换图；浏览器继续使用原生移动、门楼对话及角色状态。百科内容从有来源的离线结构化资料包加载，所有搜索、媒体、脚本和 WebSocket 都由同一部署提供。
+
+**Tech Stack:** Go、TypeScript、原生 DOM、现有 WS/HTTP 路由、仓库内 JSON 资料与现有游戏资产。
+
+**Spec:** [StoneAge-Lab 网页助手产品设计](../specs/2026-11-29-stoneage-web-assistant-design.md)
+
+## Global Constraints
+
+- 保留原有 4:3 全高游戏、简体体验、12×演出与3×走路。运行时无公网依赖，在飞牛机器没有互联网出口的局域网工作。
+- 每个正常脚本步骤无需确认，当前角色必须用原生动作；用户能停止。抵达入口后以服务端楼层、坐标及任务阶段为准再启动。
+- “最近”按实际可通行步数，其次少换图，最后候选声明顺序。前置或阶段错的入口不参与，未证实的路线与脚本继续标注状态。
+- 本地收录按可核验来源与资料许可。自己的整理和游戏数据可落地，来源不作为运行依赖。无法取得正文时逐项记录，不拿只有标题的索引顶替资料内容。现有账号和正式存档保持独立于验收。
+- 各任务提交只包括其负责文件。已有未提交改动用于验收基线，避免修改或者顺带提交其他模块。
+- 命令：`node --test client/test/*.test.ts`；`cd server && go test -count=1 ./...`。默认 GO 不在 PATH 时可用当前主机已有的 Go 发行版。
+
+## Review Focus
+
+- 攻略可检索到标题、条件、奖励与正文。数字和简繁表记可用，站点入口不会产生外域请求。
+- 当前地图隔墙更近的入口不能胜出，楼梯和单向传送按实际落点计算；无路不能误启动。
+- 接近时遇敌、换图或取消不可启动错误角色的脚本。任务步骤已经完成时不重复领物或扣费。
+- 离线会话首次打开也必须可进入，包括网页、WebSocket、图片、字体、数据和播放资源。缓存命中不能掩盖错误。
+- 整份旧脚本超限、非法动作和缺失编码要给具体原因，失败前不发任何角色指令。
+
+### Task 1: 资料包与离线完整度
+
+**Files:** Create: `client/knowledge/catalog.json`、`client/knowledge/coverage.json`、`client/test/knowledge-catalog.test.ts`；可新增同目录分卷或仓库内可重复执行的资料生成工具。
+
+**Interfaces:** Produces: schema `{version:1, entries: [{id, category, era, title, aliases, summary, sections: [{title, text}], sources: [{label, url}], local?:{questLogId?, events?}}]}`。此处 URL 为出处静态信息。覆盖表按来源和条目标注 `ready`（有本地可读内容）、`needs-check` 或 `unavailable`。
+
+- [ ] 用测试确认弥生与日美子、泪之石、8.0 七任务有可读正文、出处与本服已知编号，文件内引用的本地附件存在，所有 `ready` 条目至少有一段正文。运行测试确认失败原因是资料包缺失。
+- [ ] 导入本地主机已保存的索引和可用原游戏数据。用历史攻略验证任务名称、前置、流程和收益，保存原创短整理；保留资料缺口。优先涵盖17173全部148入口及按版本整理的131条任务，按版本和来源去重并保留同名不同版本。分卷纳入物品、精灵魔法、宠物、骑乘、技能、地图、商店、料理、合成等已核的本服目录和事实。
+- [ ] 运行单项及全套测试，报告按分类的正文条目数和缺项。提交资料模块。
+
+### Task 2: 普通地图上的最近入口规划
+
+**Files:** Create: `server/internal/data/routeplan.go` 与对应测试；如需要可就地复用同包的已加载地图和传送点。
+
+**Interfaces:** Produces: `(*data.Game).NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (RouteStartPlan, bool)`，其中 `RoutePoint{Floor, X, Y int}`、`RouteStartPlan{Candidate int, Points []RoutePoint, Steps int, Transitions int}`。Points 是按原生移动顺序经过的格子，可含跨层落点。结果必须让调用方按路径分段。前置过滤由运行层完成。bool false 代表该规划没有验证出可达路线，页面据此不给开始指令。
+
+- [ ] 构造合成地图并写失败用例：被围住的近点输给可达远点；两点同长时少换图优先；正确经过单向传送，返向没有路；起点已是候选时零步；无路返回 false。补一个真实资料的同层或普通门楼案例。
+- [ ] 复用 TileSet.Walkable、Game.Warps 和静态 NPC 阻挡，沿普通走路方向和实际抵达的传送点查找。设有界状态访问并在失败时保守返回 false。只能规划，实际移动继续由客户端发正常动作。收费交通后续由声明该交通的任务路线提供并另测。
+- [ ] 运行单项目和 Go 全套，提交规划模块。
+
+### Task 3: 成人礼与任务入口的端到端接入
+
+**Files:** Modify: `proto/messages.json` 及生成文件、接收消息的服务端代码、`client/src/main.ts`、`client/src/quest-panel.ts`、`client/src/quest-runner.ts` 和路段适配；Tests: `client/test/quest-adult.test.ts`、独立浏览器流程。
+
+**Interfaces:** Consumes: Task 2；`adultQuestScript`、`adultQuestComplete` 与已有 QuestLog、Status、Inventory。为已登录角色新增带相关请求标记的路线规划查询，服务端从会话角色取得起点。响应只含正常可走的路线和所选候选，客户端逐段验证。
+
+- [ ] 首先以普通角色回归测试锁定原入口未接线和离入口不能开始的现状。新增至少两个起点、绕过假近、途中停止、无路、校验到达、开跑一次等断言。
+- [ ] 接成人礼宿主读取等级、背包与任务日志，已有仪玉和已领帽子阶段正确处理。路由步骤覆盖原生步行、普通传送、走到门卫、原生日志奖励核对。更换角色、地图或终止时不使用同屏旧响应。
+- [ ] 用独立数据库实跑友谊与成人礼。允许为隔离实例准备成人礼等级并在报告说明；验证29/30级、14/15个空位、15枚仪玉消耗、仪之兜到账和重登保持。提交本模块。
+
+### Task 4: 右侧离线百科和离线浏览验收
+
+**Files:** Create: `client/src/assistant-knowledge.ts`、`client/test/assistant-knowledge.test.ts` 及浏览器验收；Modify: 页面右栏挂载与必要的本地静态发布路由。
+
+**Interfaces:** Consumes: Task 1 的目录约定和现有角色任务信息。任务卡如果有 Task 3 的安全执行入口就调用它，资料条目自身可独立打开和检索。
+
+- [ ] 用测试确认首次访问能按任务、物品、精灵魔法和宠物搜索，打开正文和来源标识，无公网 fetch 或外域资源。
+- [ ] 本地渲染索引和正文，和本服任务状态连接。页面资源和请求指向本实例。来源可作为简短文字显示，客户端不打开公网链接。
+- [ ] 使用新浏览器会话屏蔽非本地出站，从登录、进入地图、打开百科搜索、打开攻略到运行已验任务操作一遍；若涉及容器发布，另查服务端没有依赖外网。提交本模块。
+
+### Task 5: 第一批发布闸门
+
+**Files:** Modify: `docs/master-plan.md` 与 `docs/legacy-assistant-compatibility.md` 的证据；OPSwiki 走自身规则。
+
+- [ ] 对照 PRD 和各独立模块，记录每一项浏览器 E2E 和断网证据，在目标飞牛发布之前确认现役设置、静态资源和可回滚包。
+- [ ] 按 OPSwiki 的既有部署流程发布已验收功能。验正式服游戏入口与对应资源、正常账户进图、右栏查攻略，回滚只在遗留问题无法上线时按既有规则。分清现网与离线实验环境。
+
+## 后续计划与整个 Goal
+
+本基础计划完成后继续执行完整设计。后续子计划依次覆盖真实 ASSA 长脚本（编码、窗口、等待、条件、变量、标签、调用和恢复）、STW/SaSH 兼容及验收语料、其余任务和战斗策略、抓宠和宠物管理、道具采购/料理/合成、组队与多角色队列、百科各类覆盖度、升级与全面离线发布。新的子计划从全功能清单和 PRD 的对应验收项拆分。第一批上线后 Goal 仍保持进行，直到完整覆盖逐项通过，或可核验地记录确实受限的项目。
