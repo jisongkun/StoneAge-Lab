@@ -1,4 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
+import { parseAssaSayLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 export type QuestStep =
@@ -8,6 +9,7 @@ export type QuestStep =
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "delay"; milliseconds: number }
+  | { kind: "say"; text: string }
   | { kind: "end" }
   | { kind: "label"; name: string }
   | { kind: "goto"; target: number; relative?: true }
@@ -68,6 +70,11 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  if (/^say(?:[ \t]|$)/i.test(line.slice(pos))) {
+    const text = parseAssaSayLine(line.slice(pos));
+    if (text === null) fail("say 需要单列普通文字，不能包含变量、控制字符或超出聊天长度");
+    return { kind: "say", text };
+  }
   const named = /^(label|goto)[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (named) return named[1].toLowerCase() === "label" ? { kind: "label", name: named[2] } : { kind: "goto", label: named[2] };
   const relativeGoto = /^goto[ \t]+([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));

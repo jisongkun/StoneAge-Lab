@@ -11,8 +11,9 @@
  * Quoted columns may contain commas, with the surrounding quotes removed. A
  * single quote outside a quoted column starts a comment. No code is evaluated.
  * Unknown names, malformed lexical syntax, and missing required operands are
- * reported on their source line. Column counts and values are not validated;
- * accepted syntax is not evidence that a line will work in a legacy client.
+ * reported on their source line. Apart from the conservative literal `say`
+ * subset, column counts and values are not validated; accepted syntax is not
+ * evidence that a line will work in a legacy client.
  */
 export interface AssaInstruction {
   line: number;
@@ -43,6 +44,17 @@ const knownCommands = new Set([
 ]);
 const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
 const ambiguousCommands = new Set(["ifitem", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label"]);
+
+/** Only the verified, unquoted literal form is safe to send without substitution. */
+export function isPlainAssaSay(text: string): boolean {
+  return !!text && text === text.trim() && text.length <= 120 &&
+    !/[\p{Cc}\p{Cf}\p{Cs},;'"\\@$%{}\[\]?#]/u.test(text) && !text.startsWith("/");
+}
+
+export function parseAssaSayLine(line: string): string | null {
+  const match = /^say[ \t]+(.*?)[ \t]*$/iu.exec(line);
+  return match && isPlainAssaSay(match[1]) ? match[1] : null;
+}
 
 /** Decode using the selected browser TextDecoder encoding. UTF-8 is the default;
  * no encoding detection is attempted. GB18030 and Big5 cannot reliably be
@@ -108,6 +120,11 @@ export function scanAssaScript(text: string): AssaScanResult {
     }
     const command = match[1].toLowerCase();
     const recognized = knownCommands.has(command);
+    if (command === "say" && parseAssaSayLine(content) === null) {
+      instructions.push({ line, source, command, args, recognized });
+      diagnostics.push({ line, code: "malformed-syntax", message: "say requires one unambiguous plain text column." });
+      continue;
+    }
     if (recognized && !noOperands.has(command) && (!args.length || (args.length === 1 && !args[0]))) {
       diagnostics.push({ line, code: "malformed-syntax", message: "Command requires at least one column." });
       continue;

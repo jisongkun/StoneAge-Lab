@@ -1,6 +1,7 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified } from "./localization.ts";
+import { isPlainAssaSay } from "./quest-assa.ts";
 
 export interface QuestView {
   floor: number;
@@ -18,6 +19,7 @@ export interface QuestPort {
   walk(x: number, y: number, direct?: boolean): "loading" | "started" | "blocked";
   interact(x: number, y: number): number | null;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
+  say?(text: string): boolean;
   stop(): void;
 }
 
@@ -127,6 +129,13 @@ export async function runQuestSteps(
         case "delay":
           await sleep(step.milliseconds, signal);
           break;
+        case "say": {
+          if (!isPlainAssaSay(step.text)) throw new Error("say 文字无效");
+          const current = view();
+          if (current.moving || current.fighting || current.dialog) throw new Error("角色当前不能发言");
+          if (!port.say || !port.say(step.text)) throw new Error("发言不可用或已被拒绝");
+          break;
+        }
         case "end":
           return;
         case "waitmap":
