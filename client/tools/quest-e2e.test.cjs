@@ -19,6 +19,11 @@ test('original shop command can be selected for isolated browser verification', 
   assert.ok(!parseArgs([]).cases.includes('shop-say'));
 });
 
+test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
+  assert.deepEqual(parseArgs(['--cases', 'npc-assa']).cases, ['npc-assa']);
+  assert.ok(!parseArgs([]).cases.includes('npc-assa'));
+});
+
 test('batch limits concurrency, preserves case order and reports every failure', async () => {
   let active = 0, max = 0;
   const out = await runJobs(['a','b','c'], 2, async name => {

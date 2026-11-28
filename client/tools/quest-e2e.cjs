@@ -22,6 +22,7 @@ const CASES = {
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
+  'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   scenic: { title: '运行萨姆吉尔村看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69} },
 };
 const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic'];
@@ -151,22 +152,47 @@ function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !
 function hasEvents(m, def) { return def.events.every(id => m.quests?.some(q => q.id === id && q.state === '已完成')); }
 async function checkComplete(trace, def) { await trace.evt('Inventory', m => hasReward(m,def)); await trace.evt('QuestLog', m => hasEvents(m,def)); }
 
-async function checkShopSay(page, trace) {
-  await page.evaluate(async () => {
+async function executeFixtureScript(page, source) {
+  return page.evaluate(async text => {
     const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
     const { openQuestPort } = await import(entry);
     const { parseQuestProgram } = await import(new URL('./quest-script.js', entry));
     const { runQuestSteps } = await import(new URL('./quest-runner.js', entry));
-    const { steps, lines } = parseQuestProgram('waitmap 5001,2\nsay buy\nend');
-    await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, undefined, lines);
-  });
+    const { steps, lines } = parseQuestProgram(text);
+    const visited = [];
+    await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, index => visited.push(lines[index]), lines);
+    return visited;
+  }, source);
+}
+
+async function checkShopSay(page, trace) {
+  const visitedLines = await executeFixtureScript(page,
+    'waitmap 5001,2\nsay buy\nwaitdlg 巫女,1,5,missing_shop\nend\nlabel missing_shop\nend');
+  assert.deepEqual(visitedLines, [1,2,3,4], 'The runner must match the new shop window without taking the timeout branch');
   const purchaseList = await trace.evt('ShopWindow', m => m.mode === 'buy');
   assert.equal(purchaseList.title, '巫女');
   assert.ok(purchaseList.items.some(item => /^精[灵靈]的羽毛$/.test(item.name) && item.price === 2000));
   await page.waitForFunction(() => window.sa?.shop.open && window.sa.shop.win?.mode === 'buy');
   assert.equal(trace.sent.filter(m => m.t === 'Chat' && m.channel === 'near' && m.text === 'buy').length, 1);
   assert.ok(!trace.sent.some(m => m.t === 'Talk' || m.t === 'NpcWindowReply'));
-  return {shop:purchaseList.title, mode:purchaseList.mode};
+  return {shop:purchaseList.title, mode:purchaseList.mode, matched:true};
+}
+
+async function checkNpcAssa(page, trace) {
+  await page.waitForFunction(() => [...window.sa.field.actors.values()]
+    .some(actor => actor.kind === 'npc' && actor.x === 57 && actor.y === 124));
+  const lines = await executeFixtureScript(page, [
+    'waitmap 1000,2', 'dir(57,124)', 'waitdlg ?,0,4', 'button 确定', 'waitdlg("这朵花")', 'button("OK")', 'end',
+  ].join('\n'));
+  assert.deepEqual(lines,[1,2,3,4,5,6,7]);
+  await trace.evt('Inventory', m => m.items?.some(item => item.id === 2415));
+  await page.evaluate(() => window.sa.app.net.send({t:'QuestReq'}));
+  await trace.evt('QuestLog', m => m.quests?.some(q => q.id === 2 && q.state === '进行中'));
+  const replies = trace.sent.filter(m => m.t === 'NpcWindowReply');
+  assert.deepEqual(replies.map(m => m.button), [4,1]);
+  const talk = trace.sent.find(m => m.t === 'Talk');
+  assert.ok(talk && replies.every(reply => reply.id === talk.id));
+  return {quest:2, receivedItem:2415, replies:replies.map(reply => reply.button)};
 }
 
 async function waitForPreset(stop, status, expected, limit) {
@@ -179,7 +205,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -202,6 +228,8 @@ async function runCase(id, opts) {
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
+    } else if (def.kind === 'npc-assa') {
+      npc = await checkNpcAssa(page, trace);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -284,6 +312,7 @@ async function runCase(id, opts) {
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(shop ? {shop} : {}),
+      ...(npc ? {npc} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
@@ -329,7 +358,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,npc-assa]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

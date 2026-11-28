@@ -1239,6 +1239,7 @@ export function openQuestPort(friendship: boolean): import("./quest-runner.ts").
       return {
         floor: f.floor, x: self.x, y: self.y, moving: f.questMoving(performance.now()),
         fighting: battle !== null, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
+        shop: modal?.kind === "shop" && shop.open ? shop.win : null,
       };
     },
     walk(x, y, direct) { return f.startQuestWalk(x, y, direct); },
