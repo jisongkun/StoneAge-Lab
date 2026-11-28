@@ -39,3 +39,18 @@ test("unsafe or malformed WebSocket overrides fall back to the default", () => {
   }
   assert.equal(resolveRuntimeURLs(withParams(https, { debug: "", ws: "ws://game.local/debug" })).socket, "wss://game.local/ws");
 });
+
+test("noncanonical absolute URLs with empty user information fall back", () => {
+  for (const assets of ["http://@192.168.1.5:8080/packs/", "http:////@192.168.1.5:8080/packs/"]) {
+    assert.equal(resolveRuntimeURLs(withParams(http, { assets })).assets, "/assets/", assets);
+  }
+  for (const ws of ["ws://@192.168.1.5:8080/debug", "ws:////@192.168.1.5:8080/debug", "ws:@192.168.1.5:8080/debug"]) {
+    assert.equal(resolveRuntimeURLs(withParams(http, { debug: "", ws })).socket, "ws://192.168.1.5:8080/ws", ws);
+  }
+});
+
+test("at signs in ordinary relative and absolute paths remain usable", () => {
+  assert.equal(resolveRuntimeURLs(withParams(http, { assets: "@packs/icons" })).assets, "http://192.168.1.5:8080/game/@packs/icons/");
+  assert.equal(resolveRuntimeURLs(withParams(http, { assets: "http://192.168.1.5:8080/@packs/" })).assets, "http://192.168.1.5:8080/@packs/");
+  assert.equal(resolveRuntimeURLs(withParams(http, { debug: "", ws: "/@debug" })).socket, "ws://192.168.1.5:8080/@debug");
+});

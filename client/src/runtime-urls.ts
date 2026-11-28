@@ -3,7 +3,7 @@ type RuntimeLocation = Pick<Location, "href" | "origin" | "protocol" | "host" | 
 // Reject ambiguous forms before URL parsing normalizes them.
 function usable(value: string | null): value is string {
   return value !== null && value.length > 0 && !/[\s\\\x00-\x1f\x7f]/.test(value) &&
-    !value.startsWith("//") && !/^[a-z][a-z\d+.-]*:\/\/[^/?#]*@/i.test(value);
+    !value.startsWith("//") && !/^[a-z][a-z\d+.-]*:\/*[^/?#]*@/i.test(value);
 }
 
 export function resolveRuntimeURLs(location: RuntimeLocation): { assets: string; socket: string } {
