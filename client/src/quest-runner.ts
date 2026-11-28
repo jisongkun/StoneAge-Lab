@@ -76,6 +76,7 @@ export async function runQuestSteps(
   port: QuestPort,
   signal: AbortSignal,
   progress?: (index: number, step: QuestStep) => void,
+  lines?: readonly number[],
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
@@ -85,9 +86,11 @@ export async function runQuestSteps(
     return current;
   }
 
+  let currentLine: number | undefined;
   try {
     for (const [index, step] of steps.entries()) {
       signal.throwIfAborted();
+      currentLine = lines?.[index];
       progress?.(index, step);
       switch (step.kind) {
         case "waitmap":
@@ -141,6 +144,11 @@ export async function runQuestSteps(
         }
       }
     }
+  } catch (error) {
+    if (!signal.aborted && currentLine !== undefined && error instanceof Error) {
+      throw new Error(`第 ${currentLine} 行：${error.message}`, { cause: error });
+    }
+    throw error;
   } finally {
     port.stop();
   }

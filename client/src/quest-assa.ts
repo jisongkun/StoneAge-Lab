@@ -49,8 +49,8 @@ const ambiguousCommands = new Set(["ifitem", "ifpet", "ifpos", "ifmap", "waitmap
  * inferred from arbitrary bytes: let the user choose and inspect the result.
  * TextDecoder's default replacement behavior applies to invalid byte sequences.
  */
-export function decodeAssaText(bytes: Uint8Array, encoding: "utf-8" | "gb18030" | "big5" = "utf-8"): string {
-  return new TextDecoder(encoding).decode(bytes);
+export function decodeAssaText(bytes: Uint8Array, encoding: "utf-8" | "gb18030" | "big5" = "utf-8", options?: { fatal?: boolean }): string {
+  return new TextDecoder(encoding, options).decode(bytes);
 }
 
 /** Split columns without treating commas or comment markers inside quotes as syntax. */

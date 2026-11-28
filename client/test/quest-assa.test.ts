@@ -49,3 +49,8 @@ test("reports unrecognized non-ASCII command names as unknown", () => {
   assert.deepEqual(result.instructions.map(i => [i.command, i.args, i.recognized]), [["清屏", [], false], ["提示", ["继续"], false]]);
   assert.deepEqual(result.diagnostics.map(d => d.code), ["unknown-command", "unknown-command"]);
 });
+
+test("strict decoding rejects malformed input instead of replacing bytes", () => {
+  assert.throws(() => decodeAssaText(new Uint8Array([0xff]), "utf-8", { fatal: true }), TypeError);
+  assert.equal(decodeAssaText(new Uint8Array([0xff]), "utf-8"), "�");
+});

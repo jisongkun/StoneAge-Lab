@@ -66,3 +66,17 @@ test("imports ASSA .asc movement and distinguishes seconds from SaSH millisecond
     "walkpos 1.2,3", "walkpos 1,2; call x",
   ]) assert.throws(() => parseQuestScript("walkpos 20,26\n" + bad), /第 2 行/);
 });
+
+test("preserves physical lines for mixed-case ASSA instructions", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  const program = parseQuestProgram("' comment\r\n\r\nWALKPOS 20,26\r\nWAITMAP 2009,3");
+  assert.deepEqual(program.lines, [3, 4]);
+  assert.deepEqual(program.steps, [
+    { kind: "walk", x: 20, y: 26, timeout: 5000 },
+    { kind: "waitmap", floor: 2009, timeout: 3000 },
+  ]);
+});
+
+test("reports an unsupported bare command and physical line before execution", () => {
+  assert.throws(() => parseQuestScript("' comment\n\nunknown example"), /第 3 行.*unknown/);
+});

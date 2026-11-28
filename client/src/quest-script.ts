@@ -57,10 +57,10 @@ function parseLine(line: string, lineNo: number): QuestStep | undefined {
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
   // SABotSupport 的料理路线使用裸坐标调用；整行匹配可避免误忽略分支标签或额外参数。
-  const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/.exec(line.slice(pos));
+  const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (asc) {
     const first = Number(asc[2]), second = Number(asc[3]);
-    if (asc[1] === "waitmap") {
+    if (asc[1].toLowerCase() === "waitmap") {
       if (first < 1 || first > 65535 || second < 1 || second > 180) fail("waitmap 需要有效楼层和 1 至 180 秒的超时");
       return { kind: "waitmap", floor: first, timeout: second * 1000 };
     }
@@ -70,7 +70,7 @@ function parseLine(line: string, lineNo: number): QuestStep | undefined {
   const name = /^[a-zA-Z_][a-zA-Z_0-9]*/.exec(line.slice(pos))?.[0];
   if (!name) fail("应以指令名开头");
   pos += name.length;
-  if (!take("(")) fail("指令名后需要左括号");
+  if (!take("(")) fail(`不支持的指令或参数格式：${name}`);
   const args: Literal[] = [];
   if (!take(")")) {
     do {
@@ -129,14 +129,21 @@ function parseLine(line: string, lineNo: number): QuestStep | undefined {
 }
 
 export function parseQuestScript(source: string): QuestStep[] {
+  return parseQuestProgram(source).steps;
+}
+
+/** Retain physical source lines for progress and runtime errors. */
+export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: number[] } {
   if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
   const steps: QuestStep[] = [];
+  const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
     const step = parseLine(line, index + 1);
     if (!step) continue;
     if (steps.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
     steps.push(step);
+    lines.push(index + 1);
   }
   if (!steps.length) throw new Error("脚本中没有可执行指令");
-  return steps;
+  return { steps, lines };
 }

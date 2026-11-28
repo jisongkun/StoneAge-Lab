@@ -1,7 +1,8 @@
 import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
-import { parseQuestScript } from "./quest-script.ts";
+import { parseQuestProgram } from "./quest-script.ts";
+import { decodeAssaText } from "./quest-assa.ts";
 
 export const friendshipQuest = {
   id: 2,
@@ -110,6 +111,17 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const submit = button("运行脚本", () => void run(source.value, source.value.trim() === friendshipScript ? "friendship" : "custom"));
   const uploadLabel = document.createElement("label");
   uploadLabel.textContent = "载入 .lua / .asc";
+  const encodingLabel = document.createElement("label");
+  encodingLabel.textContent = "文件编码";
+  const encoding = document.createElement("select");
+  encoding.setAttribute("aria-label", "文件编码");
+  for (const [value, label] of [["auto", "自动（UTF-8 / Big5）"], ["utf-8", "UTF-8"], ["big5", "Big5"], ["gb18030", "GB18030"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    encoding.append(option);
+  }
+  encodingLabel.append(encoding);
   const upload = document.createElement("input");
   upload.type = "file";
   upload.accept = ".lua,.asc,.txt";
@@ -119,21 +131,29 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     if (!file || active) return;
     try {
       if (file.size > 128 * 1024) throw new Error("脚本文件超过 128 KiB");
-      const bytes = await file.arrayBuffer();
-      try {
-        source.value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      } catch {
-        source.value = new TextDecoder("big5", { fatal: true }).decode(bytes);
-      }
-      status.textContent = "已载入 " + file.name;
-    } catch {
-      status.textContent = "读取失败。请选择 128 KiB 以内的 UTF-8 或 Big5 文本。";
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let selected = encoding.value as "auto" | "utf-8" | "big5" | "gb18030";
+      if (selected === "auto") {
+        try { source.value = decodeAssaText(bytes, "utf-8", { fatal: true }); selected = "utf-8"; }
+        catch { source.value = decodeAssaText(bytes, "big5", { fatal: true }); selected = "big5"; }
+      } else source.value = decodeAssaText(bytes, selected, { fatal: true });
+      status.textContent = `已载入 ${file.name}（${selected}）。请检查文字；编码无法可靠自动识别。`;
+    } catch (error) {
+      status.textContent = error instanceof RangeError || error instanceof TypeError
+        ? "读取失败，请选择正确的文件编码。"
+        : error instanceof Error ? error.message : "读取失败";
     } finally {
       upload.value = "";
     }
   });
   stop.disabled = true;
-  scripts.append(scriptLabel, source, uploadLabel, example, submit);
+  const inspect = button("检查脚本", () => {
+    try {
+      const program = parseQuestProgram(source.value);
+      status.textContent = `检查通过：${program.steps.length} 步可执行；运行时仍会核对角色状态。`;
+    } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
+  });
+  scripts.append(scriptLabel, source, encodingLabel, uploadLabel, example, inspect, submit);
   panel.append(heading, description, start, adult, stop, scripts, status);
   parent.prepend(panel);
 
@@ -146,11 +166,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     const controller = new AbortController();
     active = controller;
     activeQuest = quest;
-    start.disabled = adult.disabled = submit.disabled = example.disabled = source.disabled = upload.disabled = true;
+    start.disabled = adult.disabled = submit.disabled = example.disabled = inspect.disabled = source.disabled = upload.disabled = encoding.disabled = true;
     stop.disabled = false;
     try {
-      let steps;
-      if (quest !== "adult") steps = parseQuestScript(text);
+      let program;
+      if (quest !== "adult") program = parseQuestProgram(text);
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -196,15 +216,16 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         port = open();
         activePort = port;
       }
-      if (!steps) {
+      if (!program) {
         const state = host.adultState();
         const view = port.view();
         if (!state || !view) throw new Error("还未收到角色状态");
-        steps = parseQuestScript(adultQuestScript(state, view.x, view.y));
+        program = parseQuestProgram(adultQuestScript(state, view.x, view.y));
       }
+      const { steps, lines } = program;
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
-        status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${step.kind === "walk" ? `走路 ${step.x},${step.y}` : step.kind}`;
-      });
+        status.textContent = `第 ${lines[index]} 行 · 第 ${index + 1} / ${steps.length} 步 · ${step.kind === "walk" ? `走路 ${step.x},${step.y}` : step.kind}`;
+      }, lines);
       if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";
         if (!await host.verifyAdult(controller.signal)) throw new Error("服务器尚未确认成人仪式完成并换得仪之兜");
@@ -222,7 +243,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       active = null;
       activeQuest = null;
       activePort = null;
-      start.disabled = adult.disabled = submit.disabled = example.disabled = source.disabled = upload.disabled = false;
+      start.disabled = adult.disabled = submit.disabled = example.disabled = inspect.disabled = source.disabled = upload.disabled = encoding.disabled = false;
       stop.disabled = true;
     }
   }

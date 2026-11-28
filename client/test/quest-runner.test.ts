@@ -46,3 +46,10 @@ assert.deepEqual(cancelled.replies, ["stop"]);
 const wrongButton = game();
 await assert.rejects(runQuestSteps([...steps.slice(0, -1), { kind: "button", choice: "NEXT" }], wrongButton.port, wrongButton.controller.signal), /没有/);
 assert.deepEqual(wrongButton.replies, ["stop"]);
+
+const sourceFailure = game();
+await assert.rejects(
+  runQuestSteps([{ kind: "button", choice: "OK" }], sourceFailure.port, sourceFailure.controller.signal, undefined, [7]),
+  /第 7 行.*waitdlg/,
+);
+assert.deepEqual(sourceFailure.replies, ["stop"]);
