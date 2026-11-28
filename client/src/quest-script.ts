@@ -7,6 +7,7 @@ export type QuestStep =
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
   | { kind: "waitdlg"; match: string | number; timeout: number }
+  | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
@@ -16,11 +17,12 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "ifmap" | "ifpos" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
   | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number }) & ({ label: string } | { offset: number })
-  | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number };
+  | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
+  | { kind: "assaWaitdlg"; title?: string; timeout: number; failureLabel?: string; offset?: number };
 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
@@ -91,6 +93,18 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
+  }
+  // Only the evidenced wildcard and literal shop-title forms are understood.
+  if (/^waitdlg[ \t]+/i.test(line.slice(pos))) {
+    const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+    if (!match) fail("waitdlg 仅支持 ?,0 或商店标题,1、秒数及可选跳转目标");
+    const title = match[1].trim(), seconds = Number(match[3]), target = match[4];
+    if ((match[2] === "0" && title !== "?") || (match[2] === "1" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的商店标题");
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 180) fail("waitdlg 超时需要 1 至 180 秒");
+    const offset = target && /^[+-]/.test(target) ? Number(target) : undefined;
+    if (offset !== undefined && (!Number.isSafeInteger(offset) || offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "assaWaitdlg", ...(match[2] === "1" ? { title } : {}), timeout: seconds * 1000,
+      ...(offset !== undefined ? { offset } : target ? { failureLabel: target } : {}) };
   }
   const relativeWait = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (relativeWait) {
@@ -234,6 +248,12 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
       return "offset" in step
         ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
         : { ...condition, target: resolveLabel(step.label, index) };
+    }
+    if (step.kind === "assaWaitdlg") {
+      const base = { kind: step.kind, ...(step.title !== undefined ? { title: step.title } : {}), timeout: step.timeout };
+      if (step.offset !== undefined) return { ...base, onTimeout: resolveOffset(step.offset, index), relative: true };
+      if (step.failureLabel !== undefined) return { ...base, onTimeout: resolveLabel(step.failureLabel, index) };
+      return base;
     }
     if (step.kind === "waitmap" && step.offset !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveOffset(step.offset, index), relative: true };
     if (step.kind === "waitmap" && step.failureLabel !== undefined) return { kind: "waitmap", floor: step.floor, timeout: step.timeout, onTimeout: resolveLabel(step.failureLabel, index) };

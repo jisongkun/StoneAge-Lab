@@ -1,4 +1,4 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified } from "./localization.ts";
 import { isPlainAssaSay } from "./quest-assa.ts";
@@ -12,6 +12,7 @@ export interface QuestView {
   corrected: number;
   floorRevision?: number;
   dialog: S2CNpcWindow | null;
+  shop?: S2CShopWindow | null;
 }
 
 export interface QuestPort {
@@ -86,6 +87,7 @@ export async function runQuestSteps(
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
+  let observation: { dialog: S2CNpcWindow | null; shop: S2CShopWindow | null; npc: number | null } | null = null;
   function view() {
     const current = port.view();
     if (!current) throw new Error("当前角色已离开游戏");
@@ -100,7 +102,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || (step.kind === "waitmap" && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -110,6 +112,7 @@ export async function runQuestSteps(
       const step = steps[index];
       progress?.(index, step);
       signal.throwIfAborted();
+      if (!["label", "delay", "say", "dir", "assaWaitdlg"].includes(step.kind)) observation = null;
       switch (step.kind) {
         case "label":
           break;
@@ -132,7 +135,9 @@ export async function runQuestSteps(
         case "say": {
           if (!isPlainAssaSay(step.text)) throw new Error("say 文字无效");
           const current = view();
-          if (current.moving || current.fighting || current.dialog) throw new Error("角色当前不能发言");
+          if (current.moving || current.fighting || current.dialog || current.shop) throw new Error("角色当前不能发言");
+          observation = { dialog: current.dialog, shop: current.shop ?? null, npc: null };
+          npc = null; matched = null;
           if (!port.say || !port.say(step.text)) throw new Error("发言不可用或已被拒绝");
           break;
         }
@@ -149,7 +154,7 @@ export async function runQuestSteps(
           }
           break;
         case "walk": {
-          if (view().dialog) throw new Error("请先关闭当前对话");
+          if (view().dialog || view().shop) throw new Error("请先关闭当前对话或商店");
           const { floor, corrected } = view();
           const next = steps.slice(index + 1).find(candidate => candidate.kind !== "label");
           const destination = next?.kind === "waitmap" ? next.floor : floor;
@@ -174,11 +179,34 @@ export async function runQuestSteps(
         }
         case "dir":
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能对话", signal);
-          if (view().dialog) throw new Error("请先关闭当前对话");
+          const before = view();
+          if (before.dialog || before.shop) throw new Error("请先关闭当前对话或商店");
+          observation = { dialog: before.dialog, shop: before.shop ?? null, npc: null };
           npc = port.interact(step.x, step.y);
+          observation.npc = npc;
           matched = null;
           if (npc === null) throw new Error("指定坐标没有唯一可对话的相邻 NPC");
           break;
+        case "assaWaitdlg": {
+          if (!observation) throw new Error("请先用 say 或 dir 发起本次对话");
+          const prior = observation;
+          observation = null;
+          matched = null;
+          try {
+            await wait(() => {
+              const current = view();
+              const validNpc = current.dialog && current.dialog !== prior.dialog && (prior.npc === null || current.dialog.id === prior.npc) ? current.dialog : null;
+              const validShop = current.shop && current.shop !== prior.shop && (prior.npc === null || current.shop.id === prior.npc) ? current.shop : null;
+              if (step.title !== undefined) return validShop?.title === step.title ? validShop : undefined;
+              return validNpc || validShop || undefined;
+            }, step.timeout, "未收到匹配的新窗口", signal);
+          } catch (error) {
+            if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
+            checkJump(step.onTimeout, step.relative);
+            index = step.onTimeout - 1;
+          }
+          break;
+        }
         case "waitdlg":
           if (npc === null) throw new Error("请先用 dir 与 NPC 对话");
           matched = await wait(() => {
