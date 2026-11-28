@@ -14,17 +14,17 @@ function fieldAt(serverStep: number) {
   return { field, actor: field.self, messages };
 }
 
-test("manual direction waits 260 ms between moves on a fast server", t => {
+test("manual direction responds immediately and waits 400 ms between moves on a fast server", t => {
   t.after(() => setStepMs(260));
   const { field, actor, messages } = fieldAt(87);
   field.wantDir = 5;
   field.update(1000);
-  assert.equal(actor.stepMs, 260);
   assert.deepEqual(messages, [{ t: "Move", x: 5, y: 5, dir: 5 }]);
-  field.update(1259);
+  field.update(1399);
   assert.equal(messages.length, 1);
-  field.update(1260);
+  field.update(1400);
   assert.deepEqual(messages[1], { t: "Move", x: 6, y: 5, dir: 5 });
+  assert.equal(actor.stepMs, 400);
 });
 
 test("automatic path follows the fast server step duration", t => {
@@ -41,12 +41,12 @@ test("automatic path follows the fast server step duration", t => {
 
 test("manual direction respects a slower server step duration", t => {
   t.after(() => setStepMs(260));
-  const { field, actor, messages } = fieldAt(350);
+  const { field, actor, messages } = fieldAt(500);
   field.wantDir = 5;
   field.update(1000);
-  assert.equal(actor.stepMs, 350);
-  field.update(1349);
+  assert.equal(actor.stepMs, 500);
+  field.update(1499);
   assert.equal(messages.length, 1);
-  field.update(1350);
+  field.update(1500);
   assert.deepEqual(messages[1], { t: "Move", x: 6, y: 5, dir: 5 });
 });

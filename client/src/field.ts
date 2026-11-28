@@ -14,6 +14,7 @@ import type { Quad } from "./renderer.ts";
 export const MOVE: [number, number][] = [[-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1]];
 export let STEP_MS = 260;     // 自己每走一格的时长；原版 260 ms（服务端最短 200 ms，留出余量），服务端按 rules.walkSpeed 缩放后在 EnterFloor.step 送来
 export function setStepMs(ms: number) { if (ms >= 50 && ms <= 2000) STEP_MS = ms; }
+const MANUAL_STEP_MS = 400;  // 键盘和手柄的最短步长，便于逐格移动
 const VIEW = 15;              // 请求地图的半径
 const CG_INVISIBLE = 99;      // 小于等于该值的地块 / 物件编号不绘制（map.cpp drawMap：tile > CG_INVISIBLE 才画；含 20..59 的声音记号、60..79 的事件标记）
 
@@ -615,8 +616,7 @@ export class Field {
       } else {
         // 先走后等确认：服务端走不通会回 PosCorrect；踩到传送点则等 EnterFloor
         this.net.send({ t: "Move", x: s.x, y: s.y, dir: d });
-        // 方向键和手柄维持原版手动步速；自动寻路仍跟随服务端步速。
-        s.stepTo(nx, ny, d, now, true, this.wantDir >= 0 ? Math.max(260, STEP_MS) : STEP_MS);
+        s.stepTo(nx, ny, d, now, true, this.wantDir >= 0 ? Math.max(MANUAL_STEP_MS, STEP_MS) : STEP_MS);
         if (this.walk[ny * this.width + nx] === 3) { this.waitingWarp = true; this.wantDir = -1; this.target = null; }
       }
     }
