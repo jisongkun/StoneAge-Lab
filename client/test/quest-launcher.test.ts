@@ -68,3 +68,47 @@ test("verified task cards start the shared runner, show progress, and stop witho
     if (previous) Object.defineProperty(globalThis, "document", previous); else Reflect.deleteProperty(globalThis, "document");
   }
 });
+
+test("a battle during entrance travel pauses the launcher and replans after it ends", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {value:{createElement:(tag:string)=>new Element(tag)},configurable:true});
+  let fighting = false, position = 0, calls = 0, moves = 0;
+  let quests: {id:number,state:string}[] = [];
+  const port = {
+    view: () => ({floor:1006,x:position,y:22,moving:false,fighting,corrected:0,dialog:null}),
+    walk: () => { moves++; fighting = true; position = 1; return "started" as const; },
+    interact: () => null, reply: () => false, stop() {},
+  };
+  const host = {
+    open: () => port, adultState: () => ({floor:1400,level:1,items:[],quests}), inParty: () => false,
+    route: (_quest: string, _port: unknown, signal: AbortSignal) => {
+      calls++;
+      if (calls > 1) return new Promise<never>((_resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));
+      const from={floor:1006,x:0,y:22}, to={floor:1006,x:1,y:22};
+      return Promise.resolve({ok:true,candidate:0,origin:from,segments:[{kind:"walk",from,enter:to,to}]});
+    },
+    verifyAdult: async()=>false, verifyFriendship:async()=>false, verifyYam:async()=>false,
+  };
+  try {
+    const root=new Element("root");
+    const mounted=mountQuestPanel(root as unknown as HTMLElement,host as unknown as QuestPanelHost);
+    mounted.startPreset("friendship");
+    await new Promise(resolve=>setTimeout(resolve,120));
+    assert.equal(moves,1);
+    assert.equal(calls,1);
+    assert.match(root.all().find(e=>e.className === "assistant-tool-message")!.textContent,/战斗/);
+    fighting=false;
+    await new Promise(resolve=>setTimeout(resolve,120));
+    assert.equal(calls,2);
+    mounted.cancel("测试停止");
+    await new Promise(resolve=>setImmediate(resolve));
+    fighting=false; position=0; calls=0; moves=0;
+    mounted.startPreset("friendship");
+    await new Promise(resolve=>setTimeout(resolve,120));
+    quests=[{id:2,state:"进行中"}];
+    fighting=false;
+    await new Promise(resolve=>setTimeout(resolve,120));
+    assert.equal(calls,1,"changed quest phase must prevent another route request");
+    assert.match(root.all().find(e=>e.className === "assistant-tool-message")!.textContent,/任务.*进度|已接取/);
+  } finally { if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); }
+});

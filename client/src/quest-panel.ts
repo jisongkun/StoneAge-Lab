@@ -1,5 +1,5 @@
 import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
-import { runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
+import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
@@ -155,7 +155,12 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         if (!state) throw new Error("还未收到角色状态");
         yamQuestScript({ ...state, floor: yamQuest.startFloor });
       }
-      {
+      await retryQuestRouteAfterBattle(async () => {
+        const state = host.adultState();
+        if (!state) throw new Error("还未收到角色状态");
+        if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
+        if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
+        if (quest === "yam") yamQuestScript({...state, floor: yamQuest.startFloor});
         status.textContent = "正在规划前往任务入口的路线…";
         const route = await host.route(quest, port, controller.signal);
         if (!route.ok) throw new Error(route.message || "没有可用路线");
@@ -177,7 +182,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
         port = open();
         activePort = port;
-      }
+      }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
       if (!program) {
         const state = host.adultState();
         const view = port.view();

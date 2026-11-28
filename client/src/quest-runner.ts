@@ -156,21 +156,52 @@ export async function runQuestSteps(
 
 // Each segment is checked against the actual position. Warps require a fresh
 // EnterFloor even when the destination is on the same floor.
+class RouteBattle extends Error {}
+
+/** Retry only after a witnessed battle; a player's manual battle has no timeout. */
+export async function retryQuestRouteAfterBattle(
+  planAndRun: () => Promise<void>, port: QuestPort, signal: AbortSignal, onBattle?: () => void,
+): Promise<void> {
+  let interruptions = 0;
+  while (true) {
+    signal.throwIfAborted();
+    try { await planAndRun(); return; }
+    catch (error) {
+      signal.throwIfAborted();
+      const current = port.view();
+      if (!current) throw new Error("角色已离开游戏");
+      if (!(error instanceof RouteBattle) && !current.fighting) throw error;
+      if (++interruptions > 3) throw new Error("途中战斗次数过多，任务停止");
+      onBattle?.();
+      while (true) {
+        signal.throwIfAborted();
+        const state = port.view();
+        if (!state) throw new Error("角色已离开游戏");
+        if (!state.fighting && !state.moving && !state.dialog) break;
+        await nextTick(signal);
+      }
+    }
+  }
+}
+
 export async function runQuestRoute(segments: readonly RouteSegment[], origin: RoutePoint, port: QuestPort, signal: AbortSignal): Promise<void> {
   const same = (v: RoutePoint, p: RoutePoint) => v.floor === p.floor && v.x === p.x && v.y === p.y;
   const view = () => { const v = port.view(); if (!v) throw new Error("角色已离开游戏"); return v; };
   try {
     signal.throwIfAborted();
+    if (view().fighting) throw new RouteBattle();
     if (!same(view(), origin) || view().moving || view().fighting) throw new Error("角色位置或状态已变化");
     for (const seg of segments) {
       signal.throwIfAborted();
       const initial = view();
+      if (initial.fighting) throw new RouteBattle();
       if (!same(initial, seg.from) || initial.moving || initial.fighting) throw new Error("角色位置或状态已变化");
       const revision = initial.floorRevision ?? 0, corrected = initial.corrected;
       let requested = false;
       await wait(() => {
         const current = view();
-        if (current.corrected !== corrected || current.fighting) throw new Error("角色位置或状态已变化，路线停止");
+        if (current.fighting) throw new RouteBattle();
+        if (current.corrected !== corrected) throw new Error("角色位置或状态已变化，路线停止");
         if ((current.floorRevision ?? 0) !== revision) {
           if (seg.kind === "warp" && same(current, seg.to) && !current.moving) return true;
           throw new Error("传送落点不符，路线停止");
