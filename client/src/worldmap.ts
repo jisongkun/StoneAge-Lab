@@ -368,7 +368,11 @@ export class MapWindow {
     const inView = (px: number, py: number) => px > -s && px < MAP_W + s && py > -hy && py < MAP_H + hy;
     const cell = (px: number, py: number, c: [number, number, number]) => {
       ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
-      if (s <= 3) { ctx.fillRect(px - s, py - 1, 2 * s, 2); return; } // 很小时用小横条，快
+      if (s <= 3) { // 小比例下对齐整像素并稍微重叠，避免相邻横条的半透明缝隙
+        const left = Math.floor(px - s), top = Math.floor(py - hy / 2);
+        ctx.fillRect(left, top, Math.ceil(px + s) - left, Math.ceil(py + hy / 2) - top);
+        return;
+      }
       ctx.beginPath();
       ctx.moveTo(px - s - 0.5, py); ctx.lineTo(px, py - hy - 0.5); ctx.lineTo(px + s + 0.5, py); ctx.lineTo(px, py + hy + 0.5);
       ctx.closePath(); ctx.fill();
@@ -384,6 +388,16 @@ export class MapWindow {
     const artObjs: [number, number, number, number][] = []; // 深度, px, py, 物件图号
     const warps: [number, number][] = [];
     const objs: [number, number, [number, number, number], number][] = []; // px, py, 颜色, 物件图号
+    if (art && s <= 3) { // 先铺地色，透明的地块图边缘不会露出暗底；图仍画在所有底色之上
+      for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) {
+        const k = y * view.w + x;
+        if (!view.seen[k] || !view.walk[k]) continue;
+        const [px, py] = toPx(x, y);
+        if (!inView(px, py)) continue;
+        const c = this.colors.color(view.tiles[k]);
+        if (c) cell(px, py, c);
+      }
+    }
     for (let y = y1; y <= y2; y++) {
       for (let x = x1; x <= x2; x++) {
         const k = y * view.w + x;
@@ -397,7 +411,7 @@ export class MapWindow {
           continue;
         }
         const c = this.colors.color(view.tiles[k]);
-        if (c) cell(px, py, c);
+        if (c && !(art && s <= 3)) cell(px, py, c);
         const o = view.objs[k];
         if (art && o > 99) { artObjs.push([py, px, py, o]); if (view.walk[k] === 3) warps.push([px, py]); continue; }
         if (o > 99) {
