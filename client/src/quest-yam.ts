@@ -37,24 +37,29 @@ export function yamQuestComplete(state: YamQuestState | null): boolean {
 export function yamQuestScript(state: YamQuestState): string {
   if (state.floor !== yamQuest.startFloor) throw new Error("请先到卡坦村亚姆亚姆附近");
   if (state.level < 1) throw new Error("角色等级无效");
-  if (state.quests.some(q => (q.id === 3 || q.id === 5) && q.state !== "可接")
-      || state.items.some(item => [axe, letter, yamQuest.reward].includes(item.id))) {
+  const relevant = state.quests.filter(q => q.id === 3 || q.id === 5);
+  const questItems = state.items.filter(item => [axe, letter, yamQuest.reward].includes(item.id));
+  const has = (id: number) => state.items.filter(item => item.id === id && item.slot >= EQUIP_SLOTS).length;
+  const only = (id: number, value: string) => relevant.filter(q => q.id === id && q.state === value).length === 1;
+  const fresh = relevant.every(q => q.state === "可接") && !state.items.some(item => [axe, letter, yamQuest.reward].includes(item.id));
+  const carryingAxe = relevant.length === 1 && only(3, "进行中") && has(axe) === 1 && questItems.length === 1;
+  const carryingLetter = relevant.length === 2 && only(3, "已完成") && only(5, "进行中") && has(letter) === 1 && questItems.length === 1;
+  if (!fresh && !carryingAxe && !carryingLetter) {
     throw new Error("角色已有任务进度或相关道具，暂不能自动执行");
   }
-  if (state.items.filter(item => item.slot >= EQUIP_SLOTS).length >= 45) throw new Error("请先腾出一个背包空位");
+  if (fresh && state.items.filter(item => item.slot >= EQUIP_SLOTS).length >= 45) throw new Error("请先腾出一个背包空位");
   const walk = (points: readonly (readonly number[])[]) => points.flatMap(([x, y, floor]) => [
     `findpath(${x},${y})`, ...(floor ? [`waitmap(${floor})`] : []),
   ]);
   return [
     "waitmap(1400)",
-    "dir(69,89)", 'waitdlg("你能不能听听我的请求")', 'button("YES")',
-    'waitdlg("这把我所做的")', 'button("OK")',
-    ...walk(outbound),
-    "dir(18,42)", 'waitdlg("叔叔说要把这把斧头交给我")', 'button("YES")',
-    'waitdlg("谢谢你特地大老远送来给我")', 'button("OK")',
-    "dir(18,42)", 'waitdlg("关于之前收到的斧头")', 'button("YES")',
-    'waitdlg("谢谢你")', 'button("OK")',
-    ...walk(homeward),
+    ...(fresh ? ["dir(69,89)", 'waitdlg("你能不能听听我的请求")', 'button("YES")',
+      'waitdlg("这把我所做的")', 'button("OK")'] : []),
+    ...(!carryingLetter ? [...walk(outbound),
+      "dir(18,42)", 'waitdlg("叔叔说要把这把斧头交给我")', 'button("YES")',
+      'waitdlg("谢谢你特地大老远送来给我")', 'button("OK")',
+      "dir(18,42)", 'waitdlg("关于之前收到的斧头")', 'button("YES")',
+      'waitdlg("谢谢你")', 'button("OK")', ...walk(homeward)] : []),
     "dir(69,89)", 'waitdlg("你是不是有帮我带来我孙子的来信")', 'button("YES")',
     'waitdlg("真是谢谢你了")', 'button("OK")',
   ].join("\n");

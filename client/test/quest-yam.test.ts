@@ -31,3 +31,16 @@ test("completion requires the server event and reward, not a finished script or 
   assert.equal(yamQuestComplete({ ...completed, items: [...completed.items, { id: 2423, slot: 10 }] }), false);
   assert.equal(yamQuestComplete(completed), true);
 });
+
+test("resumes a carried quest axe or letter without claiming an earlier item again", () => {
+  const axe = {...fresh(),items:[{id:2416,slot:9}],quests:[{id:3,state:"进行中"}]};
+  const letter = {...fresh(),items:[{id:2423,slot:9}],quests:[{id:3,state:"已完成"},{id:5,state:"进行中"}]};
+  const targets = (state: typeof axe) => parseQuestScript(yamQuestScript(state)).filter(s=>s.kind === "dir").map(s=>[s.x,s.y]);
+  assert.deepEqual(targets(axe),[[18,42],[18,42],[69,89]]);
+  assert.deepEqual(targets(letter),[[69,89]]);
+  assert.throws(()=>yamQuestScript({...axe,quests:[]}));
+  assert.throws(()=>yamQuestScript({...letter,quests:[{id:5,state:"进行中"}]}));
+  assert.throws(()=>yamQuestScript({...axe,items:[...axe.items,{id:2423,slot:10}]}));
+  assert.throws(()=>yamQuestScript({...axe,items:[...axe.items,{id:2416,slot:0}]}));
+  assert.throws(()=>yamQuestScript({...letter,items:[...letter.items,{id:2416,slot:0}]}));
+});
