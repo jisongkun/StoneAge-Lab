@@ -87,3 +87,13 @@
 - [ ] 写并运行失败用例：HTTP/HTTPS 默认地址、合法的同源子目录、跨源和协议相对 `assets`、`debug&ws` 指向外站、不同端口、内嵌用户信息、无效相对值。预期外站输入不会进入资源及账户连接代码。
 - [ ] 调整启动代码，让资源包、声音和 WebSocket 只使用解析结果。保持普通局域网运行及同源调试入口。
 - [ ] 跑单项及全客户端测试。检查 `client/index.html` 的实际链接入口有无误加载外站。提交仅本任务的改动。Task 3 的主文件接线从此基础继续。
+
+### Task 7: 抓宠目标筛选与设置
+
+**Files:** Modify: `client/src/ai.ts`、`client/src/aismart.ts`、`client/src/aisetting.ts`、`client/src/menus.ts`；Test: `client/test/ai-capture.test.ts` 与浏览器操作证据。
+
+**Interfaces:** Existing `AiSettings.captureName`、`captureMinHp`、`captureMaxHp` per character, `SmartFighter` name, level and maximum HP. Default values are empty and preserve current capture behavior.
+
+- [ ] Review existing failing/passing core tests and write a new test that makes the configuration entry and its validation behavior observable. Check name input via simplified/traditional Chinese and inclusive minimum/maximum HP, clear settings, invalid bounds and two separate character saves.
+- [ ] Add an accessible setting through `AiWindow` using the existing Chinese-capable `InputBox` or existing DOM conventions. Preserve capture, automatic battle and escape behavior. Ensure inputs are removed when switching tabs, leaving the map, or closing the dialog. Mark what max HP filters and that the game server still decides whether capture succeeds.
+- [ ] Run focused and complete client tests. Confirm in Chromium with an isolated normal character that opening, setting, persisting and clearing filters is usable; report any actual target-selection exercise separately. Commit only the task files.
