@@ -8,6 +8,31 @@ import vm from "node:vm";
 
 const root = resolve(import.meta.dirname, "../..");
 
+function packageRelease(temp) {
+  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  const block = workflow.match(/      - name: 打包\n[\s\S]*?        run: \|\n([\s\S]*?)(?=\n      - uses:)/)?.[1];
+  assert.ok(block, "release packaging step exists");
+  const script = block.replace(/^ {10}/gm, "").replaceAll("${{ matrix.target }}", "linux-amd64");
+  execFileSync("bash", ["-e", "-c", script], { cwd: temp, env: { ...process.env, VER: "v1.2.3", SUFFIX: "", RELEASE_CAPABILITY_FILE: join(temp, "release-capable") }, stdio: "pipe" });
+}
+
+test("older builds without offline capability still produce their original archive", () => {
+  const temp = mkdtempSync(join(tmpdir(), "stoneage-legacy-release-"));
+  try {
+    mkdirSync(join(temp, "client/dist"), { recursive: true });
+    mkdirSync(join(temp, "bin"));
+    mkdirSync(join(temp, "gamedata"));
+    for (const path of ["client/index.html", "client/dist/main.js", "bin/saserver", "gamedata/fixture", "config.yaml", "README.md"]) writeFileSync(join(temp, path), path);
+    packageRelease(temp);
+    const unpack = join(temp, "unpacked");
+    execFileSync("unzip", ["-q", join(temp, "dist/saserver-v1.2.3-linux-amd64.zip"), "-d", unpack]);
+    const client = join(unpack, "saserver-v1.2.3-linux-amd64/client");
+    assert.ok(existsSync(join(client, "index.html")));
+    assert.ok(existsSync(join(client, "dist/main.js")));
+    assert.equal(existsSync(join(client, "release.json")), false);
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
+
 test("release workflow produces an offline archive with matching version and knowledge files", () => {
   const temp = mkdtempSync(join(tmpdir(), "stoneage-release-"));
   try {
@@ -21,13 +46,9 @@ test("release workflow produces an offline archive with matching version and kno
     writeFileSync(join(temp, "bin/saserver"), "test binary");
     writeFileSync(join(temp, "gamedata/fixture"), "game data");
     execFileSync(process.execPath, ["client/build.mjs"], {
-      cwd: temp, env: { ...process.env, RELEASE_VERSION: "v1.2.3", RELEASE_COMMIT: "abc1234" }, stdio: "pipe",
+      cwd: temp, env: { ...process.env, RELEASE_VERSION: "v1.2.3", RELEASE_COMMIT: "abc1234", RELEASE_CAPABILITY_FILE: join(temp, "release-capable") }, stdio: "pipe",
     });
-    const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
-    const block = workflow.match(/      - name: 打包\n[\s\S]*?        run: \|\n([\s\S]*?)(?=\n      - uses:)/)?.[1];
-    assert.ok(block, "release packaging step exists");
-    const script = block.replace(/^ {10}/gm, "").replaceAll("${{ matrix.target }}", "linux-amd64");
-    execFileSync("bash", ["-e", "-c", script], { cwd: temp, env: { ...process.env, VER: "v1.2.3", SUFFIX: "" }, stdio: "pipe" });
+    packageRelease(temp);
     const unpack = join(temp, "unpacked");
     execFileSync("unzip", ["-q", join(temp, "dist/saserver-v1.2.3-linux-amd64.zip"), "-d", unpack]);
     const client = join(unpack, "saserver-v1.2.3-linux-amd64/client");
@@ -38,6 +59,15 @@ test("release workflow produces an offline archive with matching version and kno
     });
     for (const file of ["catalog.json", "coverage.json"]) assert.deepEqual(readFileSync(join(client, "knowledge", file)), readFileSync(join(root, "client/knowledge", file)));
     assert.deepEqual(readdirSync(join(client, "knowledge")).sort(), ["catalog.json", "coverage.json"]);
+    for (const path of ["release.json", "knowledge/catalog.json", "knowledge/coverage.json"]) {
+      const file = join(temp, "client", path);
+      const contents = readFileSync(file);
+      rmSync(file);
+      assert.throws(() => packageRelease(temp), `missing ${path} must fail`);
+      writeFileSync(file, contents);
+    }
+    for (const path of ["release.json", "knowledge/catalog.json", "knowledge/coverage.json"]) rmSync(join(temp, "client", path));
+    assert.throws(() => packageRelease(temp), "a release-capable build must fail even when all offline files are missing");
     const env = { ...process.env };
     delete env.RELEASE_VERSION;
     delete env.RELEASE_COMMIT;
@@ -53,7 +83,7 @@ test("admin shows same-origin release version and remains usable without a manif
   for (const present of [true, false, "offline"]) {
     const elements = new Map();
     const requests = [];
-    const document = { querySelector(selector) { if (!elements.has(selector)) elements.set(selector, { hidden: true, dataset: {}, addEventListener() {} }); return elements.get(selector); } };
+    const document = { title: "服务端设置 · StoneAge Lab", querySelector(selector) { if (!elements.has(selector)) elements.set(selector, { hidden: true, dataset: {}, addEventListener() {} }); return elements.get(selector); } };
     const fetch = async url => {
       requests.push(url);
       if (url === "/release.json") {
@@ -68,7 +98,13 @@ test("admin shows same-origin release version and remains usable without a manif
     assert.ok(requests.includes("api/config"));
     const version = elements.get("#release-version");
     assert.ok(version);
-    if (present === true) { assert.equal(version.hidden, false); assert.match(version.textContent, /v1\.2\.3/); }
-    else assert.equal(version.hidden, true);
+    if (present === true) {
+      assert.equal(version.hidden, false);
+      assert.match(version.textContent, /v1\.2\.3/);
+      assert.match(document.title, /v1\.2\.3/);
+    } else {
+      assert.equal(version.hidden, true);
+      assert.equal(document.title, "服务端设置 · StoneAge Lab");
+    }
   }
 });

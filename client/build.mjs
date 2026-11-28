@@ -32,6 +32,7 @@ if (process.env.RELEASE_VERSION) {
   if (!process.env.RELEASE_COMMIT) throw new Error("RELEASE_COMMIT is required for a release build");
   const knowledge = JSON.parse(readFileSync(join(dirname(htmlPath), "knowledge/catalog.json"), "utf8"));
   writeFileSync(releasePath, JSON.stringify({ version: process.env.RELEASE_VERSION, commit: process.env.RELEASE_COMMIT, knowledgeVersion: knowledge.version }) + "\n");
+  if (process.env.RELEASE_CAPABILITY_FILE) writeFileSync(process.env.RELEASE_CAPABILITY_FILE, "offline-release\n");
 } else {
   rmSync(releasePath, { force: true });
 }

@@ -120,21 +120,28 @@ jobs:
       - name: 构建客户端
         env:
           RELEASE_VERSION: ${{ steps.ver.outputs.ver }}
-        run: RELEASE_COMMIT="$(git rev-parse HEAD)" node client/build.mjs
+          RELEASE_CAPABILITY_FILE: ${{ runner.temp }}/stoneage-release-capable
+        run: |
+          rm -f "$RELEASE_CAPABILITY_FILE"
+          RELEASE_COMMIT="$(git rev-parse HEAD)" node client/build.mjs
 
       - name: 打包
         env:
           VER: ${{ steps.ver.outputs.ver }}
           SUFFIX: ${{ steps.ver.outputs.suffix }}
+          RELEASE_CAPABILITY_FILE: ${{ runner.temp }}/stoneage-release-capable
         run: |
           name="saserver-$VER-${{ matrix.target }}"
           mkdir -p "dist/$name/bin" "dist/$name/client" "dist/$name/assets"
           cp "bin/saserver$SUFFIX" "dist/$name/bin/"
           cp config.yaml README.md "dist/$name/"
           cp -r client/index.html client/dist "dist/$name/client/"
-          cp client/release.json "dist/$name/client/"
-          mkdir -p "dist/$name/client/knowledge"
-          cp client/knowledge/catalog.json client/knowledge/coverage.json "dist/$name/client/knowledge/"
+          # 旧标签的构建脚本没有离线发布能力；新版必须完整包含 manifest 和百科。
+          if [[ -f "$RELEASE_CAPABILITY_FILE" || -f client/release.json ]]; then
+            cp client/release.json "dist/$name/client/"
+            mkdir -p "dist/$name/client/knowledge"
+            cp client/knowledge/catalog.json client/knowledge/coverage.json "dist/$name/client/knowledge/"
+          fi
           cp -r gamedata "dist/$name/"
           printf '把 assets-%s.zip 解开到这个目录（manifest.json 要在 assets/ 里）。\n' "$VER" > "dist/$name/assets/README.txt"
           (cd dist && zip -qr "$name.zip" "$name")

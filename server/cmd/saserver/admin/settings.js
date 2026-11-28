@@ -66,6 +66,7 @@ fetch("/release.json", { cache: "no-store" }).then(response => {
   if (typeof release?.version !== "string" || !release.version) return;
   releaseVersion.textContent = `版本 ${release.version}`;
   releaseVersion.hidden = false;
+  document.title = `${document.title} · ${release.version}`;
 }).catch(() => {});
 
 let snapshot;
