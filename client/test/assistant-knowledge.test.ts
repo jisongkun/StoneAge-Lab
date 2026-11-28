@@ -414,3 +414,26 @@ test("browse keeps quest list page and exposes verified task and native log", as
   find("猜谜三兄弟");
   find("上一页");
 });
+
+test("historical map locations can be browsed and searched offline by name and coordinates", async () => {
+  const { root, requests, mounted, find } = setup();
+  await mounted.ready;
+  find("地图").dispatch("click");
+  const volume = "历史地点目录 · 编号 100 · 萨伊那斯";
+  while (!root.all().some(e => e.tagName === "button" && e.textContent === volume)) find("下一页").dispatch("click");
+  find(volume).dispatch("click");
+  find("盗贼洞窟（A2）").dispatch("click");
+  assert.match(root.textContent, /历史坐标 \(132,422\).*本服换图格 \(132,421\)/);
+  assert.match(root.textContent, /STW1\.13\/SACH\.txt/);
+  assert.match(root.textContent, /未逐一核实/);
+  const search = find("搜索百科");
+  search.value = "132,422";
+  search.dispatch("input");
+  find("盗贼洞窟（A2）").dispatch("click");
+  assert.match(root.textContent, /本服换图格 \(132,421\)/);
+  search.value = "盗贼洞窟";
+  search.dispatch("input");
+  find("盗贼洞窟（A2）").dispatch("click");
+  assert.match(root.textContent, /历史坐标 \(132,422\)/);
+  assert.deepEqual(requests.sort(), ["/knowledge/catalog.json", "/knowledge/coverage.json"]);
+});
