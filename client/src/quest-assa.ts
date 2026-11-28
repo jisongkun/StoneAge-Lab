@@ -51,6 +51,11 @@ export function isPlainAssaSay(text: string): boolean {
     !/[\p{Cc}\p{Cf}\p{Cs},;'"\\@$%{}\[\]?#]/u.test(text) && !text.startsWith("/");
 }
 
+/** Only unquoted, non-numeric literal item text is established. */
+export function isPlainAssaItemText(text: string): boolean {
+  return text.length > 0 && text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text) && !/^\d+$/u.test(text);
+}
+
 export function parseAssaSayLine(line: string): string | null {
   const match = /^say[ \t]+(.*?)[ \t]*$/iu.exec(line);
   return match && isPlainAssaSay(match[1]) ? match[1] : null;

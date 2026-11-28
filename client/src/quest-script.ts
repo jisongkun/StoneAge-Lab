@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { parseAssaSayLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, parseAssaSayLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 export type QuestStep =
@@ -17,12 +17,13 @@ export type QuestStep =
   | { kind: "label"; name: string }
   | { kind: "goto"; target: number; relative?: true }
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
-  | { kind: "ifpos"; x: number; y: number; target: number; relative?: true };
+  | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
+  | { kind: "ifitem"; text: string; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
-  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number }) & ({ label: string } | { offset: number })
+  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; timeout: number; failureLabel?: string; offset?: number };
 
@@ -86,6 +87,13 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const offset = Number(relativeGoto[1]);
     if (!Number.isSafeInteger(offset) || offset === 0) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "goto", offset };
+  }
+  const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (ifitem && isPlainAssaItemText(ifitem[1])) {
+    const target = ifitem[2];
+    const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "ifitem", text: ifitem[1], ...branch };
   }
   const condition = /^(ifmap|ifpos)[ \t]+(\d+)[ \t]*,[ \t]*(?:(\d+)[ \t]*,[ \t]*)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (condition) {
@@ -259,8 +267,8 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
-    if (step.kind === "ifmap" || step.kind === "ifpos") {
-      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : { kind: step.kind, x: step.x, y: step.y };
+    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem") {
+      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : { kind: step.kind, text: step.text };
       return "offset" in step
         ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
         : { ...condition, target: resolveLabel(step.label, index) };

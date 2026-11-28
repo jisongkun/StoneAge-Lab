@@ -169,3 +169,20 @@ test('batch accepts literal buy commands and rejects variable operands', () => {
     assert.equal(invalid.blockers[0].line, 3);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
+
+test('batch admits evidenced ifitem literals but blocks unsupported forms and unresolved branches', () => {
+  const root = mkdtempSync(join(tmpdir(), 'quest-batch-ifitem-'));
+  try {
+    const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+    writeFileSync(join(assa, 'a.txt'), 'ifitem ?,=,不可思议的贝壳,+2\nend\nend\n');
+    writeFileSync(join(assa, 'b.txt'), 'ifitem ?,!=,贝壳,+1\nend\n');
+    writeFileSync(join(assa, 'c.txt'), 'ifitem ?,=,贝壳,missing\nend\n');
+    execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+    const [valid, unsupported, missing] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    assert.equal(valid.status, 'candidate');
+    assert.deepEqual(valid.candidate.steps[0], {kind: 'ifitem', text: '不可思议的贝壳', target: 2, relative: true});
+    assert.equal(unsupported.blockers[0].command, 'ifitem');
+    assert.equal(missing.status, 'blocked');
+    assert.equal(missing.blockers.length, 0);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});

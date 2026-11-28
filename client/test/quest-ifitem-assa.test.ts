@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { parseQuestProgram } from '../src/quest-script.ts';
+import { runQuestSteps, type QuestPort, type QuestView } from '../src/quest-runner.ts';
+import type { InvItem, S2CInventory } from '../src/proto.gen.ts';
+
+const item = (slot: number, name: string, memo = ''): InvItem => ({slot, id: 1, name, image: 1, memo, level: 1, pile: 1, type: 0, field: 0, target: 0, usable: false, equip: -1, params: '', damage: '', magic: '', magicMemo: '', magicMp: 0, magicField: 0, magicTarget: 0, magicDead: false, magicFunc: '', magicOption: '', flags: 0, alch: '', merged: false, jigsaw: ''});
+const inventory = (items: InvItem[]): S2CInventory => ({t: 'Inventory', gold: 0, items});
+async function run(source: string, bag: S2CInventory | null) {
+  const program = parseQuestProgram(source), progress: number[] = [], actions: string[] = [];
+  const view: QuestView = {floor: 1, x: 1, y: 1, moving: false, fighting: false, corrected: 0, dialog: null, inventory: bag};
+  const port: QuestPort = {view: () => view, walk: () => {actions.push('walk'); return 'blocked';}, interact: () => {actions.push('interact'); return null;}, reply: () => {actions.push('reply'); return false;}, say: () => {actions.push('say'); return false;}, stop: () => {}};
+  await runQuestSteps(program.steps, port, new AbortController().signal, i => progress.push(i), program.lines);
+  assert.deepEqual(actions, []);
+  return progress;
+}
+
+test('ifitem compiles literal text and resolves named and signed targets', () => {
+  const p = parseQuestProgram('ifitem ?,=,贝壳,找到\nifitem ?,=,飛行至達那村,+2\nend\nlabel 找到\nend');
+  assert.deepEqual(p.steps.slice(0, 2), [
+    {kind: 'ifitem', text: '贝壳', target: 3},
+    {kind: 'ifitem', text: '飛行至達那村', target: 3, relative: true},
+  ]);
+});
+
+test('ifitem matches names or descriptions in the first 15 bag slots with simplified characters', async () => {
+  const source = 'ifitem ?,=,飞行至达那村,+2\nend\nend';
+  for (const it of [item(9, '飛行至達那村卷'), item(23, '传送卷', '使用后飛行至達那村')]) {
+    assert.deepEqual(await run(source, inventory([it])), [0, 2]);
+  }
+  for (const it of [item(8, '飞行至达那村'), item(24, '飞行至达那村'), item(9, '别的')]) {
+    assert.deepEqual(await run(source, inventory([it])), [0, 1]);
+  }
+});
+
+test('ifitem requires inventory and obeys label and relative branch safety', async () => {
+  await assert.rejects(run('ifitem ?,=,贝壳,+2\nend\nend', null), /背包/);
+  assert.deepEqual(await run('ifitem ?,=,贝壳,找到\nend\nlabel 找到\nend', inventory([item(9, '贝壳')])), [0, 2, 3]);
+  for (const source of ['ifitem ?,=,贝壳,missing\nend', 'ifitem ?,=,贝壳,+2\n\' comment\nend', 'ifitem ?,=,贝壳,+0\nend', 'ifitem ?,=,贝壳,+9\nend']) assert.throws(() => parseQuestProgram(source), /第 1 行/);
+});
+
+test('ifitem rejects unevidenced or ambiguous operand forms', () => {
+  for (const text of ['ifitem ?,!=,贝壳,+1', 'ifitem *,=,贝壳,+1', 'ifitem 1,=,贝壳,+1', 'ifitem 1-15,=,贝壳,+1', 'ifitem ?,=,123,+1', 'ifitem ?,=,贝 壳,+1', 'ifitem ?,=,贝壳,1,+1', 'ifitem ?,=,"贝壳",+1', 'ifitem ?,=,$item,+1', 'ifitem ?,=,贝壳,+1 \' note', 'ifitem ?,=,,+1']) assert.throws(() => parseQuestProgram(`${text}\nend`), /第 1 行/, text);
+});
+
+test('ifitem handles omitted empty protocol fields when checking a bag entry', async () => {
+  const noMemo = {...item(9, '别的')};
+  delete (noMemo as Partial<InvItem>).memo;
+  assert.deepEqual(await run('ifitem ?,=,贝壳,+2\nend\nend', inventory([noMemo])), [0, 1]);
+});

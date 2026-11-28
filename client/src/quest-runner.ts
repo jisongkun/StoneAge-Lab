@@ -1,7 +1,8 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified } from "./localization.ts";
-import { isPlainAssaSay } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay } from "./quest-assa.ts";
+import { EQUIP_SLOTS } from "./items.ts";
 
 export interface QuestView {
   floor: number;
@@ -108,7 +109,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -132,6 +133,18 @@ export async function runQuestSteps(
         case "ifpos": {
           const current = view();
           if (step.kind === "ifmap" ? current.floor === step.floor : current.x === step.x && current.y === step.y) {
+            checkJump(step.target, step.relative);
+            index = step.target - 1;
+          }
+          break;
+        }
+        case "ifitem": {
+          if (!isPlainAssaItemText(step.text)) throw new Error("ifitem 文字无效");
+          const inventory = view().inventory;
+          if (!inventory) throw new Error("背包数据不可用");
+          const text = simplified(step.text);
+          if (inventory.items.some(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
+              (simplified(item.name ?? "").includes(text) || simplified(item.memo ?? "").includes(text)))) {
             checkJump(step.target, step.relative);
             index = step.target - 1;
           }
