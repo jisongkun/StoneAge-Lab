@@ -31,11 +31,45 @@ func routeTestGame(floors ...*Floor) *Game {
 
 func TestNearestRouteStartSkipsEnclosedCandidate(t *testing.T) {
 	g := routeTestGame(routeTestFloor(1, ".....", ".####", ".####"))
-	g.NPCs[1] = []NPC{{Floor: 1, X: 0, Y: 1}}
+	g.NPCs[1] = []NPC{{Floor: 1, X: 0, Y: 1, Y1: 1, Y2: 1}}
 	plan, ok := g.NearestRouteStart(RoutePoint{1, 0, 0}, []RoutePoint{{1, 0, 2}, {1, 4, 0}})
 	want := []RoutePoint{{1, 0, 0}, {1, 1, 0}, {1, 2, 0}, {1, 3, 0}, {1, 4, 0}}
 	if !ok || plan.Candidate != 1 || plan.Steps != 4 || plan.Transitions != 0 || !slices.Equal(plan.Points, want) {
 		t.Fatalf("expected the reachable corridor, got %+v (%v)", plan, ok)
+	}
+}
+
+func TestNearestRouteStartNPCPlacementInCorridor(t *testing.T) {
+	// From x=3, the entrance at x=5 takes two steps through x=4;
+	// the other entrance at x=0 takes three.
+	for _, tt := range []struct {
+		name     string
+		x1, x2   int
+		y1, y2   int
+		function string
+		arg      string
+		want     int
+	}{
+		{"fixed villager", 4, 4, 0, 0, "TownPeople", "", 1},
+		{"random horizontal villager", 3, 5, 0, 0, "TownPeople", "", 0},
+		{"random vertical villager", 4, 4, -1, 1, "TownPeople", "", 0},
+		{"bus", 4, 4, 0, 0, "Bus", "", 0},
+		{"airplane", 4, 4, 0, 0, "Airplane", "", 0},
+		{"scheduled villager", 4, 4, 0, 0, "TimeMan", "time:夜|change_no:CLS", 0},
+		{"quest NPC that moves", 4, 4, 0, 0, "ExChangeMan", "EventNo:2|NpcWarp:1.3.0,1.4.0|EventEnd", 0},
+		{"stationary quest NPC", 4, 4, 0, 0, "ExChangeMan", "EventNo:2|EventEnd", 1},
+		{"enemy disappears", 4, 4, 0, 0, "NPCEnemy", "dieact:0", 0},
+		{"enemy stays after victory", 4, 4, 0, 0, "NPCEnemy", "dieact:1", 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			g := routeTestGame(routeTestFloor(1, "......"))
+			g.NPCs[1] = []NPC{{Floor: 1, X: 4, X1: tt.x1, X2: tt.x2, Y1: tt.y1, Y2: tt.y2, Function: tt.function, Arg: tt.arg}}
+			plan, ok := g.NearestRouteStart(RoutePoint{1, 3, 0}, []RoutePoint{{1, 5, 0}, {1, 0, 0}})
+			wantPoints := [][]RoutePoint{{{1, 3, 0}, {1, 4, 0}, {1, 5, 0}}, {{1, 3, 0}, {1, 2, 0}, {1, 1, 0}, {1, 0, 0}}}[tt.want]
+			if !ok || plan.Candidate != tt.want || !slices.Equal(plan.Points, wantPoints) {
+				t.Fatalf("got plan %+v (%v), want candidate %d and path %v", plan, ok, tt.want, wantPoints)
+			}
+		})
 	}
 }
 

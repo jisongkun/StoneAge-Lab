@@ -45,6 +45,25 @@ func (p RoutePoint) step(direction int) RoutePoint {
 	return RoutePoint{p.Floor, p.X + d[0], p.Y + d[1]}
 }
 
+// bornPoint 会在出生矩形里随机摆放 NPC。会移动、换位或消失的 NPC 也由现场状态决定。
+func fixedRouteBlocker(n *NPC) bool {
+	if n.X1 != n.X2 || n.Y1 != n.Y2 {
+		return false
+	}
+	switch n.Function {
+	case "Bus", "Airplane", "TimeMan":
+		return false
+	case "ExChangeMan":
+		_, moves := ArgField(n.Arg, "NpcWarp")
+		return !moves
+	case "NPCEnemy":
+		dieact, _ := ArgField(n.Arg, "dieact")
+		return Atoi(dieact) == 1
+	default:
+		return true
+	}
+}
+
 // NearestRouteStart 按步数、传送次数和候选声明顺序择优。搜索超出预算时返回 false。
 func (g *Game) NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (RouteStartPlan, bool) {
 	if len(candidates) == 0 || g.Floors[origin.Floor] == nil || !g.Tiles.Walkable(g.Floors[origin.Floor], origin.X, origin.Y) {
@@ -52,8 +71,11 @@ func (g *Game) NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (Ro
 	}
 	blocked := make(map[RoutePoint]bool)
 	for floor, npcs := range g.NPCs {
-		for _, npc := range npcs {
-			blocked[RoutePoint{floor, npc.X, npc.Y}] = true
+		for i := range npcs {
+			npc := &npcs[i]
+			if fixedRouteBlocker(npc) {
+				blocked[RoutePoint{floor, npc.X, npc.Y}] = true
+			}
 		}
 	}
 	canStand := func(p RoutePoint) bool {
