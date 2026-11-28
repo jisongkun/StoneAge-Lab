@@ -65,3 +65,35 @@ test('a window present at the action snapshot cannot satisfy a later wait', asyn
   game.port.view = () => (++reads < 3 ? idle : {...idle, shop});
   await assert.rejects(run('dir(2,1)\nwaitdlg 巫女,1,1', game.port), /商店/);
 });
+
+test('bare confirmation replies only to the fresh NPC window from dir', async () => {
+  for (const [name, mask, expected] of [['确定', 1, 1], ['確定', 4, 4]] as const) {
+    let current: QuestView = idle; const replies: unknown[] = [];
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', interact: () => { current = {...current, dialog: {...dialog, buttons: mask}}; return 7; }, reply: (win, button, data) => { replies.push([win.id, win.seq, button, data]); current = {...current, dialog: {...dialog, seq: 2, text: '这朵花', buttons: 1}}; return true; }, stop: () => {}};
+    await run(`dir(2,1)\nwaitdlg ?,0,1\nbutton ${name}\nwaitdlg("这朵花")\nbutton("OK")`, port);
+    assert.deepEqual(replies, [[7, 1, expected, ''], [7, 2, 1, '']]);
+  }
+});
+
+test('bare confirmation refuses ambiguous, replaced, unbound, and shop windows', async () => {
+  for (const mask of [0, 5]) {
+    let current: QuestView = idle, replies = 0;
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', interact: () => { current = {...current, dialog: {...dialog, buttons: mask}}; return 7; }, reply: () => { replies++; return true; }, stop: () => {}};
+    await assert.rejects(run('dir(2,1)\nwaitdlg ?,0,1\nbutton 确定', port), /按钮|确定/); assert.equal(replies, 0);
+  }
+  const say = instance(idle, v => ({...v, dialog}));
+  await assert.rejects(run('say buy\nwaitdlg ?,0,1\nbutton 确定', say.port), /dir|窗口/);
+  const shopGame = instance(idle, undefined, v => ({...v, shop}));
+  await assert.rejects(run('dir(2,1)\nwaitdlg ?,0,1\nbutton 确定', shopGame.port), /窗口/);
+  let current: QuestView = idle, replies = 0;
+  const port: QuestPort = {view: () => current, walk: () => 'blocked', interact: () => {current = {...current, dialog}; return 7;}, reply: () => {replies++; return true;}, stop: () => {}};
+  const program = parseQuestProgram('dir(2,1)\nwaitdlg ?,0,1\nbutton 确定');
+  await assert.rejects(runQuestSteps(program.steps, port, new AbortController().signal, i => {if (i === 2) current = {...current, dialog: {...dialog}};}), /窗口/);
+  assert.equal(replies, 0);
+  for (const bad of ['button *', 'button 确定,1', 'button YES', 'button 1']) assert.throws(() => parseQuestProgram(bad), /第 1 行/);
+});
+
+test('preflight diagnoses missing action prerequisites without claiming control-flow reachability', () => {
+  assert.throws(() => parseQuestProgram('waitdlg ?,0,1\nend'), /第 1 行.*say.*dir/);
+  assert.throws(() => parseQuestProgram('say hi\nwaitdlg ?,0,1\nbutton 确定'), /第 3 行.*dir/);
+});

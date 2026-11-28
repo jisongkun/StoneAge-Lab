@@ -9,6 +9,7 @@ export type QuestStep =
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
+  | { kind: "assaButton"; choice: "confirm" }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
   | { kind: "end" }
@@ -94,6 +95,7 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
   }
+  if (/^button[ \t]+(?:确定|確定)[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return { kind: "assaButton", choice: "confirm" };
   // Only the evidenced wildcard and literal shop-title forms are understood.
   if (/^waitdlg[ \t]+/i.test(line.slice(pos))) {
     const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
@@ -216,6 +218,13 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (parsed.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
     parsed.push(step);
     lines.push(index + 1);
+  }
+  // Necessary prerequisites only: control flow and window freshness remain runtime checks.
+  for (const [index, step] of parsed.entries()) {
+    if (step.kind === "assaWaitdlg" && !parsed.some(candidate => candidate.kind === "say" || candidate.kind === "dir"))
+      throw new Error(`第 ${lines[index]} 行：请先用 say 或 dir 发起本次对话`);
+    if (step.kind === "assaButton" && !parsed.some(candidate => candidate.kind === "dir"))
+      throw new Error(`第 ${lines[index]} 行：确定按钮需要 dir 发起的 NPC 对话`);
   }
   const labels = new Map<string, number>();
   for (const [index, step] of parsed.entries()) {

@@ -87,6 +87,7 @@ export async function runQuestSteps(
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
+  let assaMatched: S2CNpcWindow | null = null;
   let observation: { dialog: S2CNpcWindow | null; shop: S2CShopWindow | null; npc: number | null } | null = null;
   function view() {
     const current = port.view();
@@ -113,6 +114,7 @@ export async function runQuestSteps(
       progress?.(index, step);
       signal.throwIfAborted();
       if (!["label", "delay", "say", "dir", "assaWaitdlg"].includes(step.kind)) observation = null;
+      if (!["label", "delay", "assaButton"].includes(step.kind)) assaMatched = null;
       switch (step.kind) {
         case "label":
           break;
@@ -193,13 +195,14 @@ export async function runQuestSteps(
           observation = null;
           matched = null;
           try {
-            await wait(() => {
+            const result = await wait(() => {
               const current = view();
               const validNpc = current.dialog && current.dialog !== prior.dialog && (prior.npc === null || current.dialog.id === prior.npc) ? current.dialog : null;
               const validShop = current.shop && current.shop !== prior.shop && (prior.npc === null || current.shop.id === prior.npc) ? current.shop : null;
               if (step.title !== undefined) return validShop?.title === step.title ? validShop : undefined;
               return validNpc || validShop || undefined;
             }, step.timeout, "未收到匹配的新窗口", signal);
+            if (prior.npc !== null && result.t === "NpcWindow") assaMatched = result;
           } catch (error) {
             if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
             checkJump(step.onTimeout, step.relative);
@@ -214,6 +217,15 @@ export async function runQuestSteps(
             return current && current.id === npc && matchesDialog(current, step.match) ? current : undefined;
           }, step.timeout, "未收到匹配的 NPC 对话", signal);
           break;
+        case "assaButton": {
+          const current = view();
+          if (!assaMatched || current.dialog !== assaMatched || current.shop) throw new Error("确定按钮需要本次 dir 后匹配的 NPC 窗口");
+          const bit = assaMatched.buttons & (buttons.OK | buttons.YES);
+          if (bit !== buttons.OK && bit !== buttons.YES) throw new Error("确定按钮不可用或存在歧义");
+          if (!port.reply(assaMatched, bit, "")) throw new Error("对话已变化，停止发送");
+          assaMatched = null;
+          break;
+        }
         case "button": {
           if (!matched || view().dialog !== matched) throw new Error("button 前必须有匹配当前窗口的 waitdlg");
           const [button, data] = dialogReply(matched, step.choice);
