@@ -28,7 +28,7 @@
 
 ### Task 1: 分开设置战斗、走路和自动出手节奏
 
-**Files:** `client/src/battle.ts`、`client/src/ai.ts`、`client/src/aisetting.ts`，必要时独立的 `client/src/battle-pacing.ts`；测试 `client/test/battle-pacing.test.ts`。
+**Files:** `client/src/battle.ts`、`client/src/ai.ts`、`client/src/aisetting.ts`、`client/src/menus.ts` 的战斗结果停留，必要时独立的 `client/src/battle-pacing.ts`；测试 `client/test/battle-pacing.test.ts`。保持现有快速战斗开关，仅新增原速、服务器倍率演出偏好。此项不修改 `main.ts`。
 
 **Interfaces:** 沿用服务端 `BattleStart.speed`、`turnTime` 和 `EnterFloor.step`。显示原速演出、按服倍率演出和现有快速结算。用当前角色的 `AiSettings` 保存演出偏好、自动出手等待和胜利结果停留，配置缺省沿用现役行为。
 
