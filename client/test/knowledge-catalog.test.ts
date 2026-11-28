@@ -101,6 +101,23 @@ test("alternate names and source rows resolve to the same sleeping-medicine ques
   assert.equal(archive?.status, "needs-check");
 });
 
+test("historical job guides retain actionable trial requirements and local limitations", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  for (const [id, source, clues] of [
+    ["quest-mission-v70-001", "sa70_30.htm", ["塔希摩比奥", "药草", "水蛇"]],
+    ["quest-mission-v70-002", "sa70_28.htm", ["三块人龙的肉", "暴龙的牙", "20 级", "登出"]],
+    ["quest-mission-v70-003", "sa70_29.htm", ["一级小猪", "羊齿草", "猴的肉", "110 级"]],
+  ] as const) {
+    const entry = entries.find(e => e.id === id);
+    assert.ok(entry, id);
+    const content = entry.sections.map(s => s.text).join(" ");
+    for (const clue of clues) assert.ok(content.includes(clue), `${id}: ${clue}`);
+    assert.ok(content.includes("本服当前无职业"), id);
+    assert.ok(entry.sources.some(s => s.url.endsWith(source)), id);
+    assert.ok(entry.sources.some(s => s.url === "repo:/server/internal/world/item.go"), id);
+  }
+});
+
 test("unreadable game-map characters are explicitly marked", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   for (const entry of entries.filter(e => e.category === "地图")) {
