@@ -47,6 +47,47 @@ export interface PetHost {
   fieldSkill(p: PetInfo, sk: PetSkill): void;  // 技能页点了地图技能（加工等，道具窗口 items.ts 的 startMix）
 }
 
+type RotationInput = { owner: string; pets: S2CPets | null; mailPet: number; busy: boolean; moving: boolean; now: number };
+type RotationStep = { kind: "continue" | "pause" | "wait" } | { kind: "switch"; slot: number } | { kind: "stop"; reason: string };
+
+/** 只在角色主动开启时轮换已待命的宠物；状态确认前不能继续遇敌。 */
+export class BattlePetRotation {
+  private pending: { before: S2CPets; slot: number; name: string; sprite: number; trans: number; started: number } | null = null;
+  private stopped = "";
+  private readonly owner: string;
+  constructor(owner: string) { this.owner = owner; }
+  get waiting() { return this.pending !== null; }
+  step(input: RotationInput): RotationStep {
+    const stop = (reason: string): RotationStep => { this.pending = null; this.stopped = reason; return { kind: "stop", reason }; };
+    if (this.stopped) return { kind: "stop", reason: this.stopped };
+    if (!this.owner || input.owner !== this.owner || !input.pets) return stop("角色或宠物状态已变化");
+    const list = input.pets;
+    if (this.pending) {
+      const p = this.pending;
+      if (input.busy) return stop("换宠时发生其他操作");
+      if (list !== p.before) {
+        const selected = list.pets.find(pet => pet.slot === p.slot);
+        if (list.battle !== p.slot || !selected || selected.state !== "battle" || selected.hp <= 0
+            || selected.name !== p.name || selected.sprite !== p.sprite || selected.trans !== p.trans) return stop("换宠未获确认");
+        this.pending = null;
+        return { kind: "continue" };
+      }
+      if (input.now - p.started >= 5000) return stop("换宠确认超时");
+      return { kind: "wait" };
+    }
+    const current = list.pets.find(pet => pet.slot === list.battle && pet.state === "battle");
+    if (!current || current.hp <= 0 || current.slot === list.ride || current.slot === input.mailPet) return stop("当前出战宠物不可用");
+    if (current.level < 140) return { kind: "continue" };
+    if (input.busy || input.moving) return { kind: "pause" };
+    const next = list.pets.filter(pet => pet.slot > current.slot && pet.slot < 5 && pet.state === "standby"
+      && pet.slot !== list.ride && pet.slot !== input.mailPet && pet.hp > 0 && pet.level < 140)
+      .sort((a, b) => a.slot - b.slot)[0];
+    if (!next) return stop("没有可用的后续待命宠物");
+    this.pending = { before: list, slot: next.slot, name: next.name, sprite: next.sprite, trans: next.trans, started: input.now };
+    return { kind: "switch", slot: next.slot };
+  }
+}
+
 /** GBK 字节数（全角 2、半角 1），原版字串长度都按字节算 */
 function bytes(s: string): number { let n = 0; for (const ch of s) n += ch.charCodeAt(0) > 0xff ? 2 : 1; return n; }
 
@@ -64,6 +105,7 @@ function splitBytes(s: string, max: number): string[] {
 }
 
 export class PetWindow {
+  autoRotate = false;
   open = false;
   private page: 0 | 1 | 2 = 0;  // petWndNo
   private sel = 0;              // petStatusNo：详细资料 / 技能页看的是哪个格位
@@ -151,6 +193,16 @@ export class PetWindow {
       ui.text(x + 26 + 27, y, `${String(p.level).padStart(3)}     ${String(p.hp).padStart(4)}   ${String(p.maxHp).padStart(4)}`, color);
       y += 27;
     }
+    // 单次角色会话偏好：只轮换玩家自己设为待命的后续宠物。
+    const barTop = wy + 324;
+    ui.box(wx, barTop, wx + 272, barTop + 25, "#151d18", true);
+    ui.box(wx, barTop, wx + 272, barTop + 25, "#93876c", false);
+    ui.hitBox(wx, barTop, wx + 272, barTop + 25, "pet-rotation-bar", false);
+    rects.push([wx, barTop, wx + 272, barTop + 25]);
+    if (ui.textButton(wx + 12, barTop + 5, `140级换宠：${this.autoRotate ? "开" : "关"}`, FONT.WHITE, "pet-auto-rotate")) {
+      this.autoRotate = !this.autoRotate;
+    }
+    if (ui.hovered("pet-auto-rotate")) ui.bottomLine = "自动遇敌时，满 140 级后换下一只待命宠。";
     if (pets.length === 0) {
       if (ui.image(CG.CLOSE_BTN, mx, wy + 299, "pet-close") && ui.clicked("pet-close")) this.close();
       ui.text(x + 10, y, "你没有宠物", FONT.WHITE);

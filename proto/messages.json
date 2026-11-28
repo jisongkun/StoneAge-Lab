@@ -79,7 +79,7 @@
     "ReturnHome": [],
     "BattleCommand": [["kind", "string"], ["target", "int"], ["item", "int"]],
     "BattlePetCommand": [["skill", "int"], ["target", "int"]],
-    "PetState": [["slot", "int"], ["state", "string"]],
+    "PetState": [["slot", "int"], ["state", "string"], ["automatic", "bool?"]],
     "PetRename": [["slot", "int"], ["name", "string"]],
     "PetDrop": [["slot", "int"]],
     "PetRide": [["slot", "int"]],

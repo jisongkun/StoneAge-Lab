@@ -23,6 +23,7 @@ import { ETC, FieldPanel } from "./fieldpanel.ts";
 import { BattleScreen } from "./battle.ts";
 import { Shop } from "./shop.ts";
 import { PetSkillShop, drawPetSelect } from "./petshop.ts";
+import { BattlePetRotation } from "./pets.ts";
 import { loadAi } from "./ai.ts";
 import { EncounterMode, driveEncounter } from "./encounter-mode.ts";
 import { AiMemory } from "./aismart.ts";
@@ -346,6 +347,7 @@ const app: App = {
       assistantBattle.start(m);
       assistantTools.battle(m, field.self ? { x: field.self.x, y: field.self.y } : undefined);
       const back = screen;
+      back.interruptPetRotation();
       back.pauseEncounter();
       field.target = null;
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
@@ -454,6 +456,8 @@ const app: App = {
     field.hideOthers = settings.hideOthers;
     field.showNames = settings.names;
     selfStatus = null;
+    pets = null;
+    mailPetNo = -1;
     questLog = [];
     questAvail = [];
     questReady = inventoryReady = false;
@@ -645,6 +649,7 @@ class FieldScreen implements Screen {
   private seenSavedAt = 0;
   private enc: EncounterMode | null = null;
   private encCorrections = 0;
+  private petRotation: BattlePetRotation | null = null;
 
   get autoEncount() { return this.enc !== null; }
   get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
@@ -680,7 +685,19 @@ class FieldScreen implements Screen {
 
   pauseEncounter() { this.enc?.pause(); }
 
+  interruptPetRotation() {
+    if (!this.petRotation?.waiting) return;
+    this.menus.petWnd.autoRotate = false;
+    this.petRotation = null;
+    this.stopEncounter();
+    chat("满级换宠停止：操作被中断", FONT.RED);
+  }
+
   private stopEncounter() {
+    if (this.petRotation?.waiting) {
+      this.menus.petWnd.autoRotate = false;
+      this.petRotation = null;
+    }
     if (this.enc && field && this.enc.owns(field.target)) field.target = null;
     if (activeEncounter === this.enc) activeEncounter = null;
     this.enc = null;
@@ -703,6 +720,11 @@ class FieldScreen implements Screen {
   private encountFrame(f: Field, now: number) {
     const s = f.self, status = selfStatus;
     if (!s || !status) return;
+    if (this.menus.petWnd.autoRotate && !this.petRotation) this.petRotation = new BattlePetRotation(status.name);
+    else if (!this.menus.petWnd.autoRotate && this.petRotation) {
+      if (this.petRotation.waiting) this.stopEncounter();
+      this.petRotation = null;
+    }
     if (!this.enc && reconnectEncounter) {
       const candidate = reconnectEncounter;
       // 新场景的地图块和角色状态到齐后才尝试恢复，不使用断线前的坐标。
@@ -719,10 +741,25 @@ class FieldScreen implements Screen {
     if (f.corrections !== this.encCorrections) {
       this.stopEncounter(); chat("自动遇敌停止：位置被服务器修正", FONT.RED); return;
     }
+    const manual = f.wantDir >= 0 || (!ui.overUi() && (mouse.clicked || mouse.rightClicked));
+    const busy = !!battle || !!modal || !!this.input || !!this.chatWnd || this.openCount() > 0 || f.follower || f.locked || !app.net;
+    let pauseForPet = false;
+    if (this.petRotation) {
+      const next = this.petRotation.step({ owner: status.name, pets, mailPet: mailPetNo,
+        busy: busy || manual, moving: s.moving(now) || f.target !== null, now });
+      if (next.kind === "stop") {
+        this.menus.petWnd.autoRotate = false;
+        this.petRotation = null;
+        this.stopEncounter();
+        chat(`满级换宠停止：${next.reason}`, FONT.RED);
+        return;
+      }
+      pauseForPet = next.kind !== "continue";
+      if (next.kind === "switch") app.net?.send({ t: "PetState", slot: next.slot, state: "battle", automatic: true });
+    }
     const result = driveEncounter(e, f, {
       name: status.name, floor: f.floor, x: s.x, y: s.y, hp: status.hp, maxHp: status.maxHp,
-      manual: f.wantDir >= 0 || (!ui.overUi() && (mouse.clicked || mouse.rightClicked)),
-      busy: !!battle || !!modal || !!this.input || !!this.chatWnd || this.openCount() > 0 || f.follower || f.locked,
+      manual, busy: busy || pauseForPet,
       moving: s.moving(now), target: f.target, now, walkable: (x, y) => f.plainWalkable(x, y),
     });
     if (result.stop) { this.stopEncounter(); chat(`自动遇敌停止：${result.stop}`, FONT.RED); }

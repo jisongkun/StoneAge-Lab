@@ -517,8 +517,9 @@ type BattlePetCommand struct {
 func (*BattlePetCommand) MsgType() string { return "BattlePetCommand" }
 
 type PetState struct {
-	Slot  int    `json:"slot,omitempty"`
-	State string `json:"state,omitempty"`
+	Slot      int    `json:"slot,omitempty"`
+	State     string `json:"state,omitempty"`
+	Automatic bool   `json:"automatic,omitempty"`
 }
 
 func (*PetState) MsgType() string { return "PetState" }

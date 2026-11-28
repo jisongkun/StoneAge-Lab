@@ -334,6 +334,15 @@ func (w *World) addPet(e *entity, p *Pet) int {
 // 出战用 lssproto_KS（PET_SelectBattleEntryPet：倒下的不能出战，只能有一只），待命用 lssproto_SPET（最多 4 只）。
 // 战斗中不能改。
 func (w *World) PetState(charID, slot int, state string) {
+	w.petState(charID, slot, state, false)
+}
+
+// PetStateAutomatic 仅用于 140 级换宠；由服务端再次校验状态，避免客户端快照过期。
+func (w *World) PetStateAutomatic(charID, slot int) {
+	w.petState(charID, slot, "battle", true)
+}
+
+func (w *World) petState(charID, slot int, state string, automatic bool) {
 	w.Do(func() {
 		e := w.players[charID]
 		if e == nil || e.fight != nil || slot < 0 || slot >= PetSlots || e.pets.Pets[slot] == nil || e.pets.Pets[slot].Away {
@@ -341,6 +350,14 @@ func (w *World) PetState(charID, slot int, state string) {
 		}
 		b := e.pets
 		bit := 1 << slot
+		if automatic {
+			current := b.Battle
+			if e.busy() || e.window != nil || e.isFollower() || current < 0 || current >= PetSlots || current == b.Ride ||
+				b.Pets[current] == nil || b.Pets[current].Away || b.Pets[current].HP <= 0 || b.Pets[current].Level < MaxLevel ||
+				slot <= current || slot == b.Ride || b.Standby&bit == 0 || b.Pets[slot].HP <= 0 || b.Pets[slot].Level >= MaxLevel {
+				return
+			}
+		}
 		if slot == b.Ride {
 			// 原客户端点骑着的宠物的状态钮：先下来（"R|P|-1"）再改成休息
 			w.dismount(e)

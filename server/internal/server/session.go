@@ -527,7 +527,13 @@ func (s *session) handleWorld(m proto.Message) {
 	case *proto.BattlePetCommand:
 		w.BattlePetCommand(id, m.Skill, m.Target)
 	case *proto.PetState:
-		w.PetState(id, m.Slot, m.State)
+		if m.Automatic {
+			if m.State == "battle" {
+				w.PetStateAutomatic(id, m.Slot)
+			}
+		} else {
+			w.PetState(id, m.Slot, m.State)
+		}
 	case *proto.PetRename:
 		w.PetRename(id, m.Slot, m.Name)
 	case *proto.PetDrop:
