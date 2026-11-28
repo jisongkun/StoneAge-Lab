@@ -57,6 +57,16 @@ const loading = document.querySelector("#loading");
 const applyButton = document.querySelector("#apply");
 const reloadButton = document.querySelector("#reload");
 const warnings = document.querySelector("#warnings");
+const releaseVersion = document.querySelector("#release-version");
+
+fetch("/release.json", { cache: "no-store" }).then(response => {
+  if (!response.ok) return null;
+  return response.json();
+}).then(release => {
+  if (typeof release?.version !== "string" || !release.version) return;
+  releaseVersion.textContent = `版本 ${release.version}`;
+  releaseVersion.hidden = false;
+}).catch(() => {});
 
 let snapshot;
 let initialDraft;

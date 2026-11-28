@@ -2,7 +2,7 @@
 // 只支持可擦除的 TS 语法：不能用 enum、namespace、参数属性。
 // 运行：node client/build.mjs   输出到 client/dist/
 import { stripTypeScriptTypes } from "node:module";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,4 +27,12 @@ function build(rel) {
 build("main.ts");
 const htmlPath = join(dirname(fileURLToPath(import.meta.url)), "index.html");
 writeFileSync(htmlPath, readFileSync(htmlPath, "utf8").replace(/src="dist\/main\.js[^"]*"/, `src="dist/main.js?v=${version}"`));
+const releasePath = join(dirname(htmlPath), "release.json");
+if (process.env.RELEASE_VERSION) {
+  if (!process.env.RELEASE_COMMIT) throw new Error("RELEASE_COMMIT is required for a release build");
+  const knowledge = JSON.parse(readFileSync(join(dirname(htmlPath), "knowledge/catalog.json"), "utf8"));
+  writeFileSync(releasePath, JSON.stringify({ version: process.env.RELEASE_VERSION, commit: process.env.RELEASE_COMMIT, knowledgeVersion: knowledge.version }) + "\n");
+} else {
+  rmSync(releasePath, { force: true });
+}
 console.log(`已构建 ${seen.size} 个文件 → client/dist/：${[...seen].join(", ")}`);

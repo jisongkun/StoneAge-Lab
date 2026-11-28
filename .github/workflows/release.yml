@@ -118,7 +118,9 @@ jobs:
         run: go build -trimpath -ldflags "-s -w" -o ../bin/saserver${{ steps.ver.outputs.suffix }} ./cmd/saserver
 
       - name: 构建客户端
-        run: node client/build.mjs
+        env:
+          RELEASE_VERSION: ${{ steps.ver.outputs.ver }}
+        run: RELEASE_COMMIT="$(git rev-parse HEAD)" node client/build.mjs
 
       - name: 打包
         env:
@@ -130,6 +132,9 @@ jobs:
           cp "bin/saserver$SUFFIX" "dist/$name/bin/"
           cp config.yaml README.md "dist/$name/"
           cp -r client/index.html client/dist "dist/$name/client/"
+          cp client/release.json "dist/$name/client/"
+          mkdir -p "dist/$name/client/knowledge"
+          cp client/knowledge/catalog.json client/knowledge/coverage.json "dist/$name/client/knowledge/"
           cp -r gamedata "dist/$name/"
           printf '把 assets-%s.zip 解开到这个目录（manifest.json 要在 assets/ 里）。\n' "$VER" > "dist/$name/assets/README.txt"
           (cd dist && zip -qr "$name.zip" "$name")
