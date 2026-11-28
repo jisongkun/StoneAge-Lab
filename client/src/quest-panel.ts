@@ -1,11 +1,71 @@
 import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { S2CQuestRouteResult } from "./proto.gen.ts";
-import { parseQuestProgram } from "./quest-script.ts";
+import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
+import { simplified } from "./localization.ts";
 
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb";
+
+export interface RunnableTask {
+  id: string; title: string; category: string; summary: string;
+  aliases: readonly string[]; locations: readonly string[]; rewards: readonly string[];
+}
+
+// 这是玩家入口的唯一清单：每一项都对应下方同一个预装任务执行器。
+export const runnableTasks = [
+  { id: "friendship", title: "弥生与日美子的友谊", action: "运行友谊任务", name: "友谊任务", category: "南北岛",
+    aliases: ["友谊任务", "弥生与日美子", "送花", "送贝壳"], locations: ["萨姆吉尔村", "玛丽娜丝渔村", "萨村", "渔村"], rewards: ["不可思议的贝壳", "贝壳"],
+    summary: "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。" },
+  { id: "adult", title: "成人仪式", action: "运行成人仪式", name: "成人仪式", category: "北岛",
+    aliases: ["成人礼", "成人任务"], locations: ["柯奥村", "海底隧道"], rewards: ["仪之兜"],
+    summary: "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。" },
+  { id: "yam", title: "亚姆亚姆的斧头", action: "运行亚姆亚姆的斧头", name: "亚姆亚姆的斧头", category: "北岛",
+    aliases: ["亚姆的斧头", "送斧头", "送家书"], locations: ["卡坦村", "霍特尔村"], rewards: ["亚姆亚姆之斧", "斧头"],
+    summary: "从卡坦村取斧头、送给马提，再送回家书。需要一个背包空位。" },
+  { id: "herb", title: "塔姆塔姆的药草", action: "运行塔姆塔姆的药草", name: "塔姆塔姆的药草", category: "南岛",
+    aliases: ["草药任务", "药草任务", "塔姆塔姆草药"], locations: ["塔姆塔姆村", "森林洞窟"], rewards: ["老爷爷的护身符", "护身符"],
+    summary: "从塔姆塔姆村上山取药，送回小姑娘处。需要一个背包空位，奖励老爷爷的护身符。" },
+] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
+
+const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
+
+// 限制查询和候选长度，允许至多两次编辑或一次相邻字符交换。
+function nearTask(query: string, candidate: string): boolean {
+  const q = Array.from(query), c = Array.from(candidate);
+  if (q.length < 3 || q.length > 24 || c.length > 32) return false;
+  const limit = q.length >= 6 ? 2 : 1;
+  // The zero first row permits matches within a longer name without trying every substring.
+  const d = Array.from({ length: q.length + 1 }, () => Array<number>(c.length + 1).fill(0));
+  for (let i = 0; i <= q.length; i++) d[i][0] = i;
+  for (let i = 1; i <= q.length; i++) for (let j = 1; j <= c.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (q[i - 1] === c[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && q[i - 1] === c[j - 2] && q[i - 2] === c[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[q.length].some(distance => distance <= limit);
+}
+
+export function rankRunnableTasks<T extends RunnableTask>(tasks: readonly T[], text: string, category: string): T[] {
+  const query = normalizeTask(text.trim());
+  const ranked: T[][] = [[], [], []];
+  for (const task of tasks) {
+    if (category && task.category !== category) continue;
+    if (!query) { ranked[0].push(task); continue; }
+    const names = [task.title, ...task.aliases, ...task.locations, ...task.rewards].map(normalizeTask);
+    const body = normalizeTask(task.summary);
+    const rank = names.some(name => name === query) ? 0
+      : names.some(name => name.includes(query)) || body.includes(query) ? 1
+      : names.some(name => nearTask(query, name)) ? 2 : -1;
+    if (rank >= 0) ranked[rank].push(task);
+  }
+  return ranked.flat();
+}
+
+export function pageRunnableTasks<T>(tasks: readonly T[], page: number, size: number): T[] {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1) return [];
+  return tasks.slice(page * size, (page + 1) * size);
+}
 
 export const friendshipQuest = {
   id: 2,
@@ -48,6 +108,12 @@ export const friendshipScript = [
   'button("OK")',
 ].join("\n");
 
+export function questStepLabel(step: QuestStep): string {
+  const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
+    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤" };
+  return labels[step.kind] ?? "执行步骤";
+}
+
 export interface QuestPanelHost {
   open(friendship: boolean): QuestPort;
   adultState(): AdultQuestState | null;
@@ -85,14 +151,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
 
   function startPreset(quest: QuestPreset) {
-    void run(quest);
+    if (runnableTasks.some(task => task.id === quest)) void run(quest);
   }
-  const start = button("运行友谊任务", () => startPreset("friendship"));
-  const adult = button("运行成人仪式", () => startPreset("adult"));
-  const yam = button("运行亚姆亚姆的斧头", () => startPreset("yam"));
-  const herb = button("运行塔姆塔姆的药草", () => startPreset("herb"));
-  const starts = [start, adult, yam, herb];
-  const names = { friendship: "友谊任务", adult: "成人仪式", yam: "亚姆亚姆的斧头", herb: "塔姆塔姆的药草" };
+  const starts = runnableTasks.map(task => button(task.action, () => startPreset(task.id)));
+  const names = Object.fromEntries(runnableTasks.map(task => [task.id, task.name])) as Record<QuestPreset, string>;
   const goals = {
     friendship: [{ floor: 1006, x: 15, y: 22 }],
     adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
@@ -110,14 +172,58 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     element.append(name, text, action);
     return element;
   }
+  const search = document.createElement("input");
+  search.type = "search";
+  search.setAttribute("aria-label", "搜索任务");
+  search.setAttribute("placeholder", "搜索任务、地点或奖励");
+  const categories = document.createElement("nav");
+  categories.className = "assistant-actions";
+  categories.setAttribute("aria-label", "任务分类");
+  const results = document.createElement("div");
+  results.className = "assistant-list";
+  const resultStatus = document.createElement("p");
+  resultStatus.setAttribute("role", "status");
+  const cards = runnableTasks.map((task, i) => {
+    const wrapper = document.createElement("div");
+    wrapper.append(card(task.title, task.summary, starts[i]));
+    return wrapper;
+  });
+  const previous = button("上一页", () => { page--; render(); });
+  const next = button("下一页", () => { page++; render(); });
+  const paging = document.createElement("div");
+  paging.className = "assistant-actions";
+  paging.append(previous, next);
+  const pagingContainer = document.createElement("div");
+  pagingContainer.append(paging);
+  let wanted = "";
+  let page = 0;
+  const pageSize = 4;
+  const choices = ["", ...new Set(runnableTasks.map(task => task.category))].map(name => {
+    const element = button(name || "全部", () => { wanted = name; page = 0; render(); });
+    element.className = "assistant-switch";
+    categories.append(element);
+    return { name, element };
+  });
+  function render() {
+    const found = rankRunnableTasks(runnableTasks, search.value ?? "", wanted);
+    const shown = pageRunnableTasks(found, page, pageSize);
+    for (const choice of choices) choice.element.setAttribute("aria-pressed", String(choice.name === wanted));
+    for (const card of cards) card.hidden = true;
+    for (const task of shown) {
+      const index = runnableTasks.findIndex(entry => entry.id === task.id);
+      cards[index].hidden = false;
+      results.append(cards[index]);
+    }
+    resultStatus.textContent = found.length ? `共 ${found.length} 个任务` : "没有找到可运行的任务";
+    previous.hidden = page === 0;
+    next.hidden = (page + 1) * pageSize >= found.length;
+    pagingContainer.hidden = previous.hidden && next.hidden;
+  }
+  search.addEventListener("input", () => { page = 0; render(); });
   stop.disabled = true;
-  panel.append(heading, description,
-    card("弥生与日美子的友谊", "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。", start),
-    card("成人仪式", "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。", adult),
-    card(names.yam, "从卡坦村取斧头、送给马提，再送回家书。需要一个背包空位。", yam),
-    card(names.herb, "从塔姆塔姆村上山取药，送回小姑娘处。需要一个背包空位，奖励老爷爷的护身符。", herb),
-    current, status, stop);
+  panel.append(heading, description, current, status, stop, search, categories, resultStatus, results, pagingContainer);
   parent.prepend(panel);
+  render();
 
   function cancel(reason: string) {
     active?.abort(new Error(reason));
@@ -194,7 +300,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       }
       const { steps, lines } = program;
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
-        const action = step.kind === "walk" ? "前往目标" : step.kind === "waitmap" ? "确认地图" : "与角色对话";
+        const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
       if (quest === "adult") {

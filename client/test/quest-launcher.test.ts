@@ -39,7 +39,8 @@ test("verified task cards start the shared runner, show progress, and stop witho
     assert.match(cards[1].all().map(element => element.textContent).join(" "), /成人仪式.*30.*15.*仪之兜/);
     assert.match(cards[2].all().map(element => element.textContent).join(" "), /亚姆亚姆的斧头.*卡坦村/);
     assert.match(cards[3].all().map(element => element.textContent).join(" "), /塔姆塔姆.*老爷爷的护身符/);
-    assert.ok(!all().some(element => ["textarea", "input"].includes(element.tag)));
+    assert.ok(all().some(element => element.tag === "input" && element.type === "search"));
+    assert.ok(!all().some(element => element.tag === "textarea" || element.type === "file"));
     const start = all().find(element => element.textContent === "运行友谊任务")!;
     const adult = all().find(element => element.textContent === "运行成人仪式")!;
     const stop = all().find(element => element.textContent === "停止任务")!;

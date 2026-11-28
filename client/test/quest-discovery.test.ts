@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as quests from "../src/quest-panel.ts";
+
+class Element {
+  textContent = ""; className = ""; type = ""; value = ""; disabled = false; hidden = false;
+  parent: Element | null = null; children: Element[] = []; attributes: Record<string, string> = {};
+  listeners: Record<string, () => void> = {};
+  readonly tag: string;
+  constructor(tag: string) { this.tag = tag; }
+  setAttribute(key: string, value: string) { this.attributes[key] = value; }
+  append(...children: Element[]) { for (const child of children) {
+    if (child.parent) child.parent.children = child.parent.children.filter(item => item !== child);
+    child.parent = this; this.children.push(child);
+  } }
+  prepend(child: Element) { child.parent = this; this.children.unshift(child); }
+  addEventListener(event: string, fn: () => void) { this.listeners[event] = fn; }
+  dispatch(event: string) { if (!this.disabled) this.listeners[event]?.(); }
+  visible(): boolean { return !this.hidden && (!this.parent || this.parent.visible()); }
+  all(): Element[] { return [this, ...this.children.flatMap(child => child.all())]; }
+}
+function setup() {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { value: {createElement: (tag: string) => new Element(tag)}, configurable: true });
+  const calls: string[] = [];
+  const host = {
+    open: () => ({view: () => ({floor:1006,x:15,y:22,moving:false,fighting:false,corrected:0,dialog:null}), stop() {}}),
+    adultState: () => ({floor:10202,level:30,items:[],quests:[]}), inParty: () => false,
+    route: (quest: string, _port: unknown, signal: AbortSignal) => {
+      calls.push(quest);
+      return new Promise<never>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), {once:true}));
+    },
+    verifyAdult: async () => false, verifyFriendship: async () => false, verifyYam: async () => false, verifyHerb: async () => false,
+  };
+  const root = new Element("root");
+  const mounted = quests.mountQuestPanel(root as any, host as any);
+  const find = (label: string) => {
+    const found = root.all().find(e => e.visible() && (e.textContent === label || e.attributes["aria-label"] === label));
+    assert.ok(found, `missing visible ${label}`); return found;
+  };
+  const titles = () => root.all().filter(e => e.visible() && e.tag === "h4").map(e => e.textContent);
+  const restore = () => { mounted.cancel("测试停止"); if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); };
+  return {root, mounted, calls, find, titles, restore};
+}
+
+test("only runnable tasks appear, with an accessible category index", () => {
+  const app = setup();
+  try {
+    assert.deepEqual(app.titles(), ["弥生与日美子的友谊", "成人仪式", "亚姆亚姆的斧头", "塔姆塔姆的药草"]);
+    app.find("北岛").dispatch("click");
+    assert.deepEqual(app.titles(), ["成人仪式", "亚姆亚姆的斧头"]);
+    app.find("南岛").dispatch("click");
+    assert.deepEqual(app.titles(), ["塔姆塔姆的药草"]);
+    app.find("全部").dispatch("click");
+    assert.equal(app.titles().length, 4);
+    assert.ok(!app.root.all().some(e => e.visible() && /待核|不可用|ASSA|STW/.test(e.textContent)));
+    assert.ok(!app.root.all().some(e => e.visible() && (e.tag === "textarea" || e.type === "file")));
+  } finally { app.restore(); }
+});
+
+test("searches aliases, traditional characters, places, rewards and a bounded typo", () => {
+  const app = setup();
+  try {
+    const search = app.find("搜索任务");
+    for (const [query, title] of [
+      ["成人禮", "成人仪式"], ["卡坦村", "亚姆亚姆的斧头"], ["護身符", "塔姆塔姆的药草"],
+      ["亚姆亚姆斧的头", "亚姆亚姆的斧头"], ["儀之兜", "成人仪式"],
+    ]) {
+      search.value = query; search.dispatch("input");
+      assert.equal(app.titles()[0], title, query);
+    }
+    search.value = "宇宙飞船"; search.dispatch("input");
+    assert.deepEqual(app.titles(), []);
+    app.find("没有找到可运行的任务");
+    search.value = ""; search.dispatch("input");
+    assert.equal(app.titles().length, 4);
+  } finally { app.restore(); }
+});
+
+test("filtering during a task leaves its stop and progress available and uses the same runner", async () => {
+  const app = setup();
+  try {
+    app.find("运行友谊任务").dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.calls, ["friendship"]);
+    const search = app.find("搜索任务");
+    search.value = "塔姆"; search.dispatch("input");
+    assert.deepEqual(app.titles(), ["塔姆塔姆的药草"]);
+    assert.equal(app.find("运行塔姆塔姆的药草").disabled, true);
+    app.find("停止任务").dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(app.root.all().find(e=>e.className === "assistant-tool-message")!.textContent, /手动停止/);
+    app.find("运行塔姆塔姆的药草").dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.calls, ["friendship", "herb"]);
+  } finally { app.restore(); }
+});
+
+test("ranking is exact before substring and fuzzy; pagination bounds a growing result set", () => {
+  const search = (quests as any).rankRunnableTasks;
+  const paginate = (quests as any).pageRunnableTasks;
+  assert.ok(search && paginate, "missing runnable task index");
+  const registry = [
+    {id:"a",title:"成人仪式",aliases:["成人礼"],category:"北岛",summary:"",locations:[],rewards:[]},
+    {id:"b",title:"成人礼后续",aliases:[],category:"北岛",summary:"",locations:[],rewards:[]},
+    {id:"c",title:"成人狸",aliases:[],category:"北岛",summary:"",locations:[],rewards:[]},
+  ];
+  assert.deepEqual(search(registry, "成人礼", "").map((e: any) => e.id), ["a", "b", "c"]);
+  const many = Array.from({length: 19}, (_, id) => ({id}));
+  assert.equal(paginate(many, 0, 4).length, 4);
+  assert.deepEqual(paginate(many, 4, 4).map((e: any) => e.id), [16,17,18]);
+  assert.deepEqual(paginate(many, 5, 4), []);
+});
+
+test("progress labels reflect wait, finish and control-flow steps", () => {
+  const label = (quests as any).questStepLabel;
+  assert.ok(label, "missing task step labels");
+  assert.equal(label({kind:"delay", milliseconds:500}), "等待");
+  assert.equal(label({kind:"end"}), "结束脚本");
+  assert.equal(label({kind:"label", name:"a"}), "到达标签");
+  assert.equal(label({kind:"goto", target:1}), "跳转步骤");
+});
