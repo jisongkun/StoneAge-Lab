@@ -77,3 +77,13 @@
 ## 后续计划与整个 Goal
 
 本基础计划完成后继续执行完整设计。后续子计划依次覆盖真实 ASSA 长脚本（编码、窗口、等待、条件、变量、标签、调用和恢复）、STW/SaSH 兼容及验收语料、其余任务和战斗策略、抓宠和宠物管理、道具采购/料理/合成、组队与多角色队列、百科各类覆盖度、升级与全面离线发布。新的子计划从全功能清单和 PRD 的对应验收项拆分。第一批上线后 Goal 仍保持进行，直到完整覆盖逐项通过，或可核验地记录确实受限的项目。
+
+### Task 6: 局域网运行地址守卫
+
+**Files:** Create: `client/src/runtime-urls.ts`、`client/test/runtime-urls.test.ts`；Modify: `client/src/main.ts` 的资源根与 WebSocket 初始化，限此段。
+
+**Interfaces:** Produces: `resolveRuntimeURLs(location: Pick<Location, "href" | "origin" | "protocol" | "host" | "search">): {assets: string; socket: string}`。默认保持 `/assets/` 和当前部署的 `/ws`。可接受同源的资源根与调试 WebSocket 路径，不使用外站地址、认证信息或异常协议。
+
+- [ ] 写并运行失败用例：HTTP/HTTPS 默认地址、合法的同源子目录、跨源和协议相对 `assets`、`debug&ws` 指向外站、不同端口、内嵌用户信息、无效相对值。预期外站输入不会进入资源及账户连接代码。
+- [ ] 调整启动代码，让资源包、声音和 WebSocket 只使用解析结果。保持普通局域网运行及同源调试入口。
+- [ ] 跑单项及全客户端测试。检查 `client/index.html` 的实际链接入口有无误加载外站。提交仅本任务的改动。Task 3 的主文件接线从此基础继续。
