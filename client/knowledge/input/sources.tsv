@@ -287,3 +287,8 @@ We Love SA	彌生與日美子的友誼	https://bbs.welovesa.com/mission.php?miss
 本服	家族及共同账户规则	repo:/server/internal/world/family.go	guide-family	ready
 本服	装备的职业限制	repo:/server/internal/world/item.go	guide-jobs,quest-mission-v70-001,quest-mission-v70-002,quest-mission-v70-003,quest-inescapable-trial	ready
 本服	雷尔与林务局长的任务说明	repo:/docs/手册.md	quest-mission-v75-002,quest-mission-v40-006	ready
+We Love SA	走失的红虎	https://bbs.welovesa.com/mission.php?mission_id=100&mission_type=2	quest-mission-v182-022	ready
+We Love SA	白虎技能	https://bbs.welovesa.com/mission.php?mission_id=44&mission_type=1	quest-white-tiger-skill	ready
+巴哈姆特	白虎特殊技能任务（2006 年存档）	https://forum.gamer.com.tw/G2.php?bsn=1571&lorder=4&parent=890&sn=871	quest-white-tiger-skill	ready
+We Love SA	卡罗的回忆	https://bbs.welovesa.com/mission.php?mission_id=612&mission_type=13	quest-mission-v40-003	ready
+We Love SA	火城精灵召唤	https://bbs.welovesa.com/mission.php?mission_id=617&mission_type=13	quest-mission-v75-004	ready
