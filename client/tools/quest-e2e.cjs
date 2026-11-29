@@ -62,6 +62,11 @@ const CASES = {
   'samgir-white-wolf': { title: '运行去白狼勇士公会', alias: '白狼就职地点', floor: 1000, x: 87, y: 100, kind: 'travel', end: {floor:8216,x:27,y:23}, expected: '已到达白狼勇士公会（27,23）', minMoves: 120, floorSequence: [1000,100,8216], entry: {candidate:0, goal:{floor:1000,x:87,y:99}} },
   'wind-manor': { title: '运行风城到风城庄园', alias: '风城到风庄', floor: 7407, x: 27, y: 7, kind: 'travel', end: {floor:9030,x:84,y:18}, expected: '已到达风城庄园（84,18）', minMoves: 240, floorSequence: [7407,7400,704,9030], entry: {candidate:0, goal:{floor:7407,x:27,y:6}} },
   'sig-eden': { title: '运行席格回伊甸园', alias: '席格回城', floor: 60044, x: 2, y: 6, kind: 'travel', end: {floor:7000,x:21,y:65}, expected: '已到达伊甸园（21,65）', minMoves: 130, floorSequence: [60044,60043,60042,60041,60040,7000], entry: {candidate:0, goal:{floor:60044,x:3,y:6}} },
+  'forest-summit-jaja': { title: '运行森林洞窟顶楼路线', alias: '加加到森林洞窟顶楼', floor: 3000, x: 90, y: 96, kind: 'travel', end: {floor:20105,x:25,y:35}, expected: '已到达森林洞窟顶楼（25,35）', minMoves: 2, floorSequence: [3000,200,20101,20102,20103,20104,20105], entry: {candidate:0, goal:{floor:3000,x:90,y:95}} },
+  'forest-summit-tamtam': { title: '运行森林洞窟顶楼路线', alias: '塔姆塔姆到森林洞窟顶楼', floor: 3100, x: 81, y: 71, kind: 'travel', end: {floor:20105,x:25,y:35}, expected: '已到达森林洞窟顶楼（25,35）', minMoves: 2, floorSequence: [3100,200,20101,20102,20103,20104,20105], entry: {candidate:6, goal:{floor:3100,x:81,y:70}} },
+  'fire-manor-teleporter': { title: '运行火城到火城庄园', alias: '火城到火庄', floor: 7300, x: 84, y: 99, kind: 'travel', end: {floor:8030,x:50,y:25}, expected: '已到达火城庄园（50,25）', minMoves: 2, floorSequence: [7300,706,705,8030], entry: {candidate:0, goal:{floor:7300,x:83,y:99}} },
+  'fire-manor-record': { title: '运行火城到火城庄园', alias: '火城记录点到火庄', floor: 7305, x: 17, y: 13, kind: 'travel', end: {floor:8030,x:50,y:25}, expected: '已到达火城庄园（50,25）', minMoves: 2, floorSequence: [7305,7300,706,705,8030], entry: {candidate:4, goal:{floor:7305,x:17,y:12}} },
+  'eden-manor': { title: '运行伊甸园到伊甸庄', alias: '伊甸记录点到伊甸庄', floor: 7012, x: 8, y: 12, kind: 'travel', end: {floor:5030,x:57,y:30}, expected: '已到达伊甸庄（57,30）', minMoves: 2, floorSequence: [7012,7000,700,5030], entry: {candidate:0, goal:{floor:7012,x:8,y:11}}, pauseAt: {floor:5030,x:56,y:43} },
   'jaja-manor': { title: '运行加加村到加加庄', alias: '加加到加加庄', floor: 3000, x: 88, y: 99, kind: 'travel', end: {floor:3030,x:61,y:42}, expected: '已到达加加庄（61,42）', minMoves: 2, floorSequence: [3000,200,3030], entry: {candidate:0, goal:{floor:3000,x:88,y:98}} },
   'water-manor': { title: '运行水城到水庄', alias: '水城到水城庄园', floor: 7200, x: 40, y: 34, kind: 'travel', end: {floor:7030,x:34,y:35}, expected: '已到达水庄（34,35）', minMoves: 2, floorSequence: [7200,702,7030], entry: {candidate:0, goal:{floor:7200,x:40,y:33}} },
   'wind-copper': { title: '运行风城到铜矿地点', alias: '风城打铜地点', floor: 7407, x: 23, y: 8, kind: 'travel', end: {floor:705,x:23,y:208}, expected: '已到达风城铜矿地点（23,208）', minMoves: 2, floorSequence: [7407,7400,704,705], entry: {candidate:0, goal:{floor:7407,x:23,y:7}} },
@@ -70,7 +75,8 @@ const CASES = {
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
 const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
-  'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
+  'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder',
+  'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
@@ -245,15 +251,39 @@ async function executeFixtureScript(page, source) {
   }, source);
 }
 
-async function executeCompiledArchive(page, program) {
-  return page.evaluate(async program => {
+async function executeCompiledArchive(page, program, pauses = 0, trace) {
+  const running = page.evaluate(async ({program, pauses}) => {
     const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
     const {openQuestPort} = await import(entry);
     const {runQuestSteps} = await import(new URL('./quest-runner.js', entry));
     const visited = [];
-    await runQuestSteps(program.steps, openQuestPort(false), AbortSignal.timeout(150000), index => visited.push(program.lines[index]), program.lines);
+    let pauseNumber = 0;
+    const resume = pauses ? signal => new Promise((resolve, reject) => {
+      const button = document.createElement('button');
+      button.textContent = `继续验证 ${++pauseNumber}`;
+      button.style.cssText = 'position:fixed;bottom:0;right:0;z-index:9999';
+      const cleanup = () => { button.remove(); signal.removeEventListener('abort', abort); };
+      const abort = () => { cleanup(); reject(signal.reason); };
+      button.addEventListener('click', () => { cleanup(); resolve(); }, {once:true});
+      signal.addEventListener('abort', abort, {once:true});
+      document.body.append(button);
+    }) : undefined;
+    const timeout = Math.max(150000, program.steps.length * 1000);
+    await runQuestSteps(program.steps, openQuestPort(false), AbortSignal.timeout(timeout), index => visited.push(program.lines[index]), program.lines, resume);
     return visited;
-  }, program);
+  }, {program, pauses});
+  for (let index = 1; index <= pauses; index++) {
+    const button = page.getByRole('button',{name:`继续验证 ${index}`, exact:true});
+    await Promise.race([
+      button.waitFor({timeout:Math.max(150000, program.steps.length * 1000)}),
+      running.then(() => { throw Error('Archive completed before requesting the expected pause.'); }),
+    ]);
+    const sent = trace.sent.length;
+    await delay(150);
+    assert.ok(!trace.sent.slice(sent).some(message => message.t === 'Move'));
+    await button.click();
+  }
+  return running;
 }
 
 async function checkStwChatColor(page, trace) {
@@ -289,7 +319,7 @@ const coordinates = floor => ({floor:floor.floor,x:floor.x ?? 0,y:floor.y ?? 0})
 
 async function checkStwProbe(page, trace, probe) {
   assert.deepEqual(coordinates(await trace.evt('EnterFloor')), probe.start);
-  const lines = await executeCompiledArchive(page, probe.program);
+  const lines = await executeCompiledArchive(page, probe.program, probe.pauses, trace);
   assert.deepEqual(lines, probe.visitedLines);
   const arrivals = trace.received.filter(m => m.t === 'EnterFloor');
   const floors = arrivals.map(m => m.floor);
@@ -300,7 +330,7 @@ async function checkStwProbe(page, trace, probe) {
   assert.ok(moves > 0,'The archived route did not move the character.');
   const destination = probe.end.x === undefined ? coordinates(arrivals.at(-1)) : probe.end;
   assert.equal(destination.floor,probe.end.floor);
-  return {archiveSteps:lines.length,moves,destination,floors};
+  return {archiveSteps:lines.length,moves,destination,floors,...(probe.pauses ? {pauses:probe.pauses} : {})};
 }
 
 const movedSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id]).sort((a,b) => a[0]-b[0]);
@@ -1045,6 +1075,21 @@ async function runCase(id, opts) {
           assert.deepEqual(confirmed.origin,def.entry.goal);
           assert.equal(confirmed.segments?.length ?? 0,0);
         }
+        if (def.pauseAt) {
+          const resume = page.getByRole('button',{name:'继续任务',exact:true});
+          await resume.waitFor({timeout:120000});
+          assert.match(await status.textContent(),/脚本已暂停/);
+          const position = await page.evaluate(() => {
+            const field = window.sa.field;
+            return {floor:field.floor,x:field.self.x,y:field.self.y};
+          });
+          assert.deepEqual(position,def.pauseAt);
+          const sent = trace.sent.length;
+          await delay(150);
+          assert.ok(!trace.sent.slice(sent).some(message => message.t === 'Move'));
+          await resume.click();
+          await resume.waitFor({state:'hidden'});
+        }
         await waitForPreset(stop, status, def.expected, def.kind === 'travel' ? 120000 : 30000);
         const terminal = await trace.evt('QuestRouteResult', m => m.request === 3);
         assert.deepEqual(terminal.origin, def.end);
@@ -1131,6 +1176,7 @@ async function runCase(id, opts) {
       ...(chatColor ? {chatColor} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
+      ...(def.pauseAt ? {verifiedPause:def.pauseAt} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
     if (page && !page.isClosed()) {

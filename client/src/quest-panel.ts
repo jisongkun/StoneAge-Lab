@@ -21,6 +21,9 @@ import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 
 const travelPresets = {
+  "eden-manor": {...generatedTravelRoutes["eden-manor"],label:"伊甸庄"},
+  "forest-summit": {...generatedTravelRoutes["forest-summit"],label:"森林洞窟顶楼"},
+  "fire-manor": {...generatedTravelRoutes["fire-manor"],label:"火城庄园"},
   "jaja-manor": {...generatedTravelRoutes["jaja-manor"],label:"加加庄"},
   "water-manor": {...generatedTravelRoutes["water-manor"],label:"水庄"},
   "wind-copper": {...generatedTravelRoutes["wind-copper"],label:"风城铜矿地点"},
@@ -126,6 +129,12 @@ export const runnableTasks = [
     aliases: ["风城打铜地点"], locations: ["风城", "铜矿地点"], rewards: [], summary: "前往旧脚本标注的铜矿地点（23,208），可从途中接续。" },
   { id: "earth-thunder", title: "地庄到雷区二楼", action: "运行地庄到雷区二楼", name: "地庄到雷区二楼", category: "伊甸",
     aliases: ["地庄到雷区2楼"], locations: ["地庄", "雷区二楼"], rewards: [], summary: "前往雷区二楼（10,20），可从途中接续。" },
+  { id: "forest-summit", title: "前往森林洞窟顶楼", action: "运行森林洞窟顶楼路线", name: "前往森林洞窟顶楼", category: "南岛",
+    aliases: ["加加到森林洞窟顶楼", "塔姆塔姆到森林洞窟顶楼"], locations: ["加加村", "塔姆塔姆村", "森林洞窟"], rewards: [], summary: "可从加加村、塔姆塔姆村或途中前往森林洞窟顶楼（25,35）。" },
+  { id: "fire-manor", title: "火城到火城庄园", action: "运行火城到火城庄园", name: "火城到火城庄园", category: "伊甸",
+    aliases: ["火城到火庄", "火城记录点到火庄"], locations: ["火城", "火城庄园"], rewards: [], summary: "从火城传送大师、记录点或途中前往火城庄园（50,25）。" },
+  { id: "eden-manor", title: "伊甸园到伊甸庄", action: "运行伊甸园到伊甸庄", name: "伊甸园到伊甸庄", category: "伊甸",
+    aliases: ["伊甸到伊甸庄", "伊甸记录点到伊甸庄"], locations: ["伊甸园", "伊甸庄"], rewards: [], summary: "前往伊甸庄（57,30）。途中会暂停，可选择换训兽戒指后继续。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -237,7 +246,7 @@ const scenicScript = [
 
 export function questStepLabel(step: QuestStep): string {
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
-    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
+    delay: "等待", pause: "等待继续", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
 }
 
@@ -319,6 +328,20 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     ...banditRouteGoals,
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
+  let resumePending: (() => void) | undefined;
+  const resume = button("继续任务", () => resumePending?.());
+  resume.hidden = true;
+  function requestResume(signal: AbortSignal): Promise<void> {
+    status.textContent = "脚本已暂停，请完成当前操作后继续。";
+    resume.hidden = false;
+    return new Promise((resolve, reject) => {
+      const cleanup = () => { resume.hidden = true; resumePending = undefined; signal.removeEventListener("abort", abort); };
+      const abort = () => { cleanup(); reject(signal.reason); };
+      resumePending = () => { cleanup(); resolve(); };
+      signal.addEventListener("abort", abort, {once: true});
+      if (signal.aborted) abort();
+    });
+  }
   function card(title: string, summary: string, action: HTMLButtonElement) {
     const element = document.createElement("section");
     element.className = "assistant-quest-card";
@@ -378,7 +401,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
   search.addEventListener("input", () => { page = 0; render(); });
   stop.disabled = true;
-  panel.append(heading, description, current, status, stop, search, categories, resultStatus, results, pagingContainer);
+  panel.append(heading, description, current, status, stop, resume, search, categories, resultStatus, results, pagingContainer);
   parent.prepend(panel);
   render();
 
@@ -528,7 +551,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
           if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
         });
-        if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script);
+        if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script, Object.hasOwn(generatedTravelRoutes, quest) ? {archiveTravel:true} : undefined);
       }
       if (cookJuice) {
         const product = await runCucumberJuice(port, controller.signal, message => { status.textContent = message; });
@@ -546,7 +569,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       await runQuestSteps(steps, port, controller.signal, (index, step) => {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
-      }, lines);
+      }, lines, requestResume);
       const arrival = quest === "scenic" ? {end:scenicEnd,label:"萨姆吉尔村"} : traffic;
       if (arrival) {
         const {end,label} = arrival;

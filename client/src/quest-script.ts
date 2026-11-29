@@ -20,6 +20,7 @@ export type QuestStep =
   | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[] }
   | { kind: "assaMoveItem"; from: number; to: number }
   | { kind: "delay"; milliseconds: number }
+  | { kind: "pause" }
   | { kind: "say"; text: string; color?: number }
   | { kind: "end" }
   | { kind: "label"; name: string }
@@ -41,6 +42,7 @@ type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
 const maxSteps = 128;
+export const maxArchiveTravelSteps = 512;
 const maxSource = 32768;
 
 function parseLine(line: string, lineNo: number): ParsedStep | undefined {
@@ -86,6 +88,7 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  if (/^pause[ \t]*$/i.test(line.slice(pos))) return { kind: "pause" };
   const turn = /^w[ \t]+0[ \t]*,[ \t]*0[ \t]*,[ \t]*(北|東北|东北|東|东|東南|东南|南|西南|西|西北)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (turn) {
     // Native direction labels are 南、西南、西、西北、北、东北、东、东南.
@@ -291,16 +294,25 @@ export function parseQuestScript(source: string): QuestStep[] {
 export function validateQuestLineSyntax(source: string): void { parseLine(source, 1); }
 
 /** Retain physical source lines for progress and runtime errors. */
-export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: number[] } {
+export function parseQuestProgram(source: string, { archiveTravel = false } = {}): { steps: QuestStep[]; lines: number[] } {
   if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
+  const limit = archiveTravel ? maxArchiveTravelSteps : maxSteps;
   const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
     const step = parseLine(line, index + 1);
     if (!step) continue;
-    if (parsed.length === maxSteps) throw new Error(`第 ${index + 1} 行：脚本最多 ${maxSteps} 步`);
+    if (parsed.length === limit) throw new Error(`第 ${index + 1} 行：脚本最多 ${limit} 步`);
     parsed.push(step);
     lines.push(index + 1);
+  }
+  if (parsed.length > maxSteps) {
+    const route = parsed.slice(0, -1);
+    const linearTravel = route[0].kind === "waitmap" && parsed.at(-1)?.kind === "end" &&
+      route.some(step => step.kind === "walk") && route.every(step =>
+        step.kind === "walk" || step.kind === "delay" || step.kind === "say" || step.kind === "assaTurn" ||
+        (step.kind === "waitmap" && step.failureLabel === undefined && step.offset === undefined));
+    if (!linearTravel) throw new Error(`第 ${lines[maxSteps]} 行：只有从地图开始且明确结束的连续交通路线可超过 ${maxSteps} 步`);
   }
   // Necessary prerequisites only: control flow and window freshness remain runtime checks.
   for (const [index, step] of parsed.entries()) {

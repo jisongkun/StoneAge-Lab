@@ -7,9 +7,10 @@ type StwLine = {
   command?: string;
   reason?: string;
 };
+const xy = /^(\d+)\s+(\d+)$/u;
 
 function translate(command: string, args: string, labels: ReadonlyMap<string, string | null>): string {
-  const coordinate = /^(\d+)\s+(\d+)$/.exec(args);
+  const coordinate = xy.exec(args);
   switch (command) {
     case "坐标":
     case "切换地图":
@@ -44,6 +45,9 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       if (!label) throw new Error("缺少完全匹配的唯一 STW 标记");
       return command === "标记" ? `label ${label}` : `goto ${label}`;
     }
+    case "暂停":
+      if (!args) return "pause";
+      break;
     case "结束":
       if (!args) return "end";
       break;
@@ -67,7 +71,7 @@ export function scanStwScript(text: string): {
   const native = source.map(() => "");
   // Only fuse a literal condition with the immediately following flag consumer.
   // Blank physical lines are harmless, but labels and other commands are not.
-  const coveredConditions = new Set<number>();
+  const combinedLines = new Set<number>();
   const fusedBranches = new Map<number, string>();
   const nextNonblank = (index: number) => {
     while (++index < source.length && !source[index].trim()) { /* skip blank rows */ }
@@ -75,6 +79,17 @@ export function scanStwScript(text: string): {
   };
   const inverse: Record<string, string> = {"<": ">=", "<=": ">", ">=": "<", ">": "<="};
   for (const [index, match] of commands.entries()) {
+    if (match?.[1] === "坐标") {
+      const switchIndex = nextNonblank(index);
+      const change = commands[switchIndex];
+      const destination = commands[nextNonblank(switchIndex)];
+      const point = xy.exec(match[2] ?? "");
+      const warp = change?.[1] === "切换地图" ? xy.exec(change[2] ?? "") : null;
+      // In the browser the walk already enters the warp. Keep the original
+      // movement line followed by its map check, with no intervening label.
+      if (point && warp && point[1] === warp[1] && point[2] === warp[2] &&
+          destination?.[1] === "地图" && /^\d+$/.test(destination[2] ?? "")) combinedLines.add(switchIndex);
+    }
     if (match?.[1] !== "人物状态" || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
     const condition = /^石币\s*,\s*(<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "");
     if (!condition) continue;
@@ -87,7 +102,7 @@ export function scanStwScript(text: string): {
     const operator = branch[1] === "错误跳转" ? inverse[condition[1]] : condition[1];
     const content = `ifstone ${operator},${condition[2]},${label}`;
     try { validateQuestLineSyntax(content); } catch { continue; }
-    coveredConditions.add(index);
+    combinedLines.add(index);
     fusedBranches.set(branchIndex, content);
   }
   const lines = source.map((raw, index): StwLine => {
@@ -96,7 +111,7 @@ export function scanStwScript(text: string): {
     const match = commands[index], command = match?.[1];
     try {
       if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
-      if (coveredConditions.has(index)) return { line, source: raw, status: "supported", command };
+      if (combinedLines.has(index)) return { line, source: raw, status: "supported", command };
       if (command === "切换地图") {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
@@ -111,7 +126,7 @@ export function scanStwScript(text: string): {
   });
   if (lines.some(line => line.status === "blocked")) return { lines };
   try {
-    return { lines, candidate: parseQuestProgram(native.join("\n")) };
+    return { lines, candidate: parseQuestProgram(native.join("\n"), { archiveTravel: true }) };
   } catch (error) {
     return { lines, reason: String(error) };
   }

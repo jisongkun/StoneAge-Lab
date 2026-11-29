@@ -38,6 +38,38 @@ test('STW probe derives only a finite native movement path and preserves its arc
   assert.deepEqual(landing.end,{floor:200});
 });
 
+test('STW probes can execute more than 128 compiled steps in a single bounded route', () => {
+  const {planStwProbes} = require('./stw-native-cases.cjs');
+  const steps = [
+    {kind:'waitmap',floor:1000,timeout:180000},
+    ...Array.from({length:140}, (_, index) => ({kind:'walk',x:25 + index,y:30,timeout:180000})),
+    {kind:'end'},
+  ];
+  const file = {group:'stw', status:'candidate', path:'long.sec', sha256:'a'.repeat(64),
+    candidate:{steps, lines:steps.map((_, index) => index + 1)}};
+  const [probe] = planStwProbes({files:[file]});
+  assert.equal(probe.reason,undefined);
+  assert.equal(probe.visitedLines.length,142);
+  assert.deepEqual(probe.end,{floor:1000,x:164,y:30});
+});
+
+test('a pause can resume a route, with no automatic substitution for a manual map change', () => {
+  const {planStwProbes} = require('./stw-native-cases.cjs');
+  const start = {kind:'waitmap',floor:1000,timeout:180000};
+  const walk = {kind:'walk',x:25,y:30,timeout:180000};
+  function candidate(afterPause) {
+    const steps = [start,walk,{kind:'pause'},afterPause,{kind:'end'}];
+    return {group:'stw',status:'candidate',path:'pause.sec',sha256:'a'.repeat(64),
+      candidate:{steps,lines:[1,2,3,4,5]}};
+  }
+  const [route, manual] = planStwProbes({files:[
+    candidate({ ...walk, x:26 }),
+    candidate({ ...start, floor:2000 }),
+  ]});
+  assert.equal(route.pauses,1);
+  assert.match(manual.reason,/manual map change/);
+});
+
 test('invalid concurrency and unknown or duplicate cases are rejected before launching anything', () => {
   assert.throws(() => parseArgs(['--parallel','0']), /parallel/);
   assert.throws(() => parseArgs(['--cases','herb,missing']), /case/);

@@ -158,6 +158,31 @@ test("never promotes an oversized script or unverified STW text to a candidate",
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
+test("admits a longer linear STW route and keeps the ordinary limit for branching programs", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
+  try {
+    const stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(stw);
+    const movements = "坐标 1 2\n".repeat(140);
+    writeFileSync(join(stw, "a.txt"), `地图 1000\n${movements}结束\n`);
+    writeFileSync(join(stw, "b.txt"), `地图 1000\n标记 起点\n${movements}跳转 起点\n结束\n`);
+    writeFileSync(join(stw, "c.txt"), `地图 1000\n${"坐标 1 2\n".repeat(511)}结束\n`);
+    const before = "地图 1000\n" + "延迟 1\n".repeat(140);
+    writeFileSync(join(stw, "d.txt"), before + "结束\n");
+
+    execFileSync(process.execPath, [cli, "--stw", stw, "--out", out]);
+    const [valid, branch, huge, stationary] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
+    assert.equal(valid.status, "candidate");
+    assert.equal(valid.candidate.steps.length, 142);
+    assert.equal(valid.candidate.lines.at(-1), 142);
+    assert.equal(branch.status, "blocked");
+    assert.match(branch.reason, /128/);
+    assert.equal(huge.status, "blocked");
+    assert.match(huge.reason, /512/);
+    assert.equal(stationary.status, "blocked");
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
 test("records the decoding basis and produces byte-identical reports on repeated runs", () => {
   const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
   try {

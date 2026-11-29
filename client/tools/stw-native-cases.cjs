@@ -1,10 +1,12 @@
-const routeKinds = new Set(['waitmap','walk','delay','say','assaTurn','goto','label','end']);
+const {maxArchiveTravelSteps} = require('../src/quest-script.ts');
+
+const routeKinds = new Set(['waitmap','walk','delay','say','assaTurn','goto','label','pause','end']);
 const boundedInt = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 function planRoute(program) {
   const {steps,lines} = program ?? {};
   if (!Array.isArray(steps) || !Array.isArray(lines) || steps.length !== lines.length ||
-      !steps.length || steps.length > 128 || lines.some((line,i) => !boundedInt(line, (lines[i-1] ?? 0) + 1, 1000000))) {
+      !steps.length || steps.length > maxArchiveTravelSteps || lines.some((line,i) => !boundedInt(line, (lines[i-1] ?? 0) + 1, 1000000))) {
     throw Error('Invalid compiled archive program.');
   }
   const unsupported = steps.findIndex(step => !routeKinds.has(step?.kind));
@@ -12,7 +14,7 @@ function planRoute(program) {
   if (steps[0].kind !== 'waitmap') throw Error('Archive route must begin with an explicit map.');
 
   const seen = new Set(), visitedLines = [], floorSequence = [];
-  let index = 0, start, end;
+  let index = 0, start, end, pauses = 0, waitingForManualAction = false;
   while (index < steps.length) {
     if (seen.has(index)) throw Error(`Archive route contains a loop at source line ${lines[index]}.`);
     seen.add(index);
@@ -23,6 +25,7 @@ function planRoute(program) {
         throw Error(`Unsupported map wait on source line ${lines[index]}.`);
       }
       if (floorSequence.at(-1) !== step.floor) {
+        if (waitingForManualAction) throw Error(`Archive requires a manual map change after a pause at source line ${lines[index]}.`);
         floorSequence.push(step.floor);
         end = undefined;
       }
@@ -30,12 +33,16 @@ function planRoute(program) {
       if (!boundedInt(step.x, 0, 1499) || !boundedInt(step.y, 0, 1499) || !boundedInt(step.timeout, 1, 180000)) {
         throw Error(`Invalid walk on source line ${lines[index]}.`);
       }
+      waitingForManualAction = false;
       end = {floor:floorSequence.at(-1),x:step.x,y:step.y};
       start ??= end;
     } else if (step.kind === 'goto') {
       if (!boundedInt(step.target, 0, steps.length - 1)) throw Error(`Invalid jump on source line ${lines[index]}.`);
       index = step.target;
       continue;
+    } else if (step.kind === 'pause') {
+      pauses++;
+      waitingForManualAction = true;
     } else if (step.kind === 'end') {
       break;
     }
@@ -45,7 +52,7 @@ function planRoute(program) {
   // A script may end immediately after changing maps. In that case the
   // destination coordinates come from the server's actual EnterFloor frame.
   end ??= {floor:floorSequence.at(-1)};
-  return {start,end,floorSequence,visitedLines,program};
+  return {start,end,floorSequence,visitedLines,pauses,program};
 }
 
 function planStwProbes(report) {

@@ -171,6 +171,7 @@ export async function runQuestSteps(
   signal: AbortSignal,
   progress?: (index: number, step: QuestStep) => void,
   lines?: readonly number[],
+  requestResume?: (signal: AbortSignal) => Promise<void>,
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
@@ -210,6 +211,19 @@ export async function runQuestSteps(
       if (!["label", "delay", "assaButton"].includes(step.kind)) assaMatched = null;
       if (!["label", "delay", "assaBuy", "walk"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
+        case "pause": {
+          if (!requestResume) throw new Error("脚本暂停功能不可用");
+          await new Promise<void>((resolve, reject) => {
+            const abort = () => { signal.removeEventListener("abort", abort); reject(signal.reason); };
+            signal.addEventListener("abort", abort, {once: true});
+            Promise.resolve().then(() => { signal.throwIfAborted(); return requestResume(signal); }).then(
+              () => { signal.removeEventListener("abort", abort); resolve(); },
+              error => { signal.removeEventListener("abort", abort); reject(error); },
+            );
+          });
+          signal.throwIfAborted();
+          break;
+        }
         case "label":
           break;
         case "goto":

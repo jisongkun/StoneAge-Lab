@@ -8,4 +8,7 @@ var generatedTravelGoals = map[string][]data.RoutePoint{
 	"water-manor":   {{Floor: 7200, X: 40, Y: 33}, {Floor: 702, X: 220, Y: 226}, {Floor: 7030, X: 71, Y: 15}, {Floor: 7030, X: 34, Y: 35}},
 	"wind-copper":   {{Floor: 7407, X: 23, Y: 7}, {Floor: 7400, X: 100, Y: 78}, {Floor: 704, X: 101, Y: 104}, {Floor: 705, X: 14, Y: 383}, {Floor: 705, X: 23, Y: 208}},
 	"earth-thunder": {{Floor: 6030, X: 52, Y: 8}, {Floor: 708, X: 184, Y: 141}, {Floor: 60049, X: 57, Y: 7}, {Floor: 60050, X: 8, Y: 25}, {Floor: 60050, X: 10, Y: 20}},
+	"forest-summit": {{Floor: 3000, X: 90, Y: 95}, {Floor: 200, X: 582, Y: 313}, {Floor: 20101, X: 29, Y: 65}, {Floor: 20102, X: 13, Y: 51}, {Floor: 20103, X: 22, Y: 9}, {Floor: 20104, X: 29, Y: 25}, {Floor: 3100, X: 81, Y: 70}, {Floor: 200, X: 487, Y: 94}, {Floor: 20105, X: 25, Y: 35}},
+	"fire-manor":    {{Floor: 7300, X: 83, Y: 99}, {Floor: 706, X: 190, Y: 150}, {Floor: 705, X: 260, Y: 13}, {Floor: 8030, X: 59, Y: 35}, {Floor: 7305, X: 17, Y: 12}, {Floor: 7300, X: 74, Y: 37}, {Floor: 8030, X: 50, Y: 25}},
+	"eden-manor":    {{Floor: 7012, X: 8, Y: 11}, {Floor: 7000, X: 39, Y: 119}, {Floor: 700, X: 283, Y: 215}, {Floor: 5030, X: 8, Y: 63}, {Floor: 5030, X: 57, Y: 30}},
 }

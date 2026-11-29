@@ -195,5 +195,287 @@ export const generatedTravelRoutes = {
         "script": "waitmap 60050,10\nwalkpos 10,20\nend\n"
       }
     ]
+  },
+  "forest-summit": {
+    "id": "forest-summit",
+    "sources": [
+      {
+        "reportId": "stw-002",
+        "path": "脚本/【交通脚本】/尼斯大陆交通/南岛交通/【加加出发】/加加到森林洞窟顶楼.sec",
+        "sha256": "59dda847fa9239ec3fe45d174b74d388857b5c180b4e156ec4d9248026d4cbe7"
+      },
+      {
+        "reportId": "stw-003",
+        "path": "脚本/【交通脚本】/尼斯大陆交通/南岛交通/【塔姆塔姆出发】/塔姆塔姆到森林洞窟顶楼.sec",
+        "sha256": "b16c55eda446787bfdaf970e3557e71c83099f2e54cb16091c8b0475bec21903"
+      }
+    ],
+    "end": {
+      "floor": 20105,
+      "x": 25,
+      "y": 35
+    },
+    "candidates": [
+      {
+        "start": {
+          "floor": 3000,
+          "x": 90,
+          "y": 95
+        },
+        "script": "waitmap 3000,180\nwalkpos(90,95,180000)\nwalkpos(88,90,180000)\nwalkpos(86,85,180000)\nwalkpos(84,80,180000)\nwalkpos(85,76,180000)\nwalkpos(86,73,180000)\nwalkpos(86,71,180000)\nwalkpos(86,69,180000)\nwalkpos(86,65,180000)\nwalkpos(85,63,180000)\nwalkpos(82,61,180000)\nwalkpos(79,58,180000)\nwalkpos(76,56,180000)\nwalkpos(74,56,180000)\nwalkpos(73,56,180000)\nwaitmap 200,180\nwalkpos(582,313,180000)\nwalkpos(578,312,180000)\nwalkpos(576,312,180000)\nwalkpos(572,311,180000)\nwalkpos(570,311,180000)\nwalkpos(568,311,180000)\nwalkpos(564,310,180000)\nwalkpos(560,309,180000)\nwalkpos(556,308,180000)\nwalkpos(553,308,180000)\nwalkpos(552,309,180000)\nwalkpos(550,309,180000)\nwalkpos(548,309,180000)\nwalkpos(544,308,180000)\nwalkpos(540,306,180000)\nwalkpos(536,305,180000)\nwalkpos(534,302,180000)\nwalkpos(533,297,180000)\nwalkpos(533,292,180000)\nwalkpos(536,288,180000)\nwalkpos(540,284,180000)\nwalkpos(541,280,180000)\nwalkpos(544,277,180000)\nwalkpos(546,274,180000)\nwalkpos(546,271,180000)\nwalkpos(545,267,180000)\nwalkpos(544,263,180000)\nwalkpos(543,258,180000)\nwalkpos(541,253,180000)\nwalkpos(540,248,180000)\nwalkpos(538,244,180000)\nwalkpos(536,241,180000)\nwalkpos(533,238,180000)\nwalkpos(530,234,180000)\nwalkpos(527,230,180000)\nwalkpos(525,225,180000)\nwalkpos(521,223,180000)\nwalkpos(518,219,180000)\nwalkpos(516,217,180000)\nwalkpos(514,216,180000)\nwalkpos(511,215,180000)\nwalkpos(508,212,180000)\nwalkpos(506,208,180000)\nwalkpos(504,204,180000)\nwalkpos(503,199,180000)\nwalkpos(501,197,180000)\nwalkpos(498,194,180000)\nwalkpos(494,190,180000)\nwalkpos(492,185,180000)\nwalkpos(488,182,180000)\nwalkpos(486,178,180000)\nwalkpos(485,172,180000)\nwalkpos(485,166,180000)\nwalkpos(484,162,180000)\nwalkpos(484,160,180000)\nwalkpos(483,159,180000)\nwalkpos(480,157,180000)\nwalkpos(478,154,180000)\nwalkpos(476,152,180000)\nwalkpos(473,150,180000)\nwalkpos(470,148,180000)\nwalkpos(466,146,180000)\nwalkpos(462,146,180000)\nwalkpos(458,148,180000)\nwalkpos(455,150,180000)\nwalkpos(453,153,180000)\nwalkpos(451,156,180000)\nwalkpos(451,157,180000)\nwalkpos(451,160,180000)\nwalkpos(451,161,180000)\nwalkpos(451,162,180000)\nwalkpos(452,162,180000)\nwaitmap 20101,180\nwalkpos(29,65,180000)\nwalkpos(28,64,180000)\nwalkpos(27,63,180000)\nwalkpos(26,62,180000)\nwalkpos(25,61,180000)\nwalkpos(23,61,180000)\nwalkpos(23,59,180000)\nwalkpos(22,56,180000)\nwalkpos(20,52,180000)\nwalkpos(20,49,180000)\nwalkpos(19,47,180000)\nwalkpos(17,46,180000)\nwalkpos(16,45,180000)\nwalkpos(16,43,180000)\nwalkpos(16,42,180000)\nwalkpos(16,39,180000)\nwalkpos(18,36,180000)\nwalkpos(19,34,180000)\nwalkpos(20,33,180000)\nwalkpos(22,32,180000)\nwalkpos(25,31,180000)\nwalkpos(28,30,180000)\nwalkpos(31,28,180000)\nwalkpos(31,26,180000)\nwalkpos(30,24,180000)\nwalkpos(29,22,180000)\nwalkpos(28,19,180000)\nwalkpos(28,15,180000)\nwalkpos(26,13,180000)\nwalkpos(25,11,180000)\nwalkpos(23,11,180000)\nwalkpos(21,10,180000)\nwalkpos(20,10,180000)\nwalkpos(17,9,180000)\nwalkpos(15,8,180000)\nwalkpos(14,6,180000)\nwalkpos(13,5,180000)\nwalkpos(13,4,180000)\nwaitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002"
+        ]
+      },
+      {
+        "start": {
+          "floor": 200,
+          "x": 582,
+          "y": 313
+        },
+        "script": "waitmap 200,180\nwalkpos(582,313,180000)\nwalkpos(578,312,180000)\nwalkpos(576,312,180000)\nwalkpos(572,311,180000)\nwalkpos(570,311,180000)\nwalkpos(568,311,180000)\nwalkpos(564,310,180000)\nwalkpos(560,309,180000)\nwalkpos(556,308,180000)\nwalkpos(553,308,180000)\nwalkpos(552,309,180000)\nwalkpos(550,309,180000)\nwalkpos(548,309,180000)\nwalkpos(544,308,180000)\nwalkpos(540,306,180000)\nwalkpos(536,305,180000)\nwalkpos(534,302,180000)\nwalkpos(533,297,180000)\nwalkpos(533,292,180000)\nwalkpos(536,288,180000)\nwalkpos(540,284,180000)\nwalkpos(541,280,180000)\nwalkpos(544,277,180000)\nwalkpos(546,274,180000)\nwalkpos(546,271,180000)\nwalkpos(545,267,180000)\nwalkpos(544,263,180000)\nwalkpos(543,258,180000)\nwalkpos(541,253,180000)\nwalkpos(540,248,180000)\nwalkpos(538,244,180000)\nwalkpos(536,241,180000)\nwalkpos(533,238,180000)\nwalkpos(530,234,180000)\nwalkpos(527,230,180000)\nwalkpos(525,225,180000)\nwalkpos(521,223,180000)\nwalkpos(518,219,180000)\nwalkpos(516,217,180000)\nwalkpos(514,216,180000)\nwalkpos(511,215,180000)\nwalkpos(508,212,180000)\nwalkpos(506,208,180000)\nwalkpos(504,204,180000)\nwalkpos(503,199,180000)\nwalkpos(501,197,180000)\nwalkpos(498,194,180000)\nwalkpos(494,190,180000)\nwalkpos(492,185,180000)\nwalkpos(488,182,180000)\nwalkpos(486,178,180000)\nwalkpos(485,172,180000)\nwalkpos(485,166,180000)\nwalkpos(484,162,180000)\nwalkpos(484,160,180000)\nwalkpos(483,159,180000)\nwalkpos(480,157,180000)\nwalkpos(478,154,180000)\nwalkpos(476,152,180000)\nwalkpos(473,150,180000)\nwalkpos(470,148,180000)\nwalkpos(466,146,180000)\nwalkpos(462,146,180000)\nwalkpos(458,148,180000)\nwalkpos(455,150,180000)\nwalkpos(453,153,180000)\nwalkpos(451,156,180000)\nwalkpos(451,157,180000)\nwalkpos(451,160,180000)\nwalkpos(451,161,180000)\nwalkpos(451,162,180000)\nwalkpos(452,162,180000)\nwaitmap 20101,180\nwalkpos(29,65,180000)\nwalkpos(28,64,180000)\nwalkpos(27,63,180000)\nwalkpos(26,62,180000)\nwalkpos(25,61,180000)\nwalkpos(23,61,180000)\nwalkpos(23,59,180000)\nwalkpos(22,56,180000)\nwalkpos(20,52,180000)\nwalkpos(20,49,180000)\nwalkpos(19,47,180000)\nwalkpos(17,46,180000)\nwalkpos(16,45,180000)\nwalkpos(16,43,180000)\nwalkpos(16,42,180000)\nwalkpos(16,39,180000)\nwalkpos(18,36,180000)\nwalkpos(19,34,180000)\nwalkpos(20,33,180000)\nwalkpos(22,32,180000)\nwalkpos(25,31,180000)\nwalkpos(28,30,180000)\nwalkpos(31,28,180000)\nwalkpos(31,26,180000)\nwalkpos(30,24,180000)\nwalkpos(29,22,180000)\nwalkpos(28,19,180000)\nwalkpos(28,15,180000)\nwalkpos(26,13,180000)\nwalkpos(25,11,180000)\nwalkpos(23,11,180000)\nwalkpos(21,10,180000)\nwalkpos(20,10,180000)\nwalkpos(17,9,180000)\nwalkpos(15,8,180000)\nwalkpos(14,6,180000)\nwalkpos(13,5,180000)\nwalkpos(13,4,180000)\nwaitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002"
+        ]
+      },
+      {
+        "start": {
+          "floor": 20101,
+          "x": 29,
+          "y": 65
+        },
+        "script": "waitmap 20101,180\nwalkpos(29,65,180000)\nwalkpos(28,64,180000)\nwalkpos(27,63,180000)\nwalkpos(26,62,180000)\nwalkpos(25,61,180000)\nwalkpos(23,61,180000)\nwalkpos(23,59,180000)\nwalkpos(22,56,180000)\nwalkpos(20,52,180000)\nwalkpos(20,49,180000)\nwalkpos(19,47,180000)\nwalkpos(17,46,180000)\nwalkpos(16,45,180000)\nwalkpos(16,43,180000)\nwalkpos(16,42,180000)\nwalkpos(16,39,180000)\nwalkpos(18,36,180000)\nwalkpos(19,34,180000)\nwalkpos(20,33,180000)\nwalkpos(22,32,180000)\nwalkpos(25,31,180000)\nwalkpos(28,30,180000)\nwalkpos(31,28,180000)\nwalkpos(31,26,180000)\nwalkpos(30,24,180000)\nwalkpos(29,22,180000)\nwalkpos(28,19,180000)\nwalkpos(28,15,180000)\nwalkpos(26,13,180000)\nwalkpos(25,11,180000)\nwalkpos(23,11,180000)\nwalkpos(21,10,180000)\nwalkpos(20,10,180000)\nwalkpos(17,9,180000)\nwalkpos(15,8,180000)\nwalkpos(14,6,180000)\nwalkpos(13,5,180000)\nwalkpos(13,4,180000)\nwaitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002",
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 20102,
+          "x": 13,
+          "y": 51
+        },
+        "script": "waitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002",
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 20103,
+          "x": 22,
+          "y": 9
+        },
+        "script": "waitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002",
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 20104,
+          "x": 29,
+          "y": 25
+        },
+        "script": "waitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002",
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 3100,
+          "x": 81,
+          "y": 70
+        },
+        "script": "waitmap 3100,180\nwalkpos(81,70,180000)\nwalkpos(81,74,180000)\nwalkpos(81,79,180000)\nwalkpos(84,79,180000)\nwalkpos(85,79,180000)\nwaitmap 200,180\nwalkpos(487,94,180000)\nwalkpos(489,96,180000)\nwalkpos(490,100,180000)\nwalkpos(486,101,180000)\nwalkpos(483,102,180000)\nwalkpos(481,105,180000)\nwalkpos(477,105,180000)\nwalkpos(473,106,180000)\nwalkpos(473,109,180000)\nwalkpos(474,111,180000)\nwalkpos(475,113,180000)\nwalkpos(474,114,180000)\nwalkpos(473,115,180000)\nwalkpos(471,117,180000)\nwalkpos(468,120,180000)\nwalkpos(467,125,180000)\nwalkpos(466,129,180000)\nwalkpos(463,132,180000)\nwalkpos(461,137,180000)\nwalkpos(462,142,180000)\nwalkpos(460,145,180000)\nwalkpos(457,148,180000)\nwalkpos(454,152,180000)\nwalkpos(452,157,180000)\nwalkpos(451,160,180000)\nwalkpos(451,163,180000)\nwalkpos(452,163,180000)\nwaitmap 20101,180\nwalkpos(29,65,180000)\nwalkpos(28,64,180000)\nwalkpos(27,63,180000)\nwalkpos(26,62,180000)\nwalkpos(25,61,180000)\nwalkpos(23,61,180000)\nwalkpos(23,59,180000)\nwalkpos(22,56,180000)\nwalkpos(20,52,180000)\nwalkpos(20,49,180000)\nwalkpos(19,47,180000)\nwalkpos(17,46,180000)\nwalkpos(16,45,180000)\nwalkpos(16,43,180000)\nwalkpos(16,42,180000)\nwalkpos(16,39,180000)\nwalkpos(18,36,180000)\nwalkpos(19,34,180000)\nwalkpos(20,33,180000)\nwalkpos(22,32,180000)\nwalkpos(25,31,180000)\nwalkpos(28,30,180000)\nwalkpos(31,28,180000)\nwalkpos(31,26,180000)\nwalkpos(30,24,180000)\nwalkpos(29,22,180000)\nwalkpos(28,19,180000)\nwalkpos(28,15,180000)\nwalkpos(26,13,180000)\nwalkpos(25,11,180000)\nwalkpos(23,11,180000)\nwalkpos(21,10,180000)\nwalkpos(20,10,180000)\nwalkpos(17,9,180000)\nwalkpos(15,8,180000)\nwalkpos(14,6,180000)\nwalkpos(13,5,180000)\nwalkpos(13,4,180000)\nwaitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 200,
+          "x": 487,
+          "y": 94
+        },
+        "script": "waitmap 200,180\nwalkpos(487,94,180000)\nwalkpos(489,96,180000)\nwalkpos(490,100,180000)\nwalkpos(486,101,180000)\nwalkpos(483,102,180000)\nwalkpos(481,105,180000)\nwalkpos(477,105,180000)\nwalkpos(473,106,180000)\nwalkpos(473,109,180000)\nwalkpos(474,111,180000)\nwalkpos(475,113,180000)\nwalkpos(474,114,180000)\nwalkpos(473,115,180000)\nwalkpos(471,117,180000)\nwalkpos(468,120,180000)\nwalkpos(467,125,180000)\nwalkpos(466,129,180000)\nwalkpos(463,132,180000)\nwalkpos(461,137,180000)\nwalkpos(462,142,180000)\nwalkpos(460,145,180000)\nwalkpos(457,148,180000)\nwalkpos(454,152,180000)\nwalkpos(452,157,180000)\nwalkpos(451,160,180000)\nwalkpos(451,163,180000)\nwalkpos(452,163,180000)\nwaitmap 20101,180\nwalkpos(29,65,180000)\nwalkpos(28,64,180000)\nwalkpos(27,63,180000)\nwalkpos(26,62,180000)\nwalkpos(25,61,180000)\nwalkpos(23,61,180000)\nwalkpos(23,59,180000)\nwalkpos(22,56,180000)\nwalkpos(20,52,180000)\nwalkpos(20,49,180000)\nwalkpos(19,47,180000)\nwalkpos(17,46,180000)\nwalkpos(16,45,180000)\nwalkpos(16,43,180000)\nwalkpos(16,42,180000)\nwalkpos(16,39,180000)\nwalkpos(18,36,180000)\nwalkpos(19,34,180000)\nwalkpos(20,33,180000)\nwalkpos(22,32,180000)\nwalkpos(25,31,180000)\nwalkpos(28,30,180000)\nwalkpos(31,28,180000)\nwalkpos(31,26,180000)\nwalkpos(30,24,180000)\nwalkpos(29,22,180000)\nwalkpos(28,19,180000)\nwalkpos(28,15,180000)\nwalkpos(26,13,180000)\nwalkpos(25,11,180000)\nwalkpos(23,11,180000)\nwalkpos(21,10,180000)\nwalkpos(20,10,180000)\nwalkpos(17,9,180000)\nwalkpos(15,8,180000)\nwalkpos(14,6,180000)\nwalkpos(13,5,180000)\nwalkpos(13,4,180000)\nwaitmap 20102,180\nwalkpos(13,51,180000)\nwalkpos(14,51,180000)\nwalkpos(16,46,180000)\nwalkpos(16,44,180000)\nwalkpos(14,41,180000)\nwalkpos(14,37,180000)\nwalkpos(14,34,180000)\nwalkpos(16,31,180000)\nwalkpos(19,26,180000)\nwalkpos(19,20,180000)\nwalkpos(19,14,180000)\nwalkpos(19,10,180000)\nwalkpos(20,9,180000)\nwalkpos(20,8,180000)\nwaitmap 20103,180\nwalkpos(22,9,180000)\nwalkpos(25,10,180000)\nwalkpos(27,11,180000)\nwalkpos(28,13,180000)\nwalkpos(28,15,180000)\nwalkpos(26,17,180000)\nwalkpos(24,21,180000)\nwalkpos(23,23,180000)\nwalkpos(23,25,180000)\nwalkpos(24,26,180000)\nwalkpos(25,28,180000)\nwalkpos(26,30,180000)\nwalkpos(25,33,180000)\nwalkpos(23,37,180000)\nwalkpos(20,38,180000)\nwalkpos(18,37,180000)\nwalkpos(15,35,180000)\nwalkpos(14,33,180000)\nwalkpos(14,32,180000)\nwaitmap 20104,180\nwalkpos(29,25,180000)\nwalkpos(27,22,180000)\nwalkpos(27,20,180000)\nwalkpos(27,18,180000)\nwalkpos(28,15,180000)\nwalkpos(29,13,180000)\nwalkpos(30,11,180000)\nwalkpos(30,9,180000)\nwalkpos(28,8,180000)\nwalkpos(26,8,180000)\nwalkpos(24,8,180000)\nwalkpos(21,8,180000)\nwalkpos(17,9,180000)\nwalkpos(14,11,180000)\nwalkpos(13,13,180000)\nwalkpos(13,15,180000)\nwalkpos(14,16,180000)\nwalkpos(15,17,180000)\nwalkpos(17,20,180000)\nwalkpos(20,21,180000)\nwalkpos(23,20,180000)\nwalkpos(23,19,180000)\nwaitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-003"
+        ]
+      },
+      {
+        "start": {
+          "floor": 20105,
+          "x": 25,
+          "y": 35
+        },
+        "script": "waitmap 20105,180\nwalkpos(25,35,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-002",
+          "stw-003"
+        ]
+      }
+    ]
+  },
+  "fire-manor": {
+    "id": "fire-manor",
+    "sources": [
+      {
+        "reportId": "stw-004",
+        "path": "脚本/【交通脚本】/庄园交通/【火城、火庄出发】/『交通』火城→火庄（传送大师）.sec",
+        "sha256": "671c636b880d6912ef2ab72dce81ee4c60d33af578fbca5f8c2230af0ff1645a"
+      },
+      {
+        "reportId": "stw-005",
+        "path": "脚本/【交通脚本】/庄园交通/【火城、火庄出发】/『交通』火城→火庄（记录点）.sec",
+        "sha256": "465c2faa1728a31db12a66ef56d4db90fa14fa9e9115e6959f77d6ee49aa7ac3"
+      }
+    ],
+    "end": {
+      "floor": 8030,
+      "x": 50,
+      "y": 25
+    },
+    "candidates": [
+      {
+        "start": {
+          "floor": 7300,
+          "x": 83,
+          "y": 99
+        },
+        "script": "waitmap 7300,180\nwalkpos(83,99,180000)\nwalkpos(80,99,180000)\nwalkpos(72,98,180000)\nwalkpos(65,98,180000)\nwalkpos(60,94,180000)\nwalkpos(57,92,180000)\nwalkpos(53,91,180000)\nwalkpos(49,90,180000)\nwalkpos(45,88,180000)\nwalkpos(42,85,180000)\nwalkpos(39,83,180000)\nwalkpos(35,82,180000)\nwalkpos(30,82,180000)\nwalkpos(25,82,180000)\nwalkpos(21,80,180000)\nwalkpos(19,76,180000)\nwalkpos(17,72,180000)\nwalkpos(14,70,180000)\nwalkpos(12,69,180000)\nwaitmap 706,180\nwalkpos(190,150,180000)\nwalkpos(190,152,180000)\nwalkpos(190,157,180000)\nwalkpos(190,164,180000)\nwalkpos(191,173,180000)\nwalkpos(192,182,180000)\nwalkpos(191,179,180000)\nwalkpos(192,188,180000)\nwalkpos(192,196,180000)\nwalkpos(192,204,180000)\nwalkpos(192,210,180000)\nwalkpos(192,214,180000)\nwalkpos(192,217,180000)\nwalkpos(191,218,180000)\nwalkpos(191,220,180000)\nwalkpos(192,221,180000)\nwalkpos(194,222,180000)\nwalkpos(196,224,180000)\nwalkpos(197,226,180000)\nwalkpos(197,228,180000)\nwalkpos(199,233,180000)\nwalkpos(202,238,180000)\nwalkpos(206,241,180000)\nwalkpos(211,241,180000)\nwalkpos(214,242,180000)\nwalkpos(216,244,180000)\nwalkpos(217,245,180000)\nwalkpos(219,247,180000)\nwalkpos(220,251,180000)\nwalkpos(221,257,180000)\nwalkpos(222,263,180000)\nwalkpos(225,268,180000)\nwalkpos(226,273,180000)\nwalkpos(228,281,180000)\nwalkpos(231,287,180000)\nwalkpos(234,290,180000)\nwalkpos(237,295,180000)\nwalkpos(240,300,180000)\nwalkpos(243,305,180000)\nwalkpos(247,309,180000)\nwalkpos(249,310,180000)\nwalkpos(251,312,180000)\nwalkpos(252,313,180000)\nwalkpos(253,316,180000)\nwalkpos(253,317,180000)\nwalkpos(254,322,180000)\nwalkpos(254,327,180000)\nwalkpos(253,332,180000)\nwalkpos(254,338,180000)\nwalkpos(255,344,180000)\nwalkpos(256,350,180000)\nwalkpos(257,356,180000)\nwalkpos(258,362,180000)\nwalkpos(259,368,180000)\nwalkpos(260,374,180000)\nwalkpos(260,377,180000)\nwalkpos(260,383,180000)\nwalkpos(260,385,180000)\ndelay 200\nwalkpos(260,387,180000)\ndelay 200\nwalkpos(260,389,180000)\ndelay 300\nwalkpos(260,390,180000)\nwaitmap 705,180\ndelay 300\nwalkpos(260,13,180000)\nwalkpos(260,17,180000)\nwalkpos(259,24,180000)\nwalkpos(257,31,180000)\nwalkpos(254,37,180000)\nwalkpos(252,41,180000)\nwalkpos(249,46,180000)\nwalkpos(247,50,180000)\nwalkpos(243,53,180000)\nwalkpos(241,56,180000)\nwalkpos(241,59,180000)\nwalkpos(240,62,180000)\nwalkpos(238,66,180000)\nwalkpos(236,71,180000)\nwalkpos(234,76,180000)\nwalkpos(231,82,180000)\nwalkpos(229,88,180000)\nwalkpos(228,95,180000)\nwalkpos(226,102,180000)\nwalkpos(226,101,180000)\nwalkpos(224,108,180000)\nwalkpos(222,115,180000)\nwalkpos(219,120,180000)\nwalkpos(215,125,180000)\nwalkpos(210,129,180000)\nwalkpos(205,133,180000)\nwalkpos(200,137,180000)\nwalkpos(197,143,180000)\nwalkpos(196,142,180000)\nwalkpos(194,148,180000)\nwalkpos(193,155,180000)\nwalkpos(191,162,180000)\nwalkpos(189,169,180000)\nwalkpos(187,176,180000)\nwalkpos(185,183,180000)\nwalkpos(183,190,180000)\nwalkpos(181,197,180000)\nwalkpos(180,205,180000)\nwalkpos(179,213,180000)\nwalkpos(178,221,180000)\nwalkpos(177,229,180000)\nwalkpos(176,245,180000)\nwalkpos(176,276,180000)\ndelay 300\nwalkpos(176,277,180000)\ndelay 200\nwalkpos(176,278,180000)\nwalkpos(175,279,180000)\ndelay 300\nwalkpos(174,279,180000)\nwaitmap 8030,180\ndelay 200\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-004"
+        ]
+      },
+      {
+        "start": {
+          "floor": 706,
+          "x": 190,
+          "y": 150
+        },
+        "script": "waitmap 706,180\nwalkpos(190,150,180000)\nwalkpos(190,152,180000)\nwalkpos(190,157,180000)\nwalkpos(190,164,180000)\nwalkpos(191,173,180000)\nwalkpos(192,182,180000)\nwalkpos(191,179,180000)\nwalkpos(192,188,180000)\nwalkpos(192,196,180000)\nwalkpos(192,204,180000)\nwalkpos(192,210,180000)\nwalkpos(192,214,180000)\nwalkpos(192,217,180000)\nwalkpos(191,218,180000)\nwalkpos(191,220,180000)\nwalkpos(192,221,180000)\nwalkpos(194,222,180000)\nwalkpos(196,224,180000)\nwalkpos(197,226,180000)\nwalkpos(197,228,180000)\nwalkpos(199,233,180000)\nwalkpos(202,238,180000)\nwalkpos(206,241,180000)\nwalkpos(211,241,180000)\nwalkpos(214,242,180000)\nwalkpos(216,244,180000)\nwalkpos(217,245,180000)\nwalkpos(219,247,180000)\nwalkpos(220,251,180000)\nwalkpos(221,257,180000)\nwalkpos(222,263,180000)\nwalkpos(225,268,180000)\nwalkpos(226,273,180000)\nwalkpos(228,281,180000)\nwalkpos(231,287,180000)\nwalkpos(234,290,180000)\nwalkpos(237,295,180000)\nwalkpos(240,300,180000)\nwalkpos(243,305,180000)\nwalkpos(247,309,180000)\nwalkpos(249,310,180000)\nwalkpos(251,312,180000)\nwalkpos(252,313,180000)\nwalkpos(253,316,180000)\nwalkpos(253,317,180000)\nwalkpos(254,322,180000)\nwalkpos(254,327,180000)\nwalkpos(253,332,180000)\nwalkpos(254,338,180000)\nwalkpos(255,344,180000)\nwalkpos(256,350,180000)\nwalkpos(257,356,180000)\nwalkpos(258,362,180000)\nwalkpos(259,368,180000)\nwalkpos(260,374,180000)\nwalkpos(260,377,180000)\nwalkpos(260,383,180000)\nwalkpos(260,385,180000)\ndelay 200\nwalkpos(260,387,180000)\ndelay 200\nwalkpos(260,389,180000)\ndelay 300\nwalkpos(260,390,180000)\nwaitmap 705,180\ndelay 300\nwalkpos(260,13,180000)\nwalkpos(260,17,180000)\nwalkpos(259,24,180000)\nwalkpos(257,31,180000)\nwalkpos(254,37,180000)\nwalkpos(252,41,180000)\nwalkpos(249,46,180000)\nwalkpos(247,50,180000)\nwalkpos(243,53,180000)\nwalkpos(241,56,180000)\nwalkpos(241,59,180000)\nwalkpos(240,62,180000)\nwalkpos(238,66,180000)\nwalkpos(236,71,180000)\nwalkpos(234,76,180000)\nwalkpos(231,82,180000)\nwalkpos(229,88,180000)\nwalkpos(228,95,180000)\nwalkpos(226,102,180000)\nwalkpos(226,101,180000)\nwalkpos(224,108,180000)\nwalkpos(222,115,180000)\nwalkpos(219,120,180000)\nwalkpos(215,125,180000)\nwalkpos(210,129,180000)\nwalkpos(205,133,180000)\nwalkpos(200,137,180000)\nwalkpos(197,143,180000)\nwalkpos(196,142,180000)\nwalkpos(194,148,180000)\nwalkpos(193,155,180000)\nwalkpos(191,162,180000)\nwalkpos(189,169,180000)\nwalkpos(187,176,180000)\nwalkpos(185,183,180000)\nwalkpos(183,190,180000)\nwalkpos(181,197,180000)\nwalkpos(180,205,180000)\nwalkpos(179,213,180000)\nwalkpos(178,221,180000)\nwalkpos(177,229,180000)\nwalkpos(176,245,180000)\nwalkpos(176,276,180000)\ndelay 300\nwalkpos(176,277,180000)\ndelay 200\nwalkpos(176,278,180000)\nwalkpos(175,279,180000)\ndelay 300\nwalkpos(174,279,180000)\nwaitmap 8030,180\ndelay 200\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-004",
+          "stw-005"
+        ]
+      },
+      {
+        "start": {
+          "floor": 705,
+          "x": 260,
+          "y": 13
+        },
+        "script": "waitmap 705,180\nwalkpos(260,13,180000)\nwalkpos(260,17,180000)\nwalkpos(259,24,180000)\nwalkpos(257,31,180000)\nwalkpos(254,37,180000)\nwalkpos(252,41,180000)\nwalkpos(249,46,180000)\nwalkpos(247,50,180000)\nwalkpos(243,53,180000)\nwalkpos(241,56,180000)\nwalkpos(241,59,180000)\nwalkpos(240,62,180000)\nwalkpos(238,66,180000)\nwalkpos(236,71,180000)\nwalkpos(234,76,180000)\nwalkpos(231,82,180000)\nwalkpos(229,88,180000)\nwalkpos(228,95,180000)\nwalkpos(226,102,180000)\nwalkpos(226,101,180000)\nwalkpos(224,108,180000)\nwalkpos(222,115,180000)\nwalkpos(219,120,180000)\nwalkpos(215,125,180000)\nwalkpos(210,129,180000)\nwalkpos(205,133,180000)\nwalkpos(200,137,180000)\nwalkpos(197,143,180000)\nwalkpos(196,142,180000)\nwalkpos(194,148,180000)\nwalkpos(193,155,180000)\nwalkpos(191,162,180000)\nwalkpos(189,169,180000)\nwalkpos(187,176,180000)\nwalkpos(185,183,180000)\nwalkpos(183,190,180000)\nwalkpos(181,197,180000)\nwalkpos(180,205,180000)\nwalkpos(179,213,180000)\nwalkpos(178,221,180000)\nwalkpos(177,229,180000)\nwalkpos(176,245,180000)\nwalkpos(176,276,180000)\ndelay 300\nwalkpos(176,277,180000)\ndelay 200\nwalkpos(176,278,180000)\nwalkpos(175,279,180000)\ndelay 300\nwalkpos(174,279,180000)\nwaitmap 8030,180\ndelay 200\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-004",
+          "stw-005"
+        ]
+      },
+      {
+        "start": {
+          "floor": 8030,
+          "x": 59,
+          "y": 35
+        },
+        "script": "waitmap 8030,180\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-004",
+          "stw-005"
+        ]
+      },
+      {
+        "start": {
+          "floor": 7305,
+          "x": 17,
+          "y": 12
+        },
+        "script": "waitmap 7305,180\nwalkpos(17,12,180000)\nwalkpos(12,14,180000)\nwalkpos(4,15,180000)\nwalkpos(1,13,180000)\nwalkpos(0,13,180000)\nwaitmap 7300,180\nwalkpos(74,37,180000)\nwalkpos(69,39,180000)\nwalkpos(66,41,180000)\nwalkpos(62,42,180000)\nwalkpos(57,42,180000)\nwalkpos(51,42,180000)\nwalkpos(45,42,180000)\nwalkpos(39,42,180000)\nwalkpos(33,43,180000)\nwalkpos(29,46,180000)\nwalkpos(26,50,180000)\nwalkpos(23,53,180000)\nwalkpos(22,55,180000)\nwalkpos(20,59,180000)\nwalkpos(18,63,180000)\nwalkpos(16,67,180000)\nwalkpos(14,69,180000)\nwalkpos(12,69,180000)\nwaitmap 706,180\nwalkpos(190,150,180000)\nwalkpos(190,152,180000)\nwalkpos(190,157,180000)\nwalkpos(190,164,180000)\nwalkpos(191,173,180000)\nwalkpos(192,182,180000)\nwalkpos(191,179,180000)\nwalkpos(192,188,180000)\nwalkpos(192,196,180000)\nwalkpos(192,204,180000)\nwalkpos(192,210,180000)\nwalkpos(192,214,180000)\nwalkpos(192,217,180000)\nwalkpos(191,218,180000)\nwalkpos(191,220,180000)\nwalkpos(192,221,180000)\nwalkpos(194,222,180000)\nwalkpos(196,224,180000)\nwalkpos(197,226,180000)\nwalkpos(197,228,180000)\nwalkpos(199,233,180000)\nwalkpos(202,238,180000)\nwalkpos(206,241,180000)\nwalkpos(211,241,180000)\nwalkpos(214,242,180000)\nwalkpos(216,244,180000)\nwalkpos(217,245,180000)\nwalkpos(219,247,180000)\nwalkpos(220,251,180000)\nwalkpos(221,257,180000)\nwalkpos(222,263,180000)\nwalkpos(225,268,180000)\nwalkpos(226,273,180000)\nwalkpos(228,281,180000)\nwalkpos(231,287,180000)\nwalkpos(234,290,180000)\nwalkpos(237,295,180000)\nwalkpos(240,300,180000)\nwalkpos(243,305,180000)\nwalkpos(247,309,180000)\nwalkpos(249,310,180000)\nwalkpos(251,312,180000)\nwalkpos(252,313,180000)\nwalkpos(253,316,180000)\nwalkpos(253,317,180000)\nwalkpos(254,322,180000)\nwalkpos(254,327,180000)\nwalkpos(253,332,180000)\nwalkpos(254,338,180000)\nwalkpos(255,344,180000)\nwalkpos(256,350,180000)\nwalkpos(257,356,180000)\nwalkpos(258,362,180000)\nwalkpos(259,368,180000)\nwalkpos(260,374,180000)\nwalkpos(260,377,180000)\nwalkpos(260,383,180000)\nwalkpos(260,385,180000)\ndelay 200\nwalkpos(260,387,180000)\ndelay 200\nwalkpos(260,389,180000)\ndelay 300\nwalkpos(260,390,180000)\nwaitmap 705,180\ndelay 300\nwalkpos(260,13,180000)\nwalkpos(260,17,180000)\nwalkpos(259,24,180000)\nwalkpos(257,31,180000)\nwalkpos(254,37,180000)\nwalkpos(252,41,180000)\nwalkpos(249,46,180000)\nwalkpos(247,50,180000)\nwalkpos(243,53,180000)\nwalkpos(241,56,180000)\nwalkpos(241,59,180000)\nwalkpos(240,62,180000)\nwalkpos(238,66,180000)\nwalkpos(236,71,180000)\nwalkpos(234,76,180000)\nwalkpos(231,82,180000)\nwalkpos(229,88,180000)\nwalkpos(228,95,180000)\nwalkpos(226,102,180000)\nwalkpos(226,101,180000)\nwalkpos(224,108,180000)\nwalkpos(222,115,180000)\nwalkpos(219,120,180000)\nwalkpos(215,125,180000)\nwalkpos(210,129,180000)\nwalkpos(205,133,180000)\nwalkpos(200,137,180000)\nwalkpos(197,143,180000)\nwalkpos(196,142,180000)\nwalkpos(194,148,180000)\nwalkpos(193,155,180000)\nwalkpos(191,162,180000)\nwalkpos(189,169,180000)\nwalkpos(187,176,180000)\nwalkpos(185,183,180000)\nwalkpos(183,190,180000)\nwalkpos(181,197,180000)\nwalkpos(180,205,180000)\nwalkpos(179,213,180000)\nwalkpos(178,221,180000)\nwalkpos(177,229,180000)\nwalkpos(176,245,180000)\nwalkpos(176,276,180000)\ndelay 300\nwalkpos(176,277,180000)\ndelay 200\nwalkpos(176,278,180000)\nwalkpos(175,279,180000)\ndelay 300\nwalkpos(174,279,180000)\nwaitmap 8030,180\ndelay 200\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-005"
+        ]
+      },
+      {
+        "start": {
+          "floor": 7300,
+          "x": 74,
+          "y": 37
+        },
+        "script": "waitmap 7300,180\nwalkpos(74,37,180000)\nwalkpos(69,39,180000)\nwalkpos(66,41,180000)\nwalkpos(62,42,180000)\nwalkpos(57,42,180000)\nwalkpos(51,42,180000)\nwalkpos(45,42,180000)\nwalkpos(39,42,180000)\nwalkpos(33,43,180000)\nwalkpos(29,46,180000)\nwalkpos(26,50,180000)\nwalkpos(23,53,180000)\nwalkpos(22,55,180000)\nwalkpos(20,59,180000)\nwalkpos(18,63,180000)\nwalkpos(16,67,180000)\nwalkpos(14,69,180000)\nwalkpos(12,69,180000)\nwaitmap 706,180\nwalkpos(190,150,180000)\nwalkpos(190,152,180000)\nwalkpos(190,157,180000)\nwalkpos(190,164,180000)\nwalkpos(191,173,180000)\nwalkpos(192,182,180000)\nwalkpos(191,179,180000)\nwalkpos(192,188,180000)\nwalkpos(192,196,180000)\nwalkpos(192,204,180000)\nwalkpos(192,210,180000)\nwalkpos(192,214,180000)\nwalkpos(192,217,180000)\nwalkpos(191,218,180000)\nwalkpos(191,220,180000)\nwalkpos(192,221,180000)\nwalkpos(194,222,180000)\nwalkpos(196,224,180000)\nwalkpos(197,226,180000)\nwalkpos(197,228,180000)\nwalkpos(199,233,180000)\nwalkpos(202,238,180000)\nwalkpos(206,241,180000)\nwalkpos(211,241,180000)\nwalkpos(214,242,180000)\nwalkpos(216,244,180000)\nwalkpos(217,245,180000)\nwalkpos(219,247,180000)\nwalkpos(220,251,180000)\nwalkpos(221,257,180000)\nwalkpos(222,263,180000)\nwalkpos(225,268,180000)\nwalkpos(226,273,180000)\nwalkpos(228,281,180000)\nwalkpos(231,287,180000)\nwalkpos(234,290,180000)\nwalkpos(237,295,180000)\nwalkpos(240,300,180000)\nwalkpos(243,305,180000)\nwalkpos(247,309,180000)\nwalkpos(249,310,180000)\nwalkpos(251,312,180000)\nwalkpos(252,313,180000)\nwalkpos(253,316,180000)\nwalkpos(253,317,180000)\nwalkpos(254,322,180000)\nwalkpos(254,327,180000)\nwalkpos(253,332,180000)\nwalkpos(254,338,180000)\nwalkpos(255,344,180000)\nwalkpos(256,350,180000)\nwalkpos(257,356,180000)\nwalkpos(258,362,180000)\nwalkpos(259,368,180000)\nwalkpos(260,374,180000)\nwalkpos(260,377,180000)\nwalkpos(260,383,180000)\nwalkpos(260,385,180000)\ndelay 200\nwalkpos(260,387,180000)\ndelay 200\nwalkpos(260,389,180000)\ndelay 300\nwalkpos(260,390,180000)\nwaitmap 705,180\ndelay 300\nwalkpos(260,13,180000)\nwalkpos(260,17,180000)\nwalkpos(259,24,180000)\nwalkpos(257,31,180000)\nwalkpos(254,37,180000)\nwalkpos(252,41,180000)\nwalkpos(249,46,180000)\nwalkpos(247,50,180000)\nwalkpos(243,53,180000)\nwalkpos(241,56,180000)\nwalkpos(241,59,180000)\nwalkpos(240,62,180000)\nwalkpos(238,66,180000)\nwalkpos(236,71,180000)\nwalkpos(234,76,180000)\nwalkpos(231,82,180000)\nwalkpos(229,88,180000)\nwalkpos(228,95,180000)\nwalkpos(226,102,180000)\nwalkpos(226,101,180000)\nwalkpos(224,108,180000)\nwalkpos(222,115,180000)\nwalkpos(219,120,180000)\nwalkpos(215,125,180000)\nwalkpos(210,129,180000)\nwalkpos(205,133,180000)\nwalkpos(200,137,180000)\nwalkpos(197,143,180000)\nwalkpos(196,142,180000)\nwalkpos(194,148,180000)\nwalkpos(193,155,180000)\nwalkpos(191,162,180000)\nwalkpos(189,169,180000)\nwalkpos(187,176,180000)\nwalkpos(185,183,180000)\nwalkpos(183,190,180000)\nwalkpos(181,197,180000)\nwalkpos(180,205,180000)\nwalkpos(179,213,180000)\nwalkpos(178,221,180000)\nwalkpos(177,229,180000)\nwalkpos(176,245,180000)\nwalkpos(176,276,180000)\ndelay 300\nwalkpos(176,277,180000)\ndelay 200\nwalkpos(176,278,180000)\nwalkpos(175,279,180000)\ndelay 300\nwalkpos(174,279,180000)\nwaitmap 8030,180\ndelay 200\nwalkpos(59,35,180000)\nwalkpos(54,34,180000)\nwalkpos(51,33,180000)\nwalkpos(46,33,180000)\nwalkpos(41,33,180000)\nwalkpos(41,32,180000)\nwalkpos(42,28,180000)\nwalkpos(47,26,180000)\nwalkpos(50,25,180000)\nend\n",
+        "sourceReportIds": [
+          "stw-005"
+        ]
+      },
+      {
+        "start": {
+          "floor": 8030,
+          "x": 50,
+          "y": 25
+        },
+        "script": "waitmap 8030,10\nwalkpos 50,25\nend\n",
+        "sourceReportIds": [
+          "stw-004",
+          "stw-005"
+        ]
+      }
+    ]
+  },
+  "eden-manor": {
+    "id": "eden-manor",
+    "reportId": "combined-recheck/stw-002",
+    "path": "脚本/【交通脚本】/庄园交通/【伊甸园、伊甸庄出发】/『交通』伊甸→伊甸庄（记录点）.sec",
+    "sha256": "4951f26a85bc983e14024ece6c8144a7aeef0badaabcf5dd761412fd419bbf8c",
+    "end": {
+      "floor": 5030,
+      "x": 57,
+      "y": 30
+    },
+    "candidates": [
+      {
+        "start": {
+          "floor": 7012,
+          "x": 8,
+          "y": 11
+        },
+        "script": "waitmap 7012,180\nwalkpos(8,11,180000)\nwalkpos(9,15,180000)\nwalkpos(14,17,180000)\nwalkpos(13,23,180000)\ndelay 200\nwalkpos(13,24,180000)\nwaitmap 7000,180\nwalkpos(39,119,180000)\nwalkpos(46,120,180000)\nwalkpos(53,122,180000)\nwalkpos(60,123,180000)\nwalkpos(67,124,180000)\nwalkpos(72,124,180000)\nwalkpos(76,129,180000)\nwalkpos(77,134,180000)\nwalkpos(82,137,180000)\nwalkpos(84,141,180000)\nwalkpos(91,143,180000)\nwalkpos(96,142,180000)\nwalkpos(104,142,180000)\nwalkpos(106,143,180000)\nwalkpos(113,144,180000)\nwalkpos(120,144,180000)\nwalkpos(125,145,180000)\nwalkpos(132,146,180000)\nwalkpos(139,146,180000)\nwalkpos(147,147,180000)\nwalkpos(155,148,180000)\nwalkpos(162,148,180000)\nwalkpos(163,142,180000)\nwalkpos(164,141,180000)\nwalkpos(164,135,180000)\nwalkpos(165,130,180000)\nwalkpos(168,127,180000)\nwalkpos(171,124,180000)\nwalkpos(175,124,180000)\nwalkpos(179,122,180000)\nwalkpos(182,121,180000)\nwalkpos(186,118,180000)\nwalkpos(187,116,180000)\ndelay 200\nwalkpos(188,116,180000)\nwaitmap 700,180\nwalkpos(283,215,180000)\nwalkpos(288,211,180000)\nwalkpos(292,207,180000)\nwalkpos(296,203,180000)\nwalkpos(302,202,180000)\nwalkpos(303,200,180000)\nwalkpos(305,199,180000)\nwalkpos(306,197,180000)\nwalkpos(311,193,180000)\nwalkpos(317,191,180000)\nwalkpos(318,190,180000)\nwalkpos(322,185,180000)\nwalkpos(326,181,180000)\nwalkpos(331,177,180000)\nwalkpos(336,173,180000)\nwalkpos(341,171,180000)\nwalkpos(342,168,180000)\nwalkpos(342,165,180000)\nwalkpos(345,161,180000)\nwalkpos(343,155,180000)\nwalkpos(342,148,180000)\nwalkpos(341,141,180000)\nwalkpos(341,134,180000)\nwalkpos(344,130,180000)\nwalkpos(345,130,180000)\ndelay 200\nwalkpos(346,130,180000)\nwaitmap 5030,180\nwalkpos(8,63,180000)\nwalkpos(10,62,180000)\nwalkpos(13,62,180000)\nwalkpos(16,63,180000)\nwalkpos(19,62,180000)\nwalkpos(23,62,180000)\nwalkpos(26,61,180000)\nwalkpos(30,59,180000)\nwalkpos(36,60,180000)\nwalkpos(41,60,180000)\nwalkpos(46,57,180000)\nwalkpos(51,55,180000)\nwalkpos(53,52,180000)\nwalkpos(55,47,180000)\nwalkpos(56,43,180000)\nwalkpos(56,43,180000)\npause\nwalkpos(56,36,180000)\nwalkpos(57,30,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 7000,
+          "x": 39,
+          "y": 119
+        },
+        "script": "waitmap 7000,180\nwalkpos(39,119,180000)\nwalkpos(46,120,180000)\nwalkpos(53,122,180000)\nwalkpos(60,123,180000)\nwalkpos(67,124,180000)\nwalkpos(72,124,180000)\nwalkpos(76,129,180000)\nwalkpos(77,134,180000)\nwalkpos(82,137,180000)\nwalkpos(84,141,180000)\nwalkpos(91,143,180000)\nwalkpos(96,142,180000)\nwalkpos(104,142,180000)\nwalkpos(106,143,180000)\nwalkpos(113,144,180000)\nwalkpos(120,144,180000)\nwalkpos(125,145,180000)\nwalkpos(132,146,180000)\nwalkpos(139,146,180000)\nwalkpos(147,147,180000)\nwalkpos(155,148,180000)\nwalkpos(162,148,180000)\nwalkpos(163,142,180000)\nwalkpos(164,141,180000)\nwalkpos(164,135,180000)\nwalkpos(165,130,180000)\nwalkpos(168,127,180000)\nwalkpos(171,124,180000)\nwalkpos(175,124,180000)\nwalkpos(179,122,180000)\nwalkpos(182,121,180000)\nwalkpos(186,118,180000)\nwalkpos(187,116,180000)\ndelay 200\nwalkpos(188,116,180000)\nwaitmap 700,180\nwalkpos(283,215,180000)\nwalkpos(288,211,180000)\nwalkpos(292,207,180000)\nwalkpos(296,203,180000)\nwalkpos(302,202,180000)\nwalkpos(303,200,180000)\nwalkpos(305,199,180000)\nwalkpos(306,197,180000)\nwalkpos(311,193,180000)\nwalkpos(317,191,180000)\nwalkpos(318,190,180000)\nwalkpos(322,185,180000)\nwalkpos(326,181,180000)\nwalkpos(331,177,180000)\nwalkpos(336,173,180000)\nwalkpos(341,171,180000)\nwalkpos(342,168,180000)\nwalkpos(342,165,180000)\nwalkpos(345,161,180000)\nwalkpos(343,155,180000)\nwalkpos(342,148,180000)\nwalkpos(341,141,180000)\nwalkpos(341,134,180000)\nwalkpos(344,130,180000)\nwalkpos(345,130,180000)\ndelay 200\nwalkpos(346,130,180000)\nwaitmap 5030,180\nwalkpos(8,63,180000)\nwalkpos(10,62,180000)\nwalkpos(13,62,180000)\nwalkpos(16,63,180000)\nwalkpos(19,62,180000)\nwalkpos(23,62,180000)\nwalkpos(26,61,180000)\nwalkpos(30,59,180000)\nwalkpos(36,60,180000)\nwalkpos(41,60,180000)\nwalkpos(46,57,180000)\nwalkpos(51,55,180000)\nwalkpos(53,52,180000)\nwalkpos(55,47,180000)\nwalkpos(56,43,180000)\nwalkpos(56,43,180000)\npause\nwalkpos(56,36,180000)\nwalkpos(57,30,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 700,
+          "x": 283,
+          "y": 215
+        },
+        "script": "waitmap 700,180\nwalkpos(283,215,180000)\nwalkpos(288,211,180000)\nwalkpos(292,207,180000)\nwalkpos(296,203,180000)\nwalkpos(302,202,180000)\nwalkpos(303,200,180000)\nwalkpos(305,199,180000)\nwalkpos(306,197,180000)\nwalkpos(311,193,180000)\nwalkpos(317,191,180000)\nwalkpos(318,190,180000)\nwalkpos(322,185,180000)\nwalkpos(326,181,180000)\nwalkpos(331,177,180000)\nwalkpos(336,173,180000)\nwalkpos(341,171,180000)\nwalkpos(342,168,180000)\nwalkpos(342,165,180000)\nwalkpos(345,161,180000)\nwalkpos(343,155,180000)\nwalkpos(342,148,180000)\nwalkpos(341,141,180000)\nwalkpos(341,134,180000)\nwalkpos(344,130,180000)\nwalkpos(345,130,180000)\ndelay 200\nwalkpos(346,130,180000)\nwaitmap 5030,180\nwalkpos(8,63,180000)\nwalkpos(10,62,180000)\nwalkpos(13,62,180000)\nwalkpos(16,63,180000)\nwalkpos(19,62,180000)\nwalkpos(23,62,180000)\nwalkpos(26,61,180000)\nwalkpos(30,59,180000)\nwalkpos(36,60,180000)\nwalkpos(41,60,180000)\nwalkpos(46,57,180000)\nwalkpos(51,55,180000)\nwalkpos(53,52,180000)\nwalkpos(55,47,180000)\nwalkpos(56,43,180000)\nwalkpos(56,43,180000)\npause\nwalkpos(56,36,180000)\nwalkpos(57,30,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 5030,
+          "x": 8,
+          "y": 63
+        },
+        "script": "waitmap 5030,180\nwalkpos(8,63,180000)\nwalkpos(10,62,180000)\nwalkpos(13,62,180000)\nwalkpos(16,63,180000)\nwalkpos(19,62,180000)\nwalkpos(23,62,180000)\nwalkpos(26,61,180000)\nwalkpos(30,59,180000)\nwalkpos(36,60,180000)\nwalkpos(41,60,180000)\nwalkpos(46,57,180000)\nwalkpos(51,55,180000)\nwalkpos(53,52,180000)\nwalkpos(55,47,180000)\nwalkpos(56,43,180000)\nwalkpos(56,43,180000)\npause\nwalkpos(56,36,180000)\nwalkpos(57,30,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 5030,
+          "x": 57,
+          "y": 30
+        },
+        "script": "waitmap 5030,10\nwalkpos 57,30\nend\n"
+      }
+    ]
   }
 } as const;
