@@ -31,6 +31,7 @@ const CASES = {
   'npc-pages-assa': { floor: 10408, x: 33, y: 25, kind: 'npc-pages-assa' },
   'npc-board-assa': { floor: 1000, x: 93, y: 93, kind: 'npc-board-assa' },
   'npc-yam-assa': { floor: 1400, x: 70, y: 90, kind: 'npc-yam-assa' },
+  'npc-lines-assa': { floor: 3000, x: 84, y: 93, kind: 'npc-lines-assa' },
   'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -38,6 +39,8 @@ const CASES = {
   geya: { title: '运行哥亚山小猪传情', floor: 20401, x: 11, y: 14, kind: 'geya', relogFloor: 20401 },
   lumber: { title: '运行伐木任务', floor: 3300, x: 58, y: 75, level: 15, kind: 'lumber', relogFloor: 3000 },
   fishing: { title: '运行钓鱼任务', floor: 3000, x: 113, y: 69, level: 140, kind: 'fishing', relogFloor: 4000 },
+  bandit: { title: '运行强盗洞窟', floor: 1112, x: 14, y: 15, level: 140, kind: 'bandit', relogFloor: 1112 },
+  'bandit-resume': { title: '运行强盗洞窟', floor: 1112, x: 14, y: 15, level: 140, kind: 'bandit', stopAfterFirst: true, relogFloor: 1112 },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -47,7 +50,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
 
 function parseArgs(args) {
   const options = {};
@@ -286,6 +289,19 @@ async function checkNpcAssa(page, trace) {
   const talk = trace.sent.find(m => m.t === 'Talk');
   assert.ok(talk && replies.every(reply => reply.id === talk.id));
   return {quest:2, receivedItem:2415, replies:replies.map(reply => reply.button)};
+}
+
+async function checkNpcLinesAssa(page, trace) {
+  await page.waitForFunction(() => [...window.sa.field.actors.values()]
+    .some(actor => actor.kind === 'npc' && actor.x === 85 && actor.y === 93));
+  const exchanges = ['waitmap 3000,2', 'dir(85,93)', 'waitdlg 就是在这个加鲁卡全岛上,2,5', 'button 确定', 'waitdlg 巡回活动。,3,5', 'button OK', 'end'];
+  assert.deepEqual(await executeFixtureScript(page, exchanges.join('\n')), exchanges.map((_,i) => i + 1));
+  await trace.evt('Inventory', m => m.items?.some(item => item.id === 2552));
+  await waitFor(() => trace.sent.filter(m => m.t === 'NpcWindowReply').length === 2, 'JOT final native reply');
+  const windows = trace.received.filter(m => m.t === 'NpcWindow');
+  const replies = trace.sent.filter(m => m.t === 'NpcWindowReply').slice(-2);
+  assert.deepEqual(replies.map(reply => [reply.id,reply.seq,reply.button]), windows.slice(-2).map((win,i) => [win.id,win.seq,i === 0 ? 4 : 1]));
+  return {receivedItem:2552, replyButtons:replies.map(reply => reply.button), windowLines:windows.slice(-2).map(win => win.text.split('\n').slice(0,5))};
 }
 
 async function checkNpcPagesAssa(page, trace) {
@@ -605,6 +621,39 @@ async function checkFishing(page, trace, def) {
   return {moveCount, materialDrops:[2571,2574], crafted:2434, rewards:[[2437,1],[11872,2],[11863,1]], remainderLines:fishCount(reward,2574)};
 }
 
+const banditTrophies = [2428,2429,2430], banditItems = [...banditTrophies,2431,2450];
+const banditEnemies = [[100405,'怪力的小马'],[100436,'铁壁的小玛摩'],[100230,'疾风的小秒']];
+const banditBag = inventory => (inventory.items ?? []).filter(item => banditItems.includes(item.id)).map(item => item.id).sort();
+const banditDefeated = trace => trace.received.filter(m => m.t === 'BattleStart' && m.event).map(m =>
+  banditEnemies.find(([sprite,name]) => m.fighters.some(fighter => fighter.slot >= 10 && fighter.sprite === sprite && fighter.name === name))?.[0]);
+
+async function beginBandit(page, def) {
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill('萨顿家的秘药');
+  const launch = pane.getByRole('button',{name:def.title,exact:true});
+  const stop = pane.getByRole('button',{name:'停止任务',exact:true});
+  const status = pane.locator('p.assistant-tool-message[role=status]');
+  await launch.click();
+  return {launch,stop,status};
+}
+
+async function checkBanditResult(trace, enemies) {
+  const reward = await trace.evt('Inventory', m => banditBag(m).includes(2450));
+  assert.deepEqual(banditBag(reward), [2450]);
+  await trace.evt('QuestLog', m => m.quests?.some(q => q.id === 9 && q.state === '已完成'));
+  assert.deepEqual(banditDefeated(trace), enemies);
+  const wins = trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win');
+  assert.equal(wins.length,enemies.length);
+  assert.ok(wins.every(m => m.items.length >= 1));
+  assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+  for (const id of banditTrophies.slice(-enemies.length)) {
+    await trace.evt('Inventory', m => banditBag(m).includes(id));
+  }
+  assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -615,7 +664,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -648,7 +697,8 @@ async function runCase(id, opts) {
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
-      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31' : def.kind === 'fishing' ? ',vital=100,str=180,tgh=90,dex=67' : '';
+      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31'
+        : def.kind === 'fishing' || def.kind === 'bandit' ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
@@ -660,7 +710,7 @@ async function runCase(id, opts) {
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     const gather = def.kind === 'lumber' || def.kind === 'fishing';
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
-    if (def.kind === 'fishing') await context.addInitScript(name => {
+    if (def.kind === 'fishing' || def.kind === 'bandit') await context.addInitScript(name => {
       localStorage.setItem(`sa.ai.${name}`, '{"v":2,"escape":false}');
     }, user.name);
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
@@ -688,6 +738,8 @@ async function runCase(id, opts) {
       }
     } else if (def.kind === 'npc-assa') {
       npc = await checkNpcAssa(page, trace);
+    } else if (def.kind === 'npc-lines-assa') {
+      npc = await checkNpcLinesAssa(page, trace);
     } else if (def.kind === 'npc-pages-assa') {
       npc = await checkNpcPagesAssa(page, trace);
     } else if (def.kind === 'npc-board-assa') {
@@ -762,6 +814,45 @@ async function runCase(id, opts) {
       const saved = await trace.evt('Inventory');
       checkFishingReward(saved);
       assert.equal(fishCount(saved,2574),fishing.remainderLines);
+    } else if (def.kind === 'bandit') {
+      assert.deepEqual(banditBag(await trace.evt('Inventory')), []);
+      assert.ok(!(await trace.evt('QuestLog')).quests?.some(q => q.id === 9));
+      let controls = await beginBandit(page, def);
+      const enemies = banditEnemies.map(([sprite]) => sprite);
+      let expectedReplies = [4,1,4,4,4,4,1];
+      if (def.stopAfterFirst) {
+        const trophy = await trace.evt('Inventory', m => banditBag(m).includes(2428), 180000);
+        assert.deepEqual(banditBag(trophy),[2428,2431]);
+        await controls.stop.click();
+        await waitFor(() => controls.stop.isDisabled(),'task stopped after first trophy');
+        initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+        assert.deepEqual(banditDefeated(trace), [enemies.shift()]);
+        assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button), [4,1,4]);
+        assert.ok(!trace.received.some(m => m.t === 'PosCorrect'));
+        await page.close();
+        page = await context.newPage(); trace = traceSocket(page, errors, port);
+        await login(page,url,trace,10701);
+        assert.deepEqual(banditBag(await trace.evt('Inventory')),[2428,2431]);
+        await trace.evt('QuestLog', m => m.quests?.some(q => q.id === 9 && q.state === '进行中'));
+        controls = await beginBandit(page, def);
+        expectedReplies = [4,4,4,1];
+      }
+      await waitForPreset(controls.stop, controls.status, '强盗洞窟已完成，获得萨顿家的秘药', 300000);
+      await checkBanditResult(trace,enemies);
+      assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button), expectedReplies);
+      const moves = trace.sent.filter(m => m.t === 'Move').length;
+      if (def.stopAfterFirst) resumedMoves = moves;
+      else initialMoves = moves;
+      bandit = {moveCount:initialMoves + (resumedMoves ?? 0), defeated:banditEnemies.map(([sprite]) => sprite),
+        reward:2450, completedQuest:9, skippedFirstOnResume:!!def.stopAfterFirst};
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(banditBag(await trace.evt('Inventory')), [2450]);
+      await trace.evt('QuestLog', m => m.quests?.some(q => q.id === 9 && q.state === '已完成'));
+      controls = await beginBandit(page, def);
+      await controls.status.filter({hasText:'可找柯奥村关怀老人的年轻人重置后再接'}).waitFor();
+      assert.ok(!trace.sent.some(m => ['Move','Talk','NpcWindowReply'].includes(m.t)));
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -855,6 +946,7 @@ async function runCase(id, opts) {
       initialLevel:initial.level,
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
+        : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
         : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
@@ -869,6 +961,7 @@ async function runCase(id, opts) {
       ...(geya ? {geya} : {}),
       ...(lumber ? {lumber} : {}),
       ...(fishing ? {fishing} : {}),
+      ...(bandit ? {bandit} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};

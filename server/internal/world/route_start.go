@@ -88,6 +88,20 @@ func lumberRouteStart(g *data.Game, origin, goal data.RoutePoint) (data.RouteSta
 	return g.NearestRouteStart(origin, goals)
 }
 
+// banditNeighbors are the eight places from which the native NPC can be faced.
+// The planner excludes walls, warps and other occupied tiles.
+func banditNeighbors(floor, x, y int) []data.RoutePoint {
+	var goals []data.RoutePoint
+	for dx := -1; dx <= 1; dx++ {
+		for dy := -1; dy <= 1; dy++ {
+			if dx != 0 || dy != 0 {
+				goals = append(goals, data.RoutePoint{Floor: floor, X: x + dx, Y: y + dy})
+			}
+		}
+	}
+	return goals
+}
+
 // QuestRoute snapshots the authenticated entity and refuses stale results.
 func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	result := &proto.QuestRouteResult{Request: request}
@@ -149,6 +163,14 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 2000, X: 41, Y: 63}}
 	case "fishing-elder-karu":
 		goals = []data.RoutePoint{{Floor: 4000, X: 35, Y: 62}}
+	case "bandit-sadon":
+		goals = banditNeighbors(1112, 16, 15)
+	case "bandit-first":
+		goals = banditNeighbors(10701, 23, 51)
+	case "bandit-third":
+		goals = banditNeighbors(10703, 6, 63)
+	case "bandit-fifth":
+		goals = banditNeighbors(10705, 44, 41)
 	default:
 		result.Message = "未知任务"
 		client.Send(result)

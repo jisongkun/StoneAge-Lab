@@ -12,7 +12,7 @@ test('compiles only evidenced ASSA waitdlg forms with bounded timeout branches',
     {kind: 'assaWaitdlg', title: '巫女', timeout: 5000, onTimeout: 0, relative: true},
     {kind: 'assaWaitdlg', timeout: 3000, onTimeout: 3},
   ]);
-  for (const text of ['waitdlg text,0,3', 'waitdlg ?,1,3', 'waitdlg 巫女,2,3', 'waitdlg 巫女,1,0', 'waitdlg 巫女,1,181', 'waitdlg 巫女,1,3,+0', 'waitdlg @name,1,3', 'waitdlg 巫女,1,3,missing', 'waitdlg 巫女,1,3,1']) assert.throws(() => parseQuestProgram(text), /第 1 行/, text);
+  for (const text of ['waitdlg text,0,3', 'waitdlg ?,1,3', 'waitdlg 巫女,4,3', 'waitdlg 巫女,1,0', 'waitdlg 巫女,1,181', 'waitdlg 巫女,1,3,+0', 'waitdlg @name,1,3', 'waitdlg 巫女,1,3,missing', 'waitdlg 巫女,1,3,1']) assert.throws(() => parseQuestProgram(text), /第 1 行/, text);
 });
 
 function instance(initial: QuestView, onSay?: (current: QuestView) => QuestView, onDir?: (current: QuestView) => QuestView) {
@@ -25,6 +25,39 @@ async function run(source: string, port: QuestPort, progress: number[] = []) {
   for (const step of program.steps) if (step.kind === 'assaWaitdlg') step.timeout = 20;
   await runQuestSteps(program.steps, port, new AbortController().signal, i => progress.push(i), program.lines);
 }
+
+test('stock line-two and line-three waits inspect only the requested NPC line', async () => {
+  const source = 'dir(2,1)\ndelay 1\ndelay 1\ndelay 1\nwaitdlg 就是在这个加鲁卡全岛上,2,5,-4\nbutton 确定\nwaitdlg 巡回活动。,3,5\nbutton OK';
+  let current: QuestView = idle, replies = 0;
+  const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {},
+    interact: () => { current = {...current, dialog: {...dialog, text: '\n加鲁卡巡回全岛活动，略称JOT\n就是在这个加鲁卡全岛上\n所举行的巡回活动。', buttons: 1}}; return 7; },
+    reply: win => { replies++; current = {...current, dialog: {...win, seq: 2, text: '\n…根据公正审查的结果\n你参加的是“Ａ方案”的\n巡回活动。'}}; return true; }};
+  await run(source, port);
+  assert.equal(replies, 2);
+
+  for (const text of ['就是在这个加鲁卡全岛上\n第二行', '第一行\n第二行\n就是在这个加鲁卡全岛上', '第一行', '\n第一行\n\n就是在这个加鲁卡全岛上']) {
+    const game = instance(idle, undefined, v => ({...v, dialog: {...dialog, text}}));
+    await assert.rejects(run('dir(2,1)\nwaitdlg 就是在这个加鲁卡全岛上,2,1', game.port), /未收到/);
+  }
+  const shopGame = instance(idle, v => ({...v, shop: {...shop, title: '就是在这个加鲁卡全岛上'}}));
+  await assert.rejects(run('say buy\nwaitdlg 就是在这个加鲁卡全岛上,2,1', shopGame.port), /未收到/);
+});
+
+test('later-line waits take only the timeout branch and stop on cancellation', async () => {
+  const progress: number[] = [];
+  const game = instance(idle, undefined, v => ({...v, dialog: {...dialog, text: '第一行\n错误内容'}}));
+  await run('dir(2,1)\nwaitdlg 目标,2,1,+2\nbutton OK\nend', game.port, progress);
+  assert.deepEqual(progress, [0, 1, 3]);
+
+  const controller = new AbortController(); let stops = 0, replies = 0;
+  const program = parseQuestProgram('dir(2,1)\nwaitdlg 目标,3,5\nbutton OK');
+  const fresh = instance(idle, undefined, v => ({...v, dialog: {...dialog, text: '第一行\n错误内容'}}));
+  fresh.port.stop = () => { stops++; }; fresh.port.reply = () => { replies++; return true; };
+  const running = runQuestSteps(program.steps, fresh.port, controller.signal);
+  setTimeout(() => controller.abort(new Error('测试停止')), 5);
+  await assert.rejects(running, /测试停止/);
+  assert.equal(replies, 0); assert.equal(stops, 1);
+});
 
 test('matches fresh shop or NPC windows from the current action only', async () => {
   for (const [source, onSay] of [['say buy\nwaitdlg 巫女,1,1\nend', (v: QuestView) => ({...v, shop})], ['say buy\nwaitdlg ?,0,1\nend', (v: QuestView) => ({...v, dialog})], ['say buy\nwaitdlg ?,0,1\nend', (v: QuestView) => ({...v, shop})]] as const) {

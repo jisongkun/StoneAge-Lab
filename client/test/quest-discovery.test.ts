@@ -48,7 +48,7 @@ test("only runnable tasks appear, with an accessible category index", () => {
   try {
     assert.deepEqual(app.titles(), ["弥生与日美子的友谊", "成人仪式", "亚姆亚姆的斧头", "塔姆塔姆的药草"]);
     app.find("北岛").dispatch("click");
-    assert.deepEqual(app.titles(), ["成人仪式", "亚姆亚姆的斧头", "霍特尔村到卡坦村"]);
+    assert.deepEqual(app.titles(), ["成人仪式", "亚姆亚姆的斧头", "霍特尔村到卡坦村", "强盗洞窟"]);
     app.find("南岛").dispatch("click");
     assert.deepEqual(app.titles(), ["塔姆塔姆的药草", "萨姆吉尔村看风景", "萨村到萨村庄园", "卡村到卡庄"]);
     app.find("全部").dispatch("click");

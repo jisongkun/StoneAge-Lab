@@ -64,6 +64,7 @@ test("only verified catalog records resolve to preset runners", async () => {
   assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-024"), "herb");
   assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-018"), "lumber");
   assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-011"), "fishing");
+  assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-014"), "bandit");
   assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-002"), null);
   assert.equal(assistant.verifiedKnowledgePreset("quest-mission-v182-003-extra"), null);
 });

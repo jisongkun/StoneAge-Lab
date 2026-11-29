@@ -9,7 +9,7 @@ export type QuestStep =
   | { kind: "assaTurn"; direction: number }
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "waitdlg"; match: string | number; timeout: number }
-  | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
+  | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "assaButton"; choice: "confirm" | "OK" | "CANCEL" | "NEXT" | "PREVIOUS" }
   | { kind: "assaBuy"; index: number; quantity: number }
@@ -33,7 +33,7 @@ type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" 
   | { kind: "goto"; offset: number }
   | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
-  | { kind: "assaWaitdlg"; title?: string; timeout: number; failureLabel?: string; offset?: number };
+  | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; failureLabel?: string; offset?: number };
 
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
@@ -157,16 +157,16 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     if (!Number.isSafeInteger(index) || index < 1 || index > 65535 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 45) fail("buy 需要有效的商品序号和 1 至 45 的数量");
     return { kind: "assaBuy", index, quantity };
   }
-  // Type 1 matches the first NPC line or the exact title of a shop window.
+  // Line 1 also matches the exact title of a shop window; later lines are NPC-only.
   if (/^waitdlg[ \t]+(?![ \t]*\()/i.test(line.slice(pos))) {
-    const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
-    if (!match) fail("waitdlg 仅支持 ?,0 或文字,1、秒数及可选跳转目标");
+    const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([0-3])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+    if (!match) fail("waitdlg 仅支持 ?,0 或文字,1-3、秒数及可选跳转目标");
     const title = match[1].trim(), seconds = Number(match[3]), target = match[4];
-    if ((match[2] === "0" && title !== "?") || (match[2] === "1" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的文字");
+    if ((match[2] === "0" && title !== "?") || (match[2] !== "0" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的文字");
     if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 180) fail("waitdlg 超时需要 1 至 180 秒");
     const offset = target && /^[+-]/.test(target) ? Number(target) : undefined;
     if (offset !== undefined && (!Number.isSafeInteger(offset) || offset === 0)) fail("相对跳转需要非零且有效的偏移量");
-    return { kind: "assaWaitdlg", ...(match[2] === "1" ? { title } : {}), timeout: seconds * 1000,
+    return { kind: "assaWaitdlg", ...(match[2] !== "0" ? { title } : {}), ...(match[2] === "2" ? { line: 2 as const } : match[2] === "3" ? { line: 3 as const } : {}), timeout: seconds * 1000,
       ...(offset !== undefined ? { offset } : target ? { failureLabel: target } : {}) };
   }
   const relativeWait = /^waitmap[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
@@ -320,7 +320,7 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
         : { ...condition, target: resolveLabel(step.label, index) };
     }
     if (step.kind === "assaWaitdlg") {
-      const base = { kind: step.kind, ...(step.title !== undefined ? { title: step.title } : {}), timeout: step.timeout };
+      const base = { kind: step.kind, ...(step.title !== undefined ? { title: step.title } : {}), ...(step.line !== undefined ? { line: step.line } : {}), timeout: step.timeout };
       if (step.offset !== undefined) return { ...base, onTimeout: resolveOffset(step.offset, index), relative: true };
       if (step.failureLabel !== undefined) return { ...base, onTimeout: resolveLabel(step.failureLabel, index) };
       return base;

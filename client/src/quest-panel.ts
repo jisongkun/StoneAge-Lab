@@ -14,12 +14,13 @@ import { runLumber, type LumberRoute } from "./quest-lumber.ts";
 import { farmLumber, lumberGatheringSpot } from "./quest-lumber-farm.ts";
 import { battleCanContinue, gatherQuestItems, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import { hasFishingStock, runFishing, type FishingRoute } from "./quest-fishing.ts";
+import { banditRouteGoals, runBandit, type BanditFight, type BanditRoute } from "./quest-bandit.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya" | "lumber" | "fishing";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit";
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing"> | GeyaRoute | LumberRoute | FishingRoute;
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
 
 const fishingSpots = {
   rod: { label: "杰洛磨树", tiles: [{ floor: 200, x: 390, y: 273 }, { floor: 200, x: 391, y: 273 }], enemies: [{ name: "杰洛磨树", sprite: 100468 }] },
@@ -73,6 +74,9 @@ export const runnableTasks = [
   { id: "fishing", title: "钓鱼任务", action: "运行钓鱼任务", name: "钓鱼任务", category: "南岛",
     aliases: ["做钓竿", "良质鱼线", "超级加克拉", "杰洛磨树"], locations: ["加鲁卡", "海底通路", "玛丽娜丝渔村", "卡鲁它那村"], rewards: ["名人钓竿", "工匠钓竿", "仙人钓竿", "红色的贝壳", "鱼"],
     summary: "单人运行，缺鱼竿材料时需持有杉的手环。自动备齐材料，等天亮请专家制竿，再找老人换鱼、贝和壳。请给海底战斗备好补给。" },
+  { id: "bandit", title: "强盗洞窟", action: "运行强盗洞窟", name: "强盗洞窟", category: "北岛",
+    aliases: ["盗贼洞窟", "萨顿", "盗贼的足迹", "三件传家宝"], locations: ["柯奥村", "柯尔克山"], rewards: ["萨顿家的秘药"],
+    summary: "单人、16 级起。替萨顿从洞窟一、三、五楼的首领手里取回三件传家宝，换取秘药。已有战利品可继续。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -170,12 +174,17 @@ export function questStepLabel(step: QuestStep): string {
 }
 
 export interface QuestPanelHost {
-  open(friendship: boolean): QuestPort;
+  open(friendship: boolean, bandit?: boolean): QuestPort;
   adultState(): AdultQuestState | null;
   inParty(): boolean;
   route(quest: QuestRouteKey, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
   verifyTaskState(signal: AbortSignal, condition: () => boolean): Promise<boolean>;
-  beginQuestBattles(signal: AbortSignal): { latest(): QuestBattleOutcome | null; target(spot: GatheringSpot | null): void; stop(): void };
+  beginQuestBattles(signal: AbortSignal): {
+    latest(): QuestBattleOutcome | null;
+    target(spot: GatheringSpot | null): void;
+    fight(port: QuestPort, target: BanditFight, start: () => Promise<void>): Promise<void>;
+    stop(): void;
+  };
   waitForFishingDay(signal: AbortSignal, notice: (message: string) => void): Promise<void>;
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
@@ -239,6 +248,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     "fishing-craft": [{ floor: 2000, x: 77, y: 110 }, { floor: 4000, x: 77, y: 94 }],
     "fishing-elder-marinas": [{ floor: 2000, x: 41, y: 63 }],
     "fishing-elder-karu": [{ floor: 4000, x: 35, y: 62 }],
+    ...banditRouteGoals,
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -327,7 +337,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
-        const port = host.open(quest === "friendship");
+        const port = host.open(quest === "friendship", quest === "bandit");
         if (quest !== "adult") return port;
         return {
           view() { solo(); return port.view(); },
@@ -340,7 +350,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       };
       let port = open();
       activePort = port;
-      const combatQuest = quest === "lumber" || quest === "fishing";
+      const combatQuest = quest === "lumber" || quest === "fishing" || quest === "bandit";
       const cookJuice = quest === "cucumber-juice";
       const canCookHere = cookJuice && planCucumberJuice(port.view()).missing.length === 0;
       const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
@@ -399,7 +409,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         if (host.inParty()) throw new Error(`${names[quest]}请先离开队伍`);
         const notice = (message: string) => { status.textContent = message; };
         const fights = host.beginQuestBattles(controller.signal);
-        const goto = async (destination: LumberRoute | FishingRoute) => {
+        const goto = async (destination: LumberRoute | FishingRoute | BanditRoute) => {
           if (destination === "fishing-rod") fights.target(fishingSpots.rod);
           if (destination === "fishing-line") fights.target(fishingSpots.line);
           if (destination === "lumber-field") fights.target(lumberGatheringSpot);
@@ -420,7 +430,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
               notice,
             }, controller.signal);
             status.textContent = `伐木任务已完成，获得${simplified(bracelet.name)}和 20,000 石币`;
-          } else {
+          } else if (quest === "fishing") {
             const result = await runFishing({
               view: () => port.view(), goto, verify, notice,
               waitForDay: signal => host.waitForFishingDay(signal, notice),
@@ -432,6 +442,13 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
             }, controller.signal);
             const rewardText = result.rewards.map(({ item, count }) => `${simplified(item.name)} ×${count}`).join("、");
             status.textContent = `已交付${simplified(result.rod.name)}，获得${rewardText}`;
+          } else {
+            const reward = await runBandit({
+              quests: () => host.adultState()?.quests ?? [],
+              level: () => host.adultState()?.level ?? null,
+              view: () => port.view(), goto, verify, notice, fight: fights.fight,
+            }, controller.signal);
+            status.textContent = `强盗洞窟已完成，获得${simplified(reward.name)}`;
           }
         } finally { fights.stop(); }
         return;
@@ -502,7 +519,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
 
   return { cancel, startPreset, partyChanged() {
-    if ((activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing") && host.inParty()) {
+    if ((activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit") && host.inParty()) {
       activePort?.stop();
       cancel(`${names[activeQuest]}需要单人，加入队伍后任务已停止`);
     }

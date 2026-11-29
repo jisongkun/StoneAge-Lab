@@ -373,6 +373,7 @@ export async function runQuestSteps(
           if (npc === null) throw new Error("指定坐标没有唯一可对话的相邻 NPC");
           break;
         case "assaWaitdlg": {
+          if (step.line !== undefined && (step.line !== 2 && step.line !== 3 || step.title === undefined)) throw new Error("对话行号无效");
           if (!observation) throw new Error("请先用 say 或 dir 发起本次对话");
           const prior = observation;
           observation = null;
@@ -392,8 +393,11 @@ export async function runQuestSteps(
               const validNpc = dialog && dialog !== prior.dialog && different && (prior.npc === null || dialog.id === prior.npc) ? dialog : null;
               const validShop = current.shop && current.shop !== prior.shop && (prior.npc === null || current.shop.id === prior.npc) ? current.shop : null;
               if (step.title !== undefined) {
-                if (validShop?.title === step.title) return validShop;
-                if (validNpc && simplifyCharacters(validNpc.text.split(/\r?\n/)[0]).toLowerCase().includes(simplifyCharacters(step.title).toLowerCase())) return validNpc;
+                if (step.line === undefined && validShop?.title === step.title) return validShop;
+                // The original JOT script counts after its single opening framing newline.
+                const text = step.line === undefined ? validNpc?.text : validNpc?.text.replace(/^(?:\r\n|[\r\n])/, "");
+                const line = text?.split(/\r\n|[\r\n]/)[(step.line ?? 1) - 1];
+                if (line !== undefined && simplifyCharacters(line).toLowerCase().includes(simplifyCharacters(step.title).toLowerCase())) return validNpc!;
                 return undefined;
               }
               return validNpc || validShop || undefined;

@@ -8,8 +8,9 @@ import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
-import { runQuestSteps } from "./quest-runner.ts";
+import { runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
+import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
 import type { S2CPetSkillResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
@@ -357,8 +358,13 @@ const app: App = {
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
       const quick = settings.quickBattle && !m.watch && !m.pvp;
       const owner = questBattles;
+      const boss = owner?.boss;
+      const self = field.self;
+      const expectedBoss = m.event && boss && self && field.floor === boss.target.at.floor && self.x === boss.x && self.y === boss.y &&
+        m.fighters.some(fighter => fighter.slot >= 10 && fighter.sprite === boss.target.enemy.sprite && fighter.name === boss.target.enemy.name);
       const questFight = owner && !owner.signal.aborted && owner.net === c && owner.field === field && owner.role === field.self?.id
-        && !m.watch && !m.pvp && !m.event ? owner : null;
+        && !m.watch && !m.pvp && (!m.event || expectedBoss) ? owner : null;
+      if (questFight && expectedBoss) boss.started = true;
       const isQuestBattle = () => !!questFight && !questFight.signal.aborted && questBattles === questFight;
       const skipEncounter = !!questFight?.spot && !!field.self
         && shouldSkipGatheringEncounter(questFight.spot, field.floor, field.self.x, field.self.y, m.fighters);
@@ -494,6 +500,7 @@ let battle: BattleScreen | null = null;
 let questBattles: {
   net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null;
   spot: GatheringSpot | null; skipped: boolean; latest: QuestBattleOutcome | null;
+  boss: { target: BanditFight; x: number; y: number; started: boolean } | null;
 } | null = null;
 let selfStatus: S2CStatus | null = null;
 let inventory: S2CInventory = { t: "Inventory", gold: 0, items: [] };
@@ -1272,7 +1279,7 @@ async function verifyLocalQuest(signal: AbortSignal, completed: () => boolean): 
   return false;
 }
 
-export function openQuestPort(friendship: boolean, { manageMovement = true } = {}): import("./quest-runner.ts").QuestPort {
+export function openQuestPort(friendship: boolean, { manageMovement = true, bandit = false } = {}): QuestPort {
   const f = field, net = app.net;
   if (!f?.self || !net || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || f.follower || f.questMoving(performance.now())) {
     throw new Error("请先登录角色，并在地图上停下后运行任务");
@@ -1406,8 +1413,15 @@ export function openQuestPort(friendship: boolean, { manageMovement = true } = {
       const self = f.self;
       if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;
       const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
-      if (targets.length !== 1) return null;
-      const npc = targets[0];
+      let npc = targets.length === 1 ? targets[0] : undefined;
+      const fifth = banditNpcs["bandit-fifth"];
+      if (bandit && f.floor === fifth.floor && x === fifth.x && y === fifth.y &&
+          targets.every(actor => actor.sprite === 100230 && (actor.name === "疾风的咪雅" || actor.name === "后添疾风的咪雅"))) {
+        // 现役数据在同一格放置原版和 8.0 补录的首领，两者使用同一场战斗。
+        const original = targets.filter(actor => actor.name === "疾风的咪雅");
+        if (original.length === 1) npc = original[0];
+      }
+      if (!npc) return null;
       self.dir = dirTo(x - self.x, y - self.y);
       net.send({ t: "Turn", dir: self.dir });
       net.send({ t: "Talk", id: npc.id });
@@ -1424,7 +1438,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true } = {
 }
 
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
-  open: openQuestPort,
+  open: (friendship, bandit) => openQuestPort(friendship, { bandit }),
   inParty: partyActive,
   adultState: localQuestState,
   async route(quest, port, signal) {
@@ -1472,11 +1486,37 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
   beginQuestBattles(signal) {
     const net = app.net, currentField = field, self = currentField?.self;
     if (!net || !currentField || !self) throw new Error("角色已离开游戏");
-    const owner: NonNullable<typeof questBattles> = { net, field: currentField, role: self.id, signal, screen: null, spot: null, skipped: false, latest: null };
+    const owner: NonNullable<typeof questBattles> = { net, field: currentField, role: self.id, signal, screen: null, spot: null, skipped: false, latest: null, boss: null };
     questBattles = owner;
     return {
       latest: () => owner.latest,
       target(spot) { owner.spot = spot; },
+      async fight(port, target, start) {
+        signal.throwIfAborted();
+        const from = port.view();
+        if (!from || from.fighting || from.floor !== target.at.floor ||
+            Math.max(Math.abs(from.x - target.at.x), Math.abs(from.y - target.at.y)) !== 1) throw new Error("未到达首领面前");
+        const boss = { target, x: from.x, y: from.y, started: false };
+        const previous = owner.latest;
+        owner.boss = boss;
+        try {
+          await start();
+          const deadline = performance.now() + 5000;
+          for (;;) {
+            signal.throwIfAborted();
+            const current = port.view();
+            if (!current || app.net !== net || field !== currentField || questBattles !== owner || partyActive() ||
+                current.floorRevision !== from.floorRevision || current.corrected !== from.corrected ||
+                current.x !== from.x || current.y !== from.y) throw new Error("挑战期间角色状态已变化");
+            if (boss.started && owner.latest !== previous && !current.fighting) {
+              if (owner.latest?.result !== "win") throw new Error("未打赢首领，任务已停止");
+              return;
+            }
+            if (!boss.started && performance.now() >= deadline) throw new Error("服务器未开始预期的首领战斗");
+            await new Promise(resolve => setTimeout(resolve, 40));
+          }
+        } finally { owner.boss = null; }
+      },
       stop() { if (questBattles === owner) questBattles = null; },
     };
   },

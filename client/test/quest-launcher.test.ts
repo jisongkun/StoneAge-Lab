@@ -115,3 +115,39 @@ test("a battle during entrance travel pauses the launcher and replans after it e
     assert.match(root.all().find(e=>e.className === "assistant-tool-message")!.textContent,/任务.*进度|已接取/);
   } finally { if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); }
 });
+
+test("joining a party during bandit route planning cancels before NPC interaction", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {value:{createElement:(tag:string)=>new Element(tag)},configurable:true});
+  let inParty = false, interactions = 0, stops = 0;
+  let routeSignal: AbortSignal | undefined;
+  const port = {
+    view: () => ({floor:1112,x:15,y:14,moving:false,fighting:false,corrected:0,dialog:null,
+      inventory:{t:"Inventory",gold:0,items:[]}}),
+    walk: () => "blocked" as const, interact: () => { interactions++; return null; }, reply: () => false,
+    stop: () => { stops++; },
+  };
+  const host = {
+    open: () => port, adultState: () => ({floor:1112,level:16,items:[],quests:[]}), inParty: () => inParty,
+    beginQuestBattles: () => ({latest:()=>null, target:()=>{}, fight:async()=>{}, stop:()=>{}}),
+    route: (quest: string, _port: unknown, signal: AbortSignal) => {
+      assert.equal(quest, "bandit-sadon");
+      routeSignal = signal;
+      return new Promise<never>((_resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));
+    },
+  };
+  try {
+    const root = new Element("root");
+    const mounted = mountQuestPanel(root as unknown as HTMLElement, host as unknown as QuestPanelHost);
+    mounted.startPreset("bandit");
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(routeSignal && !routeSignal.aborted);
+    inParty = true;
+    mounted.partyChanged();
+    assert.equal(routeSignal.aborted, true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(interactions, 0);
+    assert.ok(stops > 0);
+    assert.match(root.all().find(e=>e.className === "assistant-tool-message")!.textContent,/需要单人.*已停止/);
+  } finally { if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); }
+});

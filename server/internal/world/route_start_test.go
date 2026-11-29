@@ -369,3 +369,38 @@ func TestQuestRouteFishingNativeEntrances(t *testing.T) {
 		})
 	}
 }
+
+func TestQuestRouteBanditReachesNativeNpcNeighbors(t *testing.T) {
+	w, db, _ := setup(t)
+	for i, leg := range []struct {
+		key       string
+		from, npc proto.RoutePoint
+	}{
+		{"bandit-sadon", proto.RoutePoint{Floor: 1100, X: 82, Y: 111}, proto.RoutePoint{Floor: 1112, X: 16, Y: 15}},
+		{"bandit-first", proto.RoutePoint{Floor: 1112, X: 15, Y: 15}, proto.RoutePoint{Floor: 10701, X: 23, Y: 51}},
+		{"bandit-third", proto.RoutePoint{Floor: 10701, X: 23, Y: 50}, proto.RoutePoint{Floor: 10703, X: 6, Y: 63}},
+		{"bandit-fifth", proto.RoutePoint{Floor: 10703, X: 6, Y: 62}, proto.RoutePoint{Floor: 10705, X: 44, Y: 41}},
+		{"bandit-sadon", proto.RoutePoint{Floor: 10705, X: 44, Y: 40}, proto.RoutePoint{Floor: 1112, X: 16, Y: 15}},
+	} {
+		c := newChar(t, db, fmt.Sprintf("bandit-route-%d", i), leg.from.Floor, leg.from.X, leg.from.Y)
+		cl := &fakeClient{}
+		w.Enter(c, cl)
+		cl.take()
+		w.QuestRoute(int(c.ID), cl, i+1, leg.key)
+		got, ok := find[*proto.QuestRouteResult](cl.take())
+		if !ok || !got.OK {
+			t.Fatalf("%s route failed: %+v", leg.key, got)
+		}
+		end := got.Origin
+		if len(got.Segments) > 0 {
+			end = got.Segments[len(got.Segments)-1].To
+		}
+		if end.Floor != leg.npc.Floor || max(abs(end.X-leg.npc.X), abs(end.Y-leg.npc.Y)) != 1 {
+			t.Fatalf("%s ended away from NPC: %+v", leg.key, end)
+		}
+		candidates := banditNeighbors(leg.npc.Floor, leg.npc.X, leg.npc.Y)
+		if got.Candidate < 0 || got.Candidate >= len(candidates) || routePoint(candidates[got.Candidate]) != end {
+			t.Fatalf("%s candidate %d mismatches endpoint %+v", leg.key, got.Candidate, end)
+		}
+	}
+}
