@@ -103,6 +103,10 @@ const CASES = {
   'nearpos-fish-start': {floor:2000,x:72,y:35,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2000,x:73,y:35},floors:[2000,100,2030]},
   'nearpos-fish-main': {floor:100,x:80,y:611,kind:'nearpos-ui',relogFloor:2030,goal:{floor:100,x:81,y:611},floors:[100,2030]},
   'nearpos-fish-manor': {floor:2030,x:60,y:61,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2030,x:60,y:62},floors:[2030]},
+  'nearpos-dana-feather': {floor:1400,x:70,y:92,kind:'nearpos-dana-ui',bag:[[9,13067,1]],useFeather:true},
+  'nearpos-dana-local': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],useFeather:false},
+  'nearpos-dana-missing': {floor:1400,x:70,y:92,kind:'nearpos-dana-ui',bag:[],missingFeather:true},
+  'nearpos-dana-entire': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],entire:true},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
@@ -2589,6 +2593,54 @@ async function runCase(id, opts) {
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       assert.deepEqual(slots(await trace.evt('Inventory')),[[10,1721,1],[11,1721,1]]);
+    } else if (def.kind === 'nearpos-dana-ui') {
+      const title = '找机暴—达那';
+      await page.locator('#assistant-tab-tasks').click();
+      const tasks = page.locator('#assistant-tasks');
+      await tasks.getByRole('button',{name:'试运行',exact:true}).click();
+      await tasks.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(title);
+      await tasks.locator('.assistant-quest-card').filter({has:page.getByRole('heading',{name:title,exact:true})})
+        .getByRole('button',{name:'查看攻略',exact:true}).waitFor();
+      await tasks.getByRole('button',{name:'试运行'+title,exact:true}).click();
+      if (def.missingFeather) {
+        await page.locator(questStatus).filter({hasText:/背包中没有唯一匹配的道具/}).waitFor({timeout:10000});
+        assert.ok(!trace.sent.some(m=>['ItemUse','QuestRouteReq','Move'].includes(m.t)));
+        trial={title,missingFeatherStopped:true};
+      } else {
+        const request = await waitFor(()=>trace.sent.find(m=>m.t==='QuestRouteReq' && m.quest.startsWith('trial-')),'Dana checkpoint request',15000);
+        const route = await trace.evt('QuestRouteResult',m=>m.request===request.request,10000);
+        assert.equal(route.ok,true,route.message);
+        const target = route.segments.at(-1)?.to ?? route.origin;
+        assert.deepEqual(route.origin,def.useFeather?{floor:5106,x:20,y:36}:{floor:5106,x:def.x,y:def.y});
+        assert.equal(target.floor,5106);
+        assert.ok(route.segments.every(s=>s.kind==='walk' && s.from.floor===5106 && s.to.floor===5106));
+        const following = coordinates(await trace.evt('EnterFloor',m=>m.floor===5100,45000));
+        assert.deepEqual(following,{floor:5100,x:22,y:31});
+        const uses = trace.sent.filter(m=>m.t==='ItemUse');
+        assert.deepEqual(uses.map(m=>m.slot),def.useFeather?[9]:[]);
+        if (def.useFeather) {
+          const inventory = await trace.evt('Inventory',m=>!(m.items ?? []).some(i=>i.id===13067));
+          assert.ok(!inventory.items?.some(i=>i.slot===9));
+          const routeIndex=trace.timeline.findIndex(frame=>frame.direction==='sent' && frame.message.t==='QuestRouteReq' && frame.message.request===request.request);
+          const arrivalIndex=trace.timeline.findIndex(frame=>frame.direction==='received' && frame.message.t==='EnterFloor' && frame.message.floor===5106);
+          assert.ok(arrivalIndex>=0 && routeIndex>arrivalIndex);
+        } else {
+          assert.ok(trace.received.findLast(m=>m.t==='Inventory').items.some(i=>i.id===13067));
+        }
+        const stop=tasks.getByRole('button',{name:'停止任务',exact:true});
+        trial={title,origin:route.origin,checkpoint:target,following,feathersUsed:uses.length};
+        if (def.entire) {
+          await waitForPreset(stop,page.locator(questStatus),'脚本执行结束 · 地图 300（212,63）',240000);
+          assert.deepEqual(trace.received.filter(m=>m.t==='EnterFloor').map(m=>m.floor),[5106,5100,300,30201,30202,30203,30204,30205,300]);
+          await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+          await login(page,url,trace,300);
+          const destination=coordinates(await trace.evt('EnterFloor'));
+          assert.deepEqual(destination,{floor:300,x:212,y:63});
+          trial={...trial,destination,verifiedRelog:true};
+        } else {
+          await stop.click();
+        }
+      }
     } else if (def.kind === 'nearpos-ui') {
       await page.locator('#assistant-tab-tasks').click();
       await page.getByRole('button',{name:'试运行',exact:true}).click();

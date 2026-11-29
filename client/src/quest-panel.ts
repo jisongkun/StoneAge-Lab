@@ -187,7 +187,7 @@ const trialTasks = trialScripts.map(trial => ({
   locations: trial.nearpos ? [...new Set(trial.nearpos.checkpoints.map(point => `地图 ${point.floor}`))] :
     trial.floor === null ? [] : [`地图 ${trial.floor}`],
   rewards: [],
-  summary: trial.nearpos ? `已转换 · 从地图 ${[...new Set(trial.nearpos.checkpoints.map(point => point.floor))].join("、")} 的最近可达路点继续。` :
+  summary: trial.nearpos ? `已转换 · 从地图 ${[...new Set(trial.nearpos.checkpoints.map(point => point.floor))].join("、")} 的最近可达路点继续。${trial.nearpos.afterFeather ? "其他地图会使用原档指定的返村羽毛。" : ""}` :
     isInventoryTrial(trial) ? "已转换 · 按提示准备背包。同种道具能否堆叠由本服道具设置决定。" : trial.start ?
     `已转换 · 起始地图 ${trial.start.floor}（${trial.start.x},${trial.start.y}） · ${trial.steps.length} 步。任务结果以游戏内实际情况为准。` :
     trial.steps.some(step => step.kind === "assaUseItem") ? "已转换 · 会使用背包中的道具。道具缺失或无法确认使用结果时停止。" :

@@ -53,9 +53,47 @@ function inferredFirstFloor(steps, index, warps) {
       steps.slice(index+1,wait-1).some(step => step.kind === 'walk' && warps.byOrigin.has(`${floor},${step.x},${step.y}`))) return null;
   return {floor,warpIndex:wait-1};
 }
+// This is the one return item/map pairing evidenced by the Dana archive route.
+// Other items and destinations must not acquire a shortcut by resemblance.
+function dualNearpos(steps, index, warps) {
+  const second = steps.findIndex((step,i) => i > index && step.kind === 'assaNearPos');
+  if (second < 0 || steps.slice(0,index).some(step => !nearposPrefix.has(step.kind))) return null;
+  const between = steps.slice(index+1,second);
+  if (between.at(-1)?.kind !== 'assaUseItem' || between.at(-1).text !== '达那村' ||
+      between.slice(0,-1).some(step => !['label','delay','assaPrint'].includes(step.kind))) return null;
+  const wait = steps[second+1], delay = steps[second+2], firstWalk = second+3;
+  if (wait?.kind !== 'waitmap' || wait.floor !== 5106 ||
+      (wait.onTimeout !== undefined && wait.onTimeout !== second) ||
+      delay?.kind !== 'delay' || steps[firstWalk]?.kind !== 'walk' ||
+      steps.slice(second+1).some((step,i) => step.kind === 'assaNearPos' ||
+        (Number.isInteger(step.target) && step.target <= second) ||
+        (Number.isInteger(step.onTimeout) && step.onTimeout <= second && !(i === 0 && step.onTimeout === second)))) return null;
+
+  const checkpoints = [], seen = new Set([wait.floor]);
+  let floor = wait.floor, section = firstWalk;
+  for (let i=firstWalk; i<steps.length; i++) {
+    const step = steps[i];
+    if (step.kind !== 'walk' || ![step.x,step.y].every(n => Number.isInteger(n) && n >= 0 && n <= 1499)) break;
+    const rows = warps.byOrigin.get(`${floor},${step.x},${step.y}`) || [];
+    const next = steps[i+1];
+    if (rows.length || next?.kind === 'waitmap') {
+      if (!rows.length || next?.kind !== 'waitmap' || !Number.isSafeInteger(next.floor) || next.floor < 1 || next.floor > 65535 ||
+          seen.has(next.floor) || rows.some(w => w.Free !== '' || w.ToFloor !== next.floor) ||
+          new Set(rows.map(w => `${w.ToFloor},${w.ToX},${w.ToY}`)).size !== 1 ||
+          (next.onTimeout !== undefined && (!Number.isInteger(next.onTimeout) || next.onTimeout < section || next.onTimeout > i))) break;
+      floor = next.floor; seen.add(floor); section = i+2; i++;
+    } else checkpoints.push({floor,x:step.x,y:step.y,index:i});
+  }
+  // A later revisit of the same floor is not a reliable position anchor.
+  const counts = new Map();
+  for (const step of steps.slice(second+1)) if (step.kind === 'waitmap') counts.set(step.floor,(counts.get(step.floor) || 0)+1);
+  const unique = checkpoints.filter(point => counts.get(point.floor) === 1);
+  return unique.length ? {index,afterFeather:{index:second,firstWalk,floor:wait.floor},checkpoints:unique} : null;
+}
 function nearposCheckpoints(steps, warps) {
   const index = steps.findIndex(step => step.kind === 'assaNearPos');
   if (index < 0) return undefined;
+  if (steps.slice(index+1).some(step => step.kind === 'assaNearPos')) return dualNearpos(steps,index,warps);
   if (steps.slice(0,index).some(step => !nearposPrefix.has(step.kind)) ||
       steps.slice(index+1).some(step => step.kind === 'assaNearPos' ||
         (Number.isInteger(step.target) && step.target <= index) ||

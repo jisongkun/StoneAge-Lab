@@ -157,3 +157,48 @@ test('warp definition order does not affect inferred catalog and malformed expor
   assert.deepEqual(buildCatalog(reports,[w,{...w,Source:'b'}]),buildCatalog(reports,[{...w,Source:'b'},w]));
   assert.throws(()=>buildCatalog(reports,[{...w,Free:null}]),/Invalid native warp row/);
 });
+
+test('dual nearpos recognizes the evidenced Dana feather route and excludes warp tiles', () => {
+  // 『找机暴』/找机暴—达那.txt, SHA-256 a3338552bdcac0eb9c1e4dc5970c61025b259818b4692a1b100288f10b91ddb4.
+  const steps=[{kind:'assaQuickBattle',enabled:true},{kind:'stwAutoEscape',enabled:true},{kind:'assaNearPos'},
+    {kind:'assaPrint',text:'脚本支持随意起点!'},{kind:'delay',milliseconds:100},
+    {kind:'assaPrint',text:'请带上达那毛！'},{kind:'delay',milliseconds:1000},{kind:'assaUseItem',text:'达那村'},
+    {kind:'assaNearPos'},{kind:'waitmap',floor:5106,timeout:5000,onTimeout:8,relative:true},
+    {kind:'delay',milliseconds:300},{kind:'walk',x:17,y:16,timeout:5000},
+    {kind:'walk',x:17,y:49,timeout:5000},{kind:'waitmap',floor:5100,timeout:5000,onTimeout:11,relative:true},
+    {kind:'walk',x:26,y:33,timeout:5000},{kind:'walk',x:50,y:38,timeout:5000},
+    {kind:'waitmap',floor:300,timeout:5000,onTimeout:14,relative:true},{kind:'walk',x:514,y:150,timeout:5000},
+    {kind:'delay',milliseconds:500},{kind:'walk',x:398,y:183,timeout:5000},{kind:'end'}];
+  const warps=[{Floor:5106,X:17,Y:49,ToFloor:5100,ToX:22,ToY:31,Source:'genout/warp_g1_mura.create',Free:''},
+    {Floor:5100,X:50,Y:38,ToFloor:300,ToX:511,ToY:152,Source:'genout/warp_g1_mura.create',Free:''}];
+  const [entry]=buildCatalog([{files:[file('dana.txt',steps,'assa')]}],warps);
+  assert.deepEqual(entry.nearpos,{index:2,afterFeather:{index:8,firstWalk:11,floor:5106},checkpoints:[
+    {floor:5106,x:17,y:16,index:11},{floor:5100,x:26,y:33,index:14},{floor:300,x:514,y:150,index:17},
+  ]});
+  assert.deepEqual(entry.steps,steps);
+  assert.match(render([entry]).go,/Floor: 300, X: 514, Y: 150/);
+  const [unverified]=buildCatalog([{files:[file('dana.txt',steps,'assa')]}],warps.slice(0,1));
+  assert.deepEqual(unverified.nearpos.checkpoints,[{floor:5106,x:17,y:16,index:11},{floor:5100,x:26,y:33,index:14}]);
+  for (const unsafe of [[{...warps[0],Free:'quest'}], [warps[0],{...warps[0],ToFloor:5101}]]) {
+    const [entry]=buildCatalog([{files:[file('unsafe-warp.txt',steps,'assa')]}],unsafe);
+    assert.deepEqual(entry.nearpos.checkpoints,[{floor:5106,x:17,y:16,index:11}]);
+  }
+  const revisited=[...steps.slice(0,-1),{kind:'waitmap',floor:300,timeout:5000},{kind:'walk',x:267,y:133,timeout:5000},{kind:'end'}];
+  const [ambiguous]=buildCatalog([{files:[file('revisited.txt',revisited,'assa')]}],warps);
+  assert.deepEqual(ambiguous.nearpos.checkpoints,[{floor:5106,x:17,y:16,index:11},{floor:5100,x:26,y:33,index:14}]);
+});
+
+test('dual nearpos excludes unsafe intervening actions, branches and unverified feather destinations', () => {
+  const steps=[{kind:'assaNearPos'},{kind:'assaPrint',text:'提示'},{kind:'assaUseItem',text:'达那村'},
+    {kind:'assaNearPos'},{kind:'waitmap',floor:5106,timeout:5000,onTimeout:3,relative:true},
+    {kind:'delay',milliseconds:300},{kind:'walk',x:17,y:16,timeout:5000},{kind:'end'}];
+  const variants=[
+    [...steps.slice(0,2),{kind:'say',text:'不可跳过'},...steps.slice(2)],
+    steps.map((s,i)=>i===2?{kind:'assaUseItem',text:'其他村'}:s),
+    steps.map((s,i)=>i===4?{...s,floor:5100}:s),
+    steps.map((s,i)=>i===4?{...s,onTimeout:0}:s),
+    steps.map((s,i)=>i===5?{kind:'assaBuy',index:1,quantity:1}:s),
+    [...steps.slice(0,-1),{kind:'goto',target:2},{kind:'end'}],
+  ];
+  for (const [i,variant] of variants.entries()) assert.deepEqual(buildCatalog([{files:[file(`${i}.txt`,variant,'assa')]}]),[]);
+});

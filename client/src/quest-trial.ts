@@ -9,7 +9,7 @@ export interface QuestTrial {
   group: "stw" | "assa";
   start: RoutePoint | null;
   floor: number | null;
-  nearpos?: { index: number; checkpoints: readonly (RoutePoint & {index:number})[] };
+  nearpos?: { index: number; checkpoints: readonly (RoutePoint & {index:number})[]; afterFeather?: {index:number; firstWalk:number; floor:number} };
   steps: readonly QuestStep[];
   lines: readonly number[];
 }
@@ -18,6 +18,27 @@ export async function runQuestTrial(
   trial: QuestTrial, port: QuestPort, signal: AbortSignal, plan: () => Promise<S2CQuestRouteResult>,
   notice?: (text: string) => void, requestResume?: QuestResume,
 ) {
+  const afterFeather = trial.nearpos?.afterFeather;
+  if (afterFeather) {
+    const {index,firstWalk,floor} = afterFeather;
+    const waitmap = trial.steps[index + 1];
+    const item = trial.steps[index - 1];
+    if (!Number.isInteger(trial.nearpos!.index) || !Number.isInteger(index) || index <= trial.nearpos!.index || trial.steps[trial.nearpos!.index]?.kind !== "assaNearPos" ||
+        trial.steps[index]?.kind !== "assaNearPos" || firstWalk !== index + 3 || trial.steps[firstWalk]?.kind !== "walk" ||
+        waitmap?.kind !== "waitmap" || waitmap.floor !== floor || !Number.isSafeInteger(floor) || floor < 1 || floor > 65535 ||
+        (waitmap.onTimeout !== undefined && waitmap.onTimeout !== index) ||
+        item?.kind !== "assaUseItem" || item.text !== "达那村" ||
+        trial.steps.slice(trial.nearpos!.index + 1, index - 1).some(step => !["label", "delay", "assaPrint"].includes(step.kind)) ||
+        trial.steps[index + 2]?.kind !== "delay" || !trial.nearpos!.checkpoints.length ||
+        !trial.nearpos!.checkpoints.some(checkpoint => checkpoint.floor === floor) ||
+        trial.nearpos!.checkpoints.some(checkpoint => {
+          const step = trial.steps[checkpoint.index];
+          return !Number.isInteger(checkpoint.index) || checkpoint.index < firstWalk || step?.kind !== "walk" ||
+            step.x !== checkpoint.x || step.y !== checkpoint.y || !Number.isSafeInteger(checkpoint.floor) || checkpoint.floor < 1 || checkpoint.floor > 65535;
+        })) {
+      throw new Error("nearpos 两阶段检查点无效");
+    }
+  }
   const start = trial.start;
   if (start) {
     await retryQuestRouteAfterBattle(async () => {
@@ -39,11 +60,13 @@ export async function runQuestTrial(
     throw new Error(`请先到地图 ${trial.floor} 再启动脚本`);
   }
 
-  const resolveNearpos = trial.nearpos ? async () => {
+  const resolveNearpos = trial.nearpos ? async (_signal: AbortSignal, phase?: "afterFeather") => {
     const spec = trial.nearpos!;
     const current = port.view();
     if (!current) throw new Error("角色已离开游戏");
     if (!Number.isInteger(spec.index) || trial.steps[spec.index]?.kind !== "assaNearPos" || !spec.checkpoints.length) throw new Error("nearpos 检查点无效");
+    if (phase === "afterFeather" && current.floor !== afterFeather?.floor) throw new Error("nearpos 等待后地图已变化");
+    if (afterFeather && !spec.checkpoints.some(checkpoint => checkpoint.floor === current.floor)) return null;
     let selected = -1;
     await retryQuestRouteAfterBattle(async () => {
       notice?.("正在规划本地图的路线检查点…");
@@ -54,6 +77,7 @@ export async function runQuestTrial(
       const step = checkpoint && trial.steps[checkpoint.index];
       const now = port.view();
       if (!checkpoint || !now || !Number.isInteger(checkpoint.index) || checkpoint.index <= spec.index || step?.kind !== "walk" ||
+          (phase === "afterFeather" && now.floor !== afterFeather?.floor) ||
           checkpoint.floor !== now.floor || checkpoint.x !== step.x || checkpoint.y !== step.y ||
           endpoint.floor !== checkpoint.floor || endpoint.x !== checkpoint.x || endpoint.y !== checkpoint.y ||
           route.segments?.some(segment => segment.kind !== "walk" || segment.from.floor !== checkpoint.floor || segment.to.floor !== checkpoint.floor)) {
@@ -68,7 +92,7 @@ export async function runQuestTrial(
   } : undefined;
   await runQuestSteps(trial.steps, port, signal, (index) => {
     notice?.(`原脚本第 ${trial.lines[index]} 行 · 第 ${index+1} / ${trial.steps.length} 步`);
-  }, trial.lines, requestResume, resolveNearpos);
+  }, trial.lines, requestResume, resolveNearpos, afterFeather);
   const arrived = port.view();
   if (!arrived) throw new Error("角色已离开游戏");
   return arrived;

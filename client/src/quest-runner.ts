@@ -199,7 +199,8 @@ export async function runQuestSteps(
   progress?: (index: number, step: QuestStep) => void,
   lines?: readonly number[],
   requestResume?: QuestResume,
-  resolveNearpos?: (signal: AbortSignal) => Promise<number>,
+  resolveNearpos?: (signal: AbortSignal, phase?: "afterFeather") => Promise<number | null>,
+  deferredNearpos?: {index: number; firstWalk: number},
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
@@ -227,10 +228,23 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
+    let pendingNearpos: number | undefined;
     const returns: number[] = [];
     const hasJumps = steps.some(step => "target" in step || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
+      if (pendingNearpos !== undefined) {
+        if (index !== pendingNearpos) pendingNearpos = undefined;
+        else if (index === deferredNearpos?.firstWalk) {
+          if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
+          currentLine = lines?.[index];
+          const target = await resolveNearpos(signal, "afterFeather");
+          signal.throwIfAborted();
+          if (target === null || !Number.isInteger(target) || target < index || target >= steps.length || steps[target].kind !== "walk") throw new Error("nearpos 路线起点无效");
+          index = target;
+          pendingNearpos = undefined;
+        } else pendingNearpos++;
+      }
       currentLine = lines?.[index];
       if (++executed > maxInstructions) throw new Error(`任务超过 ${maxInstructions} 条指令，已停止`);
       // Yield so even a tight label/goto loop can be stopped by the player.
@@ -254,8 +268,13 @@ export async function runQuestSteps(
         }
         case "assaNearPos": {
           if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
+          if (index === deferredNearpos?.index) {
+            pendingNearpos = index + 1;
+            break;
+          }
           const target = await resolveNearpos(signal);
           signal.throwIfAborted();
+          if (target === null) break;
           if (!Number.isInteger(target) || target <= index || target >= steps.length || steps[target].kind !== "walk") throw new Error("nearpos 路线起点无效");
           index = target - 1;
           break;

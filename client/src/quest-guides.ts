@@ -31,6 +31,7 @@ export function presetGuide(preset: QuestPreset): string | undefined {
 }
 
 export function archiveGuide(trial: QuestTrial): string | undefined {
+  if (trial.sourcePaths.some(path => path.split("/").includes("『找机暴』"))) return "guide-mechanical-tyrannosaur-licence";
   if (trial.sourcePaths.some(path => path.split("/").includes("动物园任务"))) return "quest-mission-v30-001";
   if (trial.sourcePaths.some(path => path.split("/").at(-1) === "神秘老人の找奇特石头（幻影之界1F）.sec")) return "quest-mission-v30-004";
   if (trial.steps.some(step => step.kind === "stwTileWarp" && step.floor === 817)) return "guide-tear-sea-underwater";

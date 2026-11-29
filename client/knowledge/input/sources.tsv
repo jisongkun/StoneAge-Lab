@@ -647,3 +647,11 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服定向测试	机暴骑乘学习	repo:/server/internal/world/ride_test.go	guide-mechanical-tyrannosaur-licence	ready	测试预置宠物与证书，不证明获取途径。
 历史脚本	找机暴→伊甸庄	repo:/client/src/quest-trial-catalog.ts	guide-mechanical-tyrannosaur-licence	needs-check	历史脚本路线和刷新提示未由本服验证。
 本服浏览器抽查	吉鲁采石场生效落点与重登	repo:/client/tools/quest-e2e.cjs	guide-jilu-dana-quarry-travel	ready
+本服配置	祖父、蛙洞和祖母的位置	repo:/gamedata/npc/king/event69_alpha.create	guide-marefia-rescue-shinzo	ready	坐标和 NPC 入口为静态配置。
+本服配置	库伊位置	repo:/gamedata/npc/giiru/event/event30.create	guide-marefia-rescue-shinzo	ready	库伊坐标为静态配置。
+本服配置	蛙王战斗及交换位置	repo:/gamedata/npc/add80/king/event69_alpha.create	guide-marefia-rescue-shinzo	ready	两个蛙王坐标为静态配置。
+本服定向测试	新藏委托及蛙洞奖励	repo:/server/internal/world/quest_cave_test.go	guide-marefia-rescue-shinzo	ready	设置前置与部分位置，战斗结果由测试安排。
+本服定向测试	玛蕾菲雅对话与等级上限	repo:/server/internal/world/pettalk_test.go	guide-marefia-level-unlock	ready	逐级直接设置宠物等级，不代表普通角色实走练级。
+本服实现	宠物对话与主人检查	repo:/server/internal/world/pettalk.go	guide-marefia-level-unlock	ready	对话需主人与正确楼层。
+本服定向测试	精灵王宠物转生	repo:/server/internal/world/transmigration_test.go	guide-rebirth	ready	预置事件与宠物后验证转生和灵石收取。
+本服浏览器抽查	从达那沿原档前往机暴候选点	repo:/client/tools/quest-e2e.cjs	guide-mechanical-tyrannosaur-licence	ready
