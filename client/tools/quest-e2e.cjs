@@ -121,7 +121,7 @@ const CASES = {
   'nearpos-dana-missing': {floor:1400,x:70,y:92,kind:'nearpos-dana-ui',bag:[],missingFeather:true},
   'nearpos-dana-entire': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],entire:true},
   'nearpos-dodo-after-delay': {floor:3000,x:59,y:117,kind:'nearpos-dodo-after-delay'},
-  'nearpos-blue-turtle': {floor:7203,x:16,y:35,kind:'nearpos-blue-turtle'},
+  'nearpos-blue-turtle': {floor:7203,x:16,y:35,kind:'nearpos-blue-turtle',relogFloor:60009},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
@@ -215,6 +215,10 @@ const CASES = {
       '在此特别鸣谢万宇安琦儿鼎力协助！', '在这里遇敌捉艾蜜，之后回加加把艾蜜交给庄董',
     ],
   } },
+  'trial-stw-hero-shelter': {floor:500,x:277,y:366,kind:'trial',relogFloor:5500,trial:{
+    title:'Δ黑乌力→避难洞窟Δ',questId:'trial-c53468e8749940b1bed0a622',entry:{floor:500,x:277,y:366},
+    destination:{floor:5500,x:11,y:18},floors:[500,5500],arrivals:[{floor:500,x:277,y:366},{floor:5500,x:0,y:19}],chats:['到达目的地'],
+  }},
   'trial-pearl': { floor:5000, x:45, y:49, kind:'trial', relogFloor:31301, trial: {
     title:'珍珠1（福村）', entry:{floor:5000,x:45,y:48}, destination:{floor:31301,x:11,y:16},
     floors:[5000,31301], chats:['石器就是我的家，大家都要爱护她', '脚本目标打珍珠的成份1，海底隧道福村一侧35-38鲨鱼'],
@@ -2765,11 +2769,25 @@ async function runCase(id, opts) {
       assert.deepEqual(route.segments?.at(-1)?.to??route.origin,origin);
       const landing=coordinates(await trace.evt('EnterFloor',message=>message.floor===destination.floor,30000));
       assert.deepEqual(landing,destination);
-      if (blueTurtle) await page.locator(questStatus).filter({hasText:'原脚本第 21 行'}).waitFor({timeout:5000});
       const stop=tasks.getByRole('button',{name:'停止任务',exact:true});
-      await stop.click();
-      await waitFor(()=>stop.isDisabled(),'route stopped after the first exit');
-      trial={title,origin,checkpoint:origin,landing,stoppedAfterExit:true};
+      if (blueTurtle) {
+        const end = {floor:60009,x:33,y:71};
+        await waitForPreset(stop,page.locator(questStatus),'脚本执行结束 · 地图 60009（33,71）',240000);
+        assert.deepEqual(trace.received.filter(m=>m.t==='EnterFloor').map(m=>m.floor),[7203,7200,702,60009]);
+        await page.getByRole('tab',{name:'战斗',exact:true}).click();
+        assert.equal(await page.getByRole('button',{name:'自动抓宠',exact:true}).getAttribute('aria-pressed'),'true');
+        initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+        assert.ok(!trace.received.some(m=>m.t==='PosCorrect'));
+        await page.close();
+        page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,end.floor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),end);
+        trial={title,origin,checkpoint:origin,landing,destination:end,completedRoute:true};
+      } else {
+        await stop.click();
+        await waitFor(()=>stop.isDisabled(),'route stopped after the first exit');
+        trial={title,origin,checkpoint:origin,landing,stoppedAfterExit:true};
+      }
     } else if (def.kind === 'nearpos-dana-ui') {
       const title = '找机暴—达那';
       await page.locator('#assistant-tab-tasks').click();

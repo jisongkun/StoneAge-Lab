@@ -21,6 +21,10 @@ const otherGuides: Partial<Record<QuestPreset, string>> = {
   "marinus-roe": "guide-cooking-roe",
 };
 const archiveGuidesByFilename = new Map([
+  ["蓝龟-水城.txt", "guide-blue-turtle-water-dragon-cave"],
+  ["Δ黑乌力→避难洞窟Δ.sec", "quest-mission-v20-001"],
+  ["§焰红装备１§(加加／多多).sec", "guide-coral-equipment-refining"],
+  ["§苍绿装备２§(加加).sec", "guide-coral-equipment-refining"],
   ["神秘老人の找奇特石头（幻影之界1F）.sec", "quest-mission-v30-004"],
   ["§金飞航空—PC团老大§.sec", "quest-mission-v30-003"],
   ["抓贝洛宝利（萨村）.sec", "quest-mission-v182-013"],

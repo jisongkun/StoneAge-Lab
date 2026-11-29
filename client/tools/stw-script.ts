@@ -180,6 +180,23 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     return index;
   };
   const gateLines = new Map<number, string>();
+  // The dialog timeout has no effect when the entire closed script consists
+  // only of actions that never read it. Keep this whitelist narrow: calls,
+  // dialog checks, clicks and unknown actions must not lose their setting.
+  const noDialogTimeoutConsumers = new Set([
+    "开始位置", "地图", "坐标", "切换地图", "延迟", "人物方向", "对话", "信息", "清屏",
+    "暂停", "结束", "标记", "跳转", "正确跳转", "错误跳转", "二步", "设定", "取消", "道具有", "设定等待",
+  ]);
+  const dialogTimeoutUnused = commands.every(match => !match ||
+    (noDialogTimeoutConsumers.has(match[1]) && (match[1] !== "设定等待" ||
+      /^地图[ \t]*,[ \t]*\d+(?:\|对话框[ \t]*,[ \t]*\d+)?$/u.test(match[2] ?? ""))));
+  if (dialogTimeoutUnused) for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "设定等待") continue;
+    const both = /^地图[ \t]*,[ \t]*(\d+)\|对话框[ \t]*,[ \t]*(\d+)$/u.exec(match[2] ?? "");
+    if (both && Number.isSafeInteger(Number(both[2])) && Number(both[2]) > 0 && Number(both[2]) <= 180000) {
+      gateLines.set(index, `stwmapwait ${both[1]}`);
+    }
+  }
   // Original start headers specify both a machine-readable position and a
   // human-readable copy. Reject disagreements rather than guessing which one
   // the author intended. Only the first effective line can be a start check.

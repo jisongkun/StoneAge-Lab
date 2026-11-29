@@ -74,9 +74,11 @@ test("links a preset and archived routes to their local guides without starting 
     search.value = "福村到霍特尔"; search.dispatch("input");
     assert.ok(app.titles().includes("福村到霍特尔"));
     app.find("查看攻略").dispatch("click");
+    search.value = "蓝龟-水城"; search.dispatch("input");
+    app.find("查看攻略").dispatch("click");
     search.value = "叠加3个-10格"; search.dispatch("input");
     assert.ok(!app.root.all().some(element => element.visible() && element.textContent === "查看攻略"));
-    assert.deepEqual(opened, ["quest-mission-v182-001", "guide-tear-sea-underwater", "guide-chinuyi-sea-passage"]);
+    assert.deepEqual(opened, ["quest-mission-v182-001", "guide-tear-sea-underwater", "guide-chinuyi-sea-passage", "guide-blue-turtle-water-dragon-cave"]);
     assert.deepEqual(app.calls, []);
   } finally { app.restore(); }
 });
