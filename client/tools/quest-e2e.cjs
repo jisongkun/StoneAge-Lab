@@ -103,6 +103,8 @@ const CASES = {
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
+  'assistant-role-refresh': {floor:1006,x:15,y:22,kind:'assistant-role-refresh'},
+  'stw-explicit-start': {floor:30619,x:18,y:21,kind:'stw-explicit-start'},
   'stw-call': {floor:1000,x:56,y:123,kind:'stw-call'},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
@@ -429,7 +431,7 @@ async function checkAssistantLootSale(page, trace, def) {
   return {shop:def.shop,category:def.category,orders:orders.map(m=>m.data),goldAfter,remaining};
 }
 
-async function checkGuideNativeProgress(page, trace) {
+async function checkGuideNativeProgress(page, trace, archive) {
   const initial = await trace.evt('QuestLog');
   assert.ok(!(initial.quests ?? []).some(quest => quest.id === 2));
   const available = (initial.available ?? []).find(event => event.id === 2);
@@ -437,7 +439,16 @@ async function checkGuideNativeProgress(page, trace) {
   const startItems = await trace.evt('Inventory');
   assert.ok(!(startItems.items ?? []).some(item => item.slot === 9 || item.slot === 10));
   const empty = 'ifitem 1-2,=,空位,+2\nend\nend';
+  const sourcePath = '31级新人脚本/1.82成人-萨.txt';
+  const sourceSha = '2285c7da13b3835ebac2aa0d6e519feb8a6ebf24f48a8122117b1e7790146caa';
+  const original = archive?.files.find(f => f.group === 'assa' && f.path === sourcePath);
+  if (archive?.files.some(f => f.group === 'assa')) assert.equal(original?.sha256,sourceSha);
+  const opening = original?.lines.slice(0,4).map(line=>line.source) ??
+    ['ifitem 空位,=,15,+3','print 请清空15格道具！','end','delay 1000'];
+  assert.equal(opening[0],'ifitem 空位,=,15,+3');
+  const oldEmptyCount = [...opening,'end'].join('\n');
   assert.deepEqual(await executeFixtureScript(page,empty),[1,3]);
+  assert.deepEqual(await executeFixtureScript(page,oldEmptyCount,{archiveAssa:true}),[1,4,5]);
   await page.locator('#assistant-tab-knowledge').click();
   const wiki = page.locator('#assistant-knowledge');
   await wiki.getByRole('searchbox',{name:'搜索百科'}).fill('quest-mission-v182-003');
@@ -453,10 +464,12 @@ async function checkGuideNativeProgress(page, trace) {
   assert.deepEqual(await executeFixtureScript(page,empty),[1,2]);
   assert.deepEqual(await executeFixtureScript(page,'ifitem 1-2,!=,空位,+2\nend\nend'),[1,2]);
   assert.deepEqual(await executeFixtureScript(page,'ifitem 1-1,!=,空位,+2\nend\nend'),[1,3]);
+  assert.deepEqual(await executeFixtureScript(page,oldEmptyCount,{archiveAssa:true}),[1,2,3]);
   await page.evaluate(() => window.sa.app.net.close());
   await page.waitForFunction(() => window.sa?.screen.constructor.name === 'LoginScreen');
   assert.ok(await progress.isHidden());
-  return {questLogId:2,beforeState,afterState:'进行中',emptySlotsChecked:true,progressClearedOnDisconnect:true};
+  return {questLogId:2,beforeState,afterState:'进行中',emptySlotsChecked:true,legacyEmptyCounts:[15,14],
+    ...(original ? {legacySource:{path:sourcePath,sha256:sourceSha}} : {}),progressClearedOnDisconnect:true};
 }
 
 async function checkAssaFightRound(page, trace) {
@@ -1911,6 +1924,50 @@ async function runCase(id, opts) {
       assert.equal(saved.gold,purchase.goldAfter);
       assert.deepEqual((saved.items ?? []).map(({slot,id,pile}) => [slot??0,id,pile]),purchase.remaining);
       purchase.verifiedRelog = true;
+    } else if (def.kind === 'stw-explicit-start') {
+      const sha256 = '8de2e007ed78504329886f6b743ebed98ac32c6074a93c72eaa03c51622ad5a8';
+      const original = opts.archive?.files.find(f => f.group === 'stw' && f.sha256 === sha256 && f.candidate);
+      assert.ok(original,'Provide the new full STW scan with --stw-report');
+      await assert.rejects(executeCompiledArchive(page,original.candidate),/第 1 行.*起点必须在/);
+      assert.ok(!trace.sent.some(m => m.t === 'Move' || m.t === 'Chat'));
+      const title = '☆练魔法抗性-必读☆（封印之间黑暗精灵王）';
+      await page.locator('#assistant-tab-tasks').click();
+      const tasks = page.locator('#assistant-tasks');
+      await tasks.getByRole('button',{name:'试运行',exact:true}).click();
+      await tasks.getByRole('searchbox',{name:'搜索任务'}).fill('练魔法抗性-必读');
+      await tasks.getByRole('button',{name:'试运行'+title,exact:true}).click();
+      await page.locator(questStatus).filter({hasText:'若有不清楚的请重新运行脚本再看一次'}).waitFor();
+      await tasks.getByRole('button',{name:'继续任务',exact:true}).click();
+      await page.locator(questStatus).filter({hasText:'脚本执行结束 · 地图 30619（19,21）'}).waitFor();
+      const destination = {floor:30619,x:19,y:21};
+      const route = await trace.evt('QuestRouteResult',m => m.ok);
+      assert.deepEqual(route.origin,{floor:def.floor,x:def.x,y:def.y});
+      assert.deepEqual(route.segments.at(-1).to,destination);
+      assert.ok(trace.sent.some(m => m.t === 'Move'));
+      assert.ok(trace.sent.some(m => m.t === 'Chat' && m.text.includes('练魔法抗性')));
+      npc = {destination,sha256,sourcePaths:opts.archive.files.filter(f=>f.group==='stw'&&f.sha256===sha256).map(f=>f.path),wrongPointRejected:true};
+    } else if (def.kind === 'assistant-role-refresh') {
+      await page.locator('#assistant-tab-character').click();
+      const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'角色同步',exact:true})});
+      const before = trace.received.length;
+      const sent = trace.sent.length;
+      await card.getByRole('button',{name:'刷新角色资料',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'角色、背包、宠物和任务记录已更新。'}).waitFor();
+      const types = ['Status','Inventory','Pets','QuestLog','RoleRefreshResult'];
+      assert.deepEqual(trace.received.slice(before).filter(m => types.includes(m.t)).map(m => m.t),types);
+      const refresh = trace.sent.slice(sent).filter(m => m.t !== 'Ping');
+      assert.deepEqual(refresh.map(m => m.t),['RoleRefreshReq']);
+      const response = await trace.evt('RoleRefreshResult');
+      assert.ok(response.ok);
+      assert.equal(response.request,refresh[0].request);
+      await page.evaluate(() => {
+        window.sa.app.net.send({t:'RoleRefreshReq',request:1001});
+        window.sa.app.net.send({t:'RoleRefreshReq',request:1002});
+      });
+      const limited = await trace.evt('RoleRefreshResult', m => m.request === 1002);
+      assert.equal(Boolean(limited.ok),false);
+      assert.equal(limited.message,'刷新太频繁，请稍后重试');
+      npc = {requests:refresh.map(m => m.t),snapshots:types.slice(0,-1),rateLimitVerified:true};
     } else if (def.kind === 'assistant-map-route') {
       const open = async () => {
         await page.locator('#assistant-tab-character').click();
@@ -1954,7 +2011,7 @@ async function runCase(id, opts) {
       assert.deepEqual(chats.map(m => [m.text,m.color]),[['桥头集合',2],['桥头集合',2]]);
       npc = {visited,chatCount:chats.length};
     } else if (def.kind === 'guide-native-progress') {
-      npc = await checkGuideNativeProgress(page,trace);
+      npc = await checkGuideNativeProgress(page,trace,opts.archive);
     } else if (def.kind==='assistant-mail-shortcut') {
       await page.locator('#assistant-open').click();
       await page.locator('#assistant-tab-pets').click();

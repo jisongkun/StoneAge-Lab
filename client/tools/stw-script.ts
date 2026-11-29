@@ -130,6 +130,17 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     return index;
   };
   const gateLines = new Map<number, string>();
+  // Original start headers specify both a machine-readable position and a
+  // human-readable copy. Reject disagreements rather than guessing which one
+  // the author intended. Only the first effective line can be a start check.
+  const starts = commands.flatMap((match, index) => match?.[1] === "开始位置" ? [index] : []);
+  if (starts.length === 1 && starts[0] === normalized.findIndex(line => line.trim())) {
+    const index = starts[0], args = commands[index]?.[2] ?? "";
+    const header = /^(\d+):(\d+),(\d+)\|(起点必须在"[^"\r\n]+"中,地图:(\d+):东:(\d+),南:(\d+)的地点[^\r\n]*)$/u.exec(args);
+    if (header && header[1] === header[5] && header[2] === header[6] && header[3] === header[7]) {
+      gateLines.set(index, `stwstart(${header[1]},${header[2]},${header[3]},${JSON.stringify(header[4])})`);
+    }
+  }
   const gates = [
     { source: "40", point: "13,2", direction: "北", click: "237,312", floor: "31301", npc: [13, 1], text: "这里是通往吉鲁岛的海底通路。" },
     { source: "40", point: "1,9", direction: "北", click: "236,313", floor: "31401", npc: [1, 8], text: "这里是通往萨伊那斯岛的海底通路。" },

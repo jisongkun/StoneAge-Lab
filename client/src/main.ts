@@ -4,6 +4,7 @@ import { Assets } from "./assets.ts";
 import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from "./assistant.ts";
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
+import { mountAssistantRoleRefresh } from "./assistant-role-refresh.ts";
 import { mountAssistantRoutes } from "./assistant-routes.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
@@ -1677,6 +1678,14 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
     }, port, signal, () => progress("战斗中，战斗结束后重新规划路线…"));
   },
 });
+const roleRefresh = mountAssistantRoleRefresh(assistant.panes.character, () => {
+  if (!app.net || !field?.self || !(screen instanceof FieldScreen || battle)) return null;
+  return {
+    net: app.net, role: field.self.id,
+    available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.questMoving(performance.now())
+      && !mapRoutes.running && !questPanel.companionSnapshot().running,
+  };
+});
 mountCompanionOwner(assistant.panes.tasks, () => {
   if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
   return {
@@ -1724,6 +1733,7 @@ function updateAssistant() {
   });
   lootSale.refresh();
   mapRoutes.refresh();
+  roleRefresh.refresh();
 }
 updateAssistant();
 

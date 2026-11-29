@@ -104,6 +104,7 @@
     "GmCommand": [["text", "string"]],
     "GmListReq": [["kind", "string"]],
     "QuestReq": [],
+    "RoleRefreshReq": [["request", "int"]],
     "QuestRouteReq": [["request", "int"], ["quest", "string"], ["goal", "RoutePoint?"]],
     "GmDetailReq": [["kind", "string"], ["id", "int"]],
     "Logout": []
@@ -159,6 +160,7 @@
       ["hp", "int"], ["maxHp", "int"], ["mp", "int"], ["maxMp", "int"], ["atk", "int"], ["def", "int"], ["agi", "int"],
       ["charm", "int"], ["dp", "int"], ["vital", "int"], ["str", "int"], ["tgh", "int"], ["dex", "int"],
       ["attrs", "int[]"], ["hometown", "int"], ["trans", "int"], ["points", "int"], ["detail", "string[]"]],
+    "RoleRefreshResult": [["request", "int"], ["ok", "bool"], ["message", "string"]],
     "QuestRouteResult": [["request", "int"], ["ok", "bool"], ["message", "string"], ["candidate", "int"], ["origin", "RoutePoint"], ["segments", "RouteSegment[]"]],
     "EnterFloor": [["floor", "int"], ["name", "string"], ["palette", "int"], ["width", "int"], ["height", "int"], ["x", "int"], ["y", "int"], ["dir", "int"], ["step", "int"], ["mapVer", "string"]],
     "MapData": [["floor", "int"], ["x1", "int"], ["y1", "int"], ["x2", "int"], ["y2", "int"], ["tiles", "int[]"], ["objs", "int[]"], ["walk", "string"], ["ver", "string"]],

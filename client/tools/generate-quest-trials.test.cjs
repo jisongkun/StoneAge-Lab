@@ -43,6 +43,15 @@ test('plans an explicit opening walk even when a later action prevents a travel 
   assert.equal(conditionFirst.floor,42);
   assert.equal(conditionFirst.start,null);
 });
+test('uses the explicit STW start as its route anchor and preserves the original check', () => {
+  const start = {kind:'stwStart',floor:30619,x:19,y:21,message:'请到封印之间'};
+  const steps = [start,{kind:'stwNotice',text:'阅读准备提示'},{kind:'end'}];
+  const [entry] = buildCatalog([{files:[file('旧版说明.sec',steps,'stw',[3,4,5])]}]);
+  assert.deepEqual(entry.start,{floor:30619,x:19,y:21});
+  assert.equal(entry.floor,30619);
+  assert.deepEqual(entry.steps,steps);
+  assert.deepEqual(entry.lines,[3,4,5]);
+});
 test('does not move the player before a legacy notice or pause', () => {
   const notice = {kind:'stwNotice',text:'请先准备'};
   const [beforeMap, beforeWalk] = buildCatalog([{files:[

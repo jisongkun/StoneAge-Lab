@@ -240,6 +240,16 @@ export async function runQuestSteps(
       if (!["label", "delay", "assaButton", "assaPrint", "stwClearChat"].includes(step.kind)) assaMatched = null;
       if (!["label", "delay", "assaBuy", "walk", "assaPrint", "stwClearChat"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
+        case "stwStart": {
+          if (!Number.isSafeInteger(step.floor) || step.floor < 1 || step.floor > 65535 ||
+              ![step.x, step.y].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 1499) ||
+              typeof step.message !== "string" || !step.message.trim() || step.message.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(step.message)) {
+            throw new Error("STW 起点无效");
+          }
+          const current = view();
+          if (current.moving || current.fighting || current.floor !== step.floor || current.x !== step.x || current.y !== step.y) throw new Error(step.message);
+          break;
+        }
         case "assaNearPos": {
           if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
           const target = await resolveNearpos(signal);
@@ -418,6 +428,18 @@ export async function runQuestSteps(
           const matches = compareAmount(total,step.operator,step.amount);
           if (matches === undefined) throw new Error("STW 道具数量条件无效");
           if (matches) { checkJump(step.target,step.relative); index = step.target - 1; }
+          break;
+        }
+        case "assaEmptyCount": {
+          const inventory = view().inventory;
+          if (!inventory || !Number.isSafeInteger(step.amount) || step.amount < 0 || step.amount > 15 ||
+              (inventory.items !== undefined && !Array.isArray(inventory.items))) throw new Error("背包数据不可用");
+          const items = inventory.items ?? [];
+          if (!validInventory({...inventory, items})) throw new Error("背包数据无效");
+          const occupied = items.filter(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15).length;
+          const matches = compareAmount(15 - occupied, step.operator, step.amount);
+          if (matches === undefined) throw new Error("ifitem 空位数量条件无效");
+          if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "ifitem": {

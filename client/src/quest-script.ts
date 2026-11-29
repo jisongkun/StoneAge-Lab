@@ -20,6 +20,7 @@ export type QuestStep =
   | { kind: "stwWarpBranch"; floor: number; x: number; y: number; destination: number; landingX: number; landingY: number; target: number }
   | { kind: "stwBuy"; floor: number; x: number; y: number; index: number; quantity: number }
   | { kind: "stwNotice"; text: string }
+  | { kind: "stwStart"; floor: number; x: number; y: number; message: string }
   | { kind: "assaPrint"; text: string }
   | { kind: "stwClearChat" }
   | { kind: "stwMapWait"; milliseconds: number }
@@ -45,6 +46,7 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
+  | { kind: "assaEmptyCount"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; all?: true; target: number; relative?: true }
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
@@ -52,7 +54,7 @@ export type QuestStep =
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -250,6 +252,15 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "stwItem", first, last, expected: stwItem[4] === "1", ...(text === undefined ? {} : {text}), ...branch };
   }
+  // The archive uses 空位,=,15 before "请清空15格道具" and 空位,=,0 for a full bag.
+  const emptyCount = archiveAssa && /^ifitem[ \t]+空位[ \t]*,[ \t]*(!=|<=|>=|=|<|>)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (emptyCount) {
+    const amount = Number(emptyCount[2]), target = emptyCount[3];
+    if (!Number.isSafeInteger(amount) || amount > 15) fail("ifitem 空位数量需要 0 至 15");
+    const branch = /^[+-]/.test(target) ? {offset: Number(target)} : {label: target};
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return {kind: "assaEmptyCount", operator: emptyCount[1] as StoneOperator, amount, ...branch};
+  }
   const emptySlot = /^ifitem[ \t]+(\d+)(?:[ \t]*-[ \t]*(\d+))?[ \t]*,[ \t]*(=|!=)[ \t]*,[ \t]*空位[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (emptySlot || ifitem && isPlainAssaItemText(ifitem[1])) {
@@ -356,6 +367,14 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     return args[i] == null ? fallback : integer(i, 1, 180000);
   }
   switch (name) {
+    case "stwstart": {
+      if (!archiveStw) fail("STW 起点仅用于原档转换");
+      count(4);
+      const floor = integer(0, 1, 65535), x = integer(1, 0, 1499), y = integer(2, 0, 1499);
+      const message = args[3];
+      if (typeof message !== "string" || !message.trim() || message.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(message)) fail("STW 起点提示无效");
+      return {kind:"stwStart",floor,x,y,message};
+    }
     case "stwnotice":
       count(1);
       if (typeof args[0] !== "string" || !args[0].trim() || args[0].length > 2000 || /[\p{Cc}\p{Cf}]/u.test(args[0])) fail("脚本提示需要文字");

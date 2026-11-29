@@ -681,6 +681,12 @@ type QuestReq struct {
 
 func (*QuestReq) MsgType() string { return "QuestReq" }
 
+type RoleRefreshReq struct {
+	Request int `json:"request,omitempty"`
+}
+
+func (*RoleRefreshReq) MsgType() string { return "RoleRefreshReq" }
+
 type QuestRouteReq struct {
 	Request int         `json:"request,omitempty"`
 	Quest   string      `json:"quest,omitempty"`
@@ -1046,6 +1052,14 @@ type Status struct {
 
 func (*Status) MsgType() string { return "Status" }
 
+type RoleRefreshResult struct {
+	Request int    `json:"request,omitempty"`
+	OK      bool   `json:"ok,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+func (*RoleRefreshResult) MsgType() string { return "RoleRefreshResult" }
+
 type QuestRouteResult struct {
 	Request   int            `json:"request,omitempty"`
 	OK        bool           `json:"ok,omitempty"`
@@ -1367,6 +1381,8 @@ func DecodeClient(data []byte) (Message, error) {
 		m = &GmListReq{}
 	case "QuestReq":
 		m = &QuestReq{}
+	case "RoleRefreshReq":
+		m = &RoleRefreshReq{}
 	case "QuestRouteReq":
 		m = &QuestRouteReq{}
 	case "GmDetailReq":

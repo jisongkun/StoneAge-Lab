@@ -100,12 +100,23 @@ function buildCatalog(reports, warps = []) {
     identities.set(pathKey,JSON.stringify([file.sha256,key]));
     if (unique.has(key)) { const item = unique.get(key); if (!item.sourcePaths.includes(file.path)) item.sourcePaths.push(file.path); continue; }
     let start = null;
-    if (file.group === 'stw') start = planStwProbes({files:[file]})[0].start || null;
-    const firstWalk = steps.findIndex(step => step.kind === 'walk');
-    if (start && steps.slice(0,firstWalk).some(step => step.kind === 'pause' || step.kind === 'stwNotice')) start = null;
+    if (file.group === 'stw') {
+      const first = steps[0];
+      if (first.kind === 'stwStart') {
+        const {floor,x,y} = first;
+        if (!Number.isSafeInteger(floor) || floor < 1 || floor > 65535 ||
+            ![x,y].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 1499)) throw Error(`Invalid STW starting point: ${file.path}`);
+        start = {floor,x,y};
+      } else {
+        start = planStwProbes({files:[file]})[0].start || null;
+        const firstWalk = steps.findIndex(step => step.kind === 'walk');
+        if (start && steps.slice(0,firstWalk).some(step => step.kind === 'pause' || step.kind === 'stwNotice')) start = null;
+      }
+    }
     const firstAction = steps.findIndex(step => !entranceSetup.has(step.kind));
     const firstMap = steps[firstAction];
-    const floor = firstMap?.kind === 'waitmap' && Number.isSafeInteger(firstMap.floor) && firstMap.floor >= 1 && firstMap.floor <= 65535 ? firstMap.floor : null;
+    const floor = (firstMap?.kind === 'waitmap' || firstMap?.kind === 'stwStart') &&
+      Number.isSafeInteger(firstMap.floor) && firstMap.floor >= 1 && firstMap.floor <= 65535 ? firstMap.floor : null;
     if (!start && floor !== null) {
       const firstStep = steps.slice(firstAction+1).find(step => !entranceSetup.has(step.kind));
       if (firstStep?.kind === 'walk' && [firstStep.x,firstStep.y].every(n => Number.isInteger(n) && n >= 0 && n <= 1499)) {

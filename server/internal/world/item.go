@@ -154,7 +154,7 @@ func (w *World) weapon(inv *inventory) *data.ItemDef {
 	return nil
 }
 
-func (w *World) sendInventory(e *entity) {
+func (w *World) inventoryOf(e *entity) *proto.Inventory {
 	msg := &proto.Inventory{Gold: e.char.Gold, Items: []proto.InvItem{}}
 	for i, it := range e.inv {
 		if it == nil {
@@ -171,7 +171,11 @@ func (w *World) sendInventory(e *entity) {
 			x.Magic, x.MagicMemo, x.MagicMp, x.MagicField, x.MagicTarget, x.MagicDead, x.MagicFunc, x.MagicOption = m.Name, m.Comment, mp, m.Field, m.Target, m.Dead, m.Func, m.Option
 		}
 	}
-	e.client.Send(msg)
+	return msg
+}
+
+func (w *World) sendInventory(e *entity) {
+	e.client.Send(w.inventoryOf(e))
 	w.refreshQuests(e) // 用道具记进度的任务（JOT 的检查证明石）跟着道具栏变
 }
 

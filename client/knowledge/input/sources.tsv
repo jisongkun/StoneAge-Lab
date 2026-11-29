@@ -575,3 +575,10 @@ We Love SA	五兄弟之谜	https://welovesa.com/mission.php?mission_id=17&missio
 本服配置	玛丽娜丝庄园素材店收购规则	repo:/gamedata/npc/family/npc/shop2_2	guide-loot-shop-sale	ready	对应未知的壳。
 本服实现	原生商店按格结算	repo:/server/internal/world/shop.go	guide-loot-shop-sale	ready	收购道具、购买价格和石币上限由本服处理。
 本服浏览器抽查	兽肉与怪物壳批量出售	repo:/client/tools/quest-e2e.cjs	guide-loot-shop-sale	ready	三个隔离普通角色样本核对商店、余额、剩余物品和重登。
+STW 历史资料	STW 7.5 支线摘记	repo:/client/knowledge/input/stw-v75-sidequests-notes.md	guide-v75-newbie-delivery,guide-v75-marinus-ore,guide-v75-wuli-king,quest-mission-v70-005	needs-check	历史攻略与本服条件可能不同；路线和收益尚未完整实测。
+本服配置	新手快递老板配置	repo:/gamedata/npc/add80/sa60/newbie/worksell_1014.conf	guide-v75-newbie-delivery	needs-check	静态经验和等级条件尚未端到端验证。
+本服配置	新手快递伙计配置	repo:/gamedata/npc/genout/msg_1014_14_17	guide-v75-newbie-delivery	needs-check	静态条件尚未端到端验证。
+本服配置	皮尔克鱼王对话配置	repo:/gamedata/npc/add80/sa70/closed/closed1.arg	quest-mission-v70-005	needs-check	静态分支不证明完整任务可完成。
+本服配置	皮尔克位置	repo:/gamedata/npc/add80/sa70/closed/closed.create	quest-mission-v70-005	needs-check	配置位置与完整路线尚未端到端验证。
+本服配置	加洛事件配置	repo:/gamedata/npc/giiru/event/garunaev6	guide-v75-wuli-king	needs-check	静态手环分支不能证明后续委托可用。
+本服数据	道具静态记录	repo:/gamedata/item/itemset6.txt	guide-v75-newbie-delivery,guide-v75-wuli-king,quest-mission-v70-005	needs-check	静态物品记录不证明获取或实际效果。
