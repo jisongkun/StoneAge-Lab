@@ -13,6 +13,8 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'nearpos-fish-main': {floor:100,x:80,y:611,kind:'nearpos-ui',relogFloor:2030,candidate:1,goal:{floor:100,x:81,y:611},floors:[100,2030]},
+  'nearpos-fish-manor': {floor:2030,x:60,y:61,kind:'nearpos-ui',relogFloor:2030,candidate:14,goal:{floor:2030,x:60,y:62},floors:[2030]},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
@@ -1056,6 +1058,26 @@ async function runCase(id, opts) {
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       assert.deepEqual(slots(await trace.evt('Inventory')),[[10,1721,1],[11,1721,1]]);
+    } else if (def.kind === 'nearpos-ui') {
+      await page.locator('#assistant-tab-tasks').click();
+      await page.getByRole('button',{name:'试运行',exact:true}).click();
+      await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill('找机暴—鱼村');
+      await page.getByRole('button',{name:'试运行找机暴—鱼村',exact:true}).click();
+      const req=await waitFor(()=>trace.sent.find(m=>m.t==='QuestRouteReq' && m.quest==='trial-e7c26f1dffd7e8a583929ae0'),'nearpos request',8000);
+      const route=await trace.evt('QuestRouteResult',m=>m.request===req.request,8000);
+      assert.equal(route.ok,true,route.message); assert.equal(route.candidate,def.candidate);
+      assert.deepEqual(route.origin,{floor:def.floor,x:def.x,y:def.y});
+      assert.deepEqual(route.segments.at(-1)?.to ?? route.origin,def.goal);
+      await page.locator(questStatus).filter({hasText:'脚本执行结束 · 地图 2030（64,16）'}).waitFor({timeout:120000});
+      const destination=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
+      assert.deepEqual(destination,{floor:2030,x:64,y:16});
+      assert.deepEqual(trace.received.filter(m=>m.t==='EnterFloor').map(m=>m.floor),def.floors);
+      assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'||m.t==='BattleStart'));
+      assert.ok(!trace.sent.some(m=>m.t==='GmCommand'||m.t==='Talk'||m.t==='ItemMove'));
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      trial={title:'找机暴—鱼村',entry:route.origin,candidate:route.candidate,checkpoint:def.goal,destination,floors:def.floors,moves:initialMoves};
+      await page.close();page=await context.newPage();trace=traceSocket(page,errors,port);
+      await login(page,url,trace,2030);assert.deepEqual(coordinates(await trace.evt('EnterFloor')),destination);
     } else if (def.kind === 'trial') {
       trial = await checkTrial(page, trace, def);
       initialMoves = trial.moves;

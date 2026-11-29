@@ -7,7 +7,8 @@ export type QuestStep =
   | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "walk"; x: number; y: number; timeout: number }
   | { kind: "dir"; x: number; y: number }
-  | { kind: "assaTurn"; direction: number }
+  | { kind: "assaTurn"; direction: number; x?: number; y?: number }
+  | { kind: "assaNearPos" }
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwNotice"; text: string }
@@ -52,7 +53,7 @@ const maxSteps = 128;
 export const maxArchiveTravelSteps = 512;
 const maxSource = 32768;
 
-function parseLine(line: string, lineNo: number): ParsedStep | undefined {
+function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedStep | undefined {
   let pos = 0;
   function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
   function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }
@@ -95,6 +96,7 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
+  if (archiveAssa && /^nearpos[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return {kind: "assaNearPos"};
   if (/^pause[ \t]*$/i.test(line.slice(pos))) return { kind: "pause" };
   if (/^stwclearchat[ \t]*$/i.test(line.slice(pos))) return { kind: "stwClearChat" };
   if (/^stwrestpet[ \t]*$/i.test(line.slice(pos))) return { kind: "stwRestBattlePet" };
@@ -115,10 +117,22 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const directions: Record<string, number> = {北: 4, 東北: 5, 东北: 5, 東: 6, 东: 6, 東南: 7, 东南: 7, 南: 0, 西南: 1, 西: 2, 西北: 3};
     return { kind: "assaTurn", direction: directions[turn[1]] };
   }
+  // Compatibility subset: uppercase A–H turn only when already at x,y.
+  // A zero pair denotes a plain turn; lowercase and starred forms stay blocked.
+  const turnAt = /^[Ww][ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([A-H])[ \t]*(?:'.*)?$/u.exec(line.slice(pos));
+  if (turnAt) {
+    const x = Number(turnAt[1]), y = Number(turnAt[2]);
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || x > 1499 || y > 1499) fail("转向坐标需要 0 至 1499 的整数");
+    const direction = (turnAt[3].charCodeAt(0) - 65 + 4) % 8;
+    return { kind: "assaTurn", direction, ...(x === 0 && y === 0 ? {} : {x, y}) };
+  }
   const quickBattle = /^set[ \t]+快速[战戰][斗鬥][ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (quickBattle) return { kind: "assaQuickBattle", enabled: quickBattle[1] === "1" };
   const autoEscape = /^stwescape[ \t]+([01])[ \t]*$/i.exec(line.slice(pos));
   if (autoEscape) return { kind: "stwAutoEscape", enabled: autoEscape[1] === "1" };
+  // Compatibility policy: task-local ordinary-encounter escape, not a saved AI preference.
+  const assaEscape = /^set[ \t]+自[动動]逃跑[ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (assaEscape) return {kind: "stwAutoEscape", enabled: assaEscape[1] === "1"};
   if (/^say(?:[ \t]|$)/i.test(line.slice(pos))) {
     const text = parseAssaSayLine(line.slice(pos));
     if (text === null) fail("say 需要单列普通文字，不能包含变量、控制字符或超出聊天长度");
@@ -336,7 +350,7 @@ export function parseQuestScript(source: string): QuestStep[] {
 }
 
 /** Check one physical line's syntax without resolving cross-line targets. */
-export function validateQuestLineSyntax(source: string): void { parseLine(source, 1); }
+export function validateQuestLineSyntax(source: string, {archiveAssa = false} = {}): void { parseLine(source, 1, archiveAssa); }
 
 /** Retain physical source lines for progress and runtime errors. */
 export function parseQuestProgram(source: string, { archiveTravel = false, archiveStw = false, archiveAssa = false } = {}): { steps: QuestStep[]; lines: number[] } {
@@ -345,7 +359,7 @@ export function parseQuestProgram(source: string, { archiveTravel = false, archi
   const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
-    const step = parseLine(line, index + 1);
+    const step = parseLine(line, index + 1, archiveAssa);
     if (!step) continue;
     if (parsed.length === limit) throw new Error(`第 ${index + 1} 行：脚本最多 ${limit} 步`);
     parsed.push(step);

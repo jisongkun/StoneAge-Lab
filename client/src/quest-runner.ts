@@ -177,6 +177,7 @@ export async function runQuestSteps(
   progress?: (index: number, step: QuestStep) => void,
   lines?: readonly number[],
   requestResume?: QuestResume,
+  resolveNearpos?: (signal: AbortSignal) => Promise<number>,
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
@@ -217,6 +218,14 @@ export async function runQuestSteps(
       if (!["label", "delay", "assaButton", "assaPrint"].includes(step.kind)) assaMatched = null;
       if (!["label", "delay", "assaBuy", "walk", "assaPrint"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
+        case "assaNearPos": {
+          if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
+          const target = await resolveNearpos(signal);
+          signal.throwIfAborted();
+          if (!Number.isInteger(target) || target <= index || target >= steps.length || steps[target].kind !== "walk") throw new Error("nearpos 路线起点无效");
+          index = target - 1;
+          break;
+        }
         case "stwAutoEscape":
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
@@ -433,10 +442,13 @@ export async function runQuestSteps(
         case "assaTurn":
         case "assaQuickBattle": {
           if (step.kind === "assaTurn" && (!Number.isInteger(step.direction) || step.direction < 0 || step.direction > 7)) throw new Error("转向方向无效");
+          if (step.kind === "assaTurn" && (step.x !== undefined || step.y !== undefined) &&
+              (!Number.isInteger(step.x) || !Number.isInteger(step.y) || step.x! < 0 || step.x! > 1499 || step.y! < 0 || step.y! > 1499)) throw new Error("转向坐标无效");
           if (step.kind === "assaQuickBattle" && typeof step.enabled !== "boolean") throw new Error("快速战斗设置无效");
           const before = view();
           if (!idleForPet(before)) throw new Error("角色未空闲或窗口未关闭");
           if (step.kind === "assaTurn") {
+            if (step.x !== undefined && (before.x !== step.x || before.y !== step.y)) throw new Error("角色不在指定转向坐标");
             if (!Number.isInteger(before.direction) || before.direction! < 0 || before.direction! > 7) throw new Error("角色方向不可用");
             if (!port.turn || !port.turn(step.direction)) throw new Error("转向不可用或角色状态已变化");
           } else {

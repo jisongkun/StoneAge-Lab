@@ -370,3 +370,17 @@ test("batch accepts literal ASSA notices while blocking variables and command pr
     assert.equal(blocked.candidate, undefined);
   } finally { rmSync(root, {recursive:true, force:true}); }
 });
+
+test('batch compiles guarded transport compatibility and blocks unresolved parameter forms', () => {
+ const root=mkdtempSync(join(tmpdir(),'assa-transport-batch-'));
+ try {
+  const input=join(root,'input'),out=join(root,'out'); mkdirSync(input);
+  writeFileSync(join(input,'a.txt'),"set 自动逃跑,1\nnearpos\nwalkpos 2,3\nW 2,3,E\nset 自动逃跑,0\nend\n");
+  writeFileSync(join(input,'b.txt'),"nearpos 2,3\nW 2,3,*E\nW 2,3,e\nset 自动逃跑,2\nend\n");
+  execFileSync(process.execPath,[cli,'--assa',input,'--out',out]);
+  const [supported,blocked]=JSON.parse(readFileSync(join(out,'report.json'),'utf8')).files;
+  assert.equal(supported.status,'candidate');
+  assert.deepEqual(supported.candidate.steps, [{kind:'stwAutoEscape',enabled:true},{kind:'assaNearPos'}, {kind:'walk',x:2,y:3,timeout:5000}, {kind:'assaTurn',direction:0,x:2,y:3},{kind:'stwAutoEscape',enabled:false},{kind:'end'}]);
+  assert.equal(blocked.status,'blocked'); assert.deepEqual(blocked.blockers.map((line: {line:number})=>line.line),[1,2,3,4]);
+ } finally {rmSync(root,{recursive:true,force:true});}
+});

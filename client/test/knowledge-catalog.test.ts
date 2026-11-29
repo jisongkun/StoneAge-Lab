@@ -101,6 +101,21 @@ test("revival guide links local equipment, battle rules and unverified shop loca
   }
 });
 
+test("poison cleansing guide distinguishes single and group spells and states local limitations", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  const guide = entries.find(entry => entry.id === "guide-magic-cure-poison");
+  assert.ok(guide);
+  assert.equal(guide.category, "精灵魔法");
+  const content = guide.sections.map(section => section.text).join(" ");
+  for (const clue of ["801", "901", "1101", "12,18", "3 气力", "9 气力", "单", "全体", "最高", "未", "实测"]) assert.ok(content.includes(clue), clue);
+  for (const path of ["repo:/gamedata/battle/magic.txt", "repo:/gamedata/item/itemset6.txt", "repo:/server/internal/battle/magic.go", "repo:/gamedata/npc/genout/ss_1101_12_18"]) {
+    assert.ok(guide.sources.some(source => source.url === path), path);
+    assert.ok(sources.some(source => source.url === path && source.entryIds.includes(guide.id)), path);
+  }
+  assert.equal(sources.find(source => source.url === "repo:/gamedata/npc/genout/ss_1101_12_18" && source.entryIds.includes(guide.id))?.status, "needs-check");
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

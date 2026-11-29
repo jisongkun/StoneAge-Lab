@@ -72,6 +72,25 @@ func nearestQuestRouteStart(g *data.Game, origin data.RoutePoint, goals []data.R
 	return plan, ok
 }
 
+// nearpos uses only recorded checkpoints on the player's current floor.
+// A path involving any map transition is not an ordinary local approach.
+func nearestTrialCheckpoint(g *data.Game, origin data.RoutePoint, goals []data.RoutePoint) (data.RouteStartPlan, bool) {
+	var candidates []data.RoutePoint
+	var indices []int
+	for i, goal := range goals {
+		if goal.Floor == origin.Floor {
+			candidates = append(candidates, goal)
+			indices = append(indices, i)
+		}
+	}
+	plan, ok := g.NearestRouteStartOnFloors(origin, candidates, func(floor int) bool { return floor == origin.Floor })
+	if !ok || plan.Transitions != 0 {
+		return data.RouteStartPlan{}, false
+	}
+	plan.Candidate = indices[plan.Candidate]
+	return plan, true
+}
+
 func lumberMountainFloor(floor int) bool { return floor >= 20501 && floor <= 20508 }
 
 func lumberRouteStart(g *data.Game, origin, goal data.RoutePoint) (data.RouteStartPlan, bool) {
@@ -108,6 +127,7 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	var goals []data.RoutePoint
 	traffic := false
 	lumber := false
+	nearpos := false
 	switch quest {
 	case "friendship":
 		goals = []data.RoutePoint{{Floor: 1006, X: 15, Y: 22}}
@@ -189,6 +209,11 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	default:
 		goals = generatedTravelGoals[quest]
 		if len(goals) == 0 {
+			if checkpoints, ok := generatedTrialCheckpoints[quest]; ok {
+				goals, nearpos = checkpoints, true
+			}
+		}
+		if len(goals) == 0 {
 			if goal, ok := generatedTrialGoals[quest]; ok {
 				goals = []data.RoutePoint{goal}
 			}
@@ -223,7 +248,9 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	}
 	var plan data.RouteStartPlan
 	var ok bool
-	if lumber {
+	if nearpos {
+		plan, ok = nearestTrialCheckpoint(w.game, origin, goals)
+	} else if lumber {
 		plan, ok = lumberRouteStart(w.game, origin, goals[0])
 	} else {
 		plan, ok = nearestQuestRouteStart(w.game, origin, goals, traffic)

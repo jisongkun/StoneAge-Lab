@@ -6888,6 +6888,5440 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-eb749533814fe4116822b5b7",
+    "title": "找机暴—卡鲁它那",
+    "sourcePaths": [
+      "『找机暴』/找机暴—卡鲁它那.TXT"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 4,
+      "checkpoints": [
+        {
+          "floor": 200,
+          "x": 304,
+          "y": 597,
+          "index": 27
+        },
+        {
+          "floor": 200,
+          "x": 304,
+          "y": 594,
+          "index": 28
+        },
+        {
+          "floor": 200,
+          "x": 302,
+          "y": 593,
+          "index": 29
+        },
+        {
+          "floor": 200,
+          "x": 300,
+          "y": 592,
+          "index": 30
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 591,
+          "index": 31
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 590,
+          "index": 32
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 587,
+          "index": 33
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 585,
+          "index": 34
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 586,
+          "index": 35
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 584,
+          "index": 36
+        },
+        {
+          "floor": 200,
+          "x": 299,
+          "y": 583,
+          "index": 37
+        },
+        {
+          "floor": 200,
+          "x": 297,
+          "y": 582,
+          "index": 38
+        },
+        {
+          "floor": 200,
+          "x": 296,
+          "y": 580,
+          "index": 39
+        },
+        {
+          "floor": 200,
+          "x": 295,
+          "y": 579,
+          "index": 40
+        },
+        {
+          "floor": 200,
+          "x": 292,
+          "y": 575,
+          "index": 41
+        },
+        {
+          "floor": 200,
+          "x": 293,
+          "y": 576,
+          "index": 42
+        },
+        {
+          "floor": 200,
+          "x": 290,
+          "y": 573,
+          "index": 43
+        },
+        {
+          "floor": 200,
+          "x": 289,
+          "y": 572,
+          "index": 44
+        },
+        {
+          "floor": 200,
+          "x": 286,
+          "y": 570,
+          "index": 45
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 569,
+          "index": 46
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 568,
+          "index": 47
+        },
+        {
+          "floor": 200,
+          "x": 286,
+          "y": 563,
+          "index": 48
+        },
+        {
+          "floor": 200,
+          "x": 286,
+          "y": 562,
+          "index": 49
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 558,
+          "index": 50
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 556,
+          "index": 51
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 554,
+          "index": 52
+        },
+        {
+          "floor": 200,
+          "x": 287,
+          "y": 550,
+          "index": 53
+        },
+        {
+          "floor": 200,
+          "x": 285,
+          "y": 549,
+          "index": 54
+        },
+        {
+          "floor": 200,
+          "x": 280,
+          "y": 545,
+          "index": 55
+        },
+        {
+          "floor": 200,
+          "x": 278,
+          "y": 540,
+          "index": 56
+        },
+        {
+          "floor": 200,
+          "x": 281,
+          "y": 543,
+          "index": 57
+        },
+        {
+          "floor": 200,
+          "x": 280,
+          "y": 543,
+          "index": 58
+        },
+        {
+          "floor": 200,
+          "x": 277,
+          "y": 540,
+          "index": 59
+        },
+        {
+          "floor": 200,
+          "x": 277,
+          "y": 539,
+          "index": 60
+        },
+        {
+          "floor": 200,
+          "x": 275,
+          "y": 536,
+          "index": 61
+        },
+        {
+          "floor": 200,
+          "x": 275,
+          "y": 535,
+          "index": 62
+        },
+        {
+          "floor": 4030,
+          "x": 61,
+          "y": 35,
+          "index": 64
+        },
+        {
+          "floor": 4030,
+          "x": 59,
+          "y": 35,
+          "index": 65
+        },
+        {
+          "floor": 4030,
+          "x": 56,
+          "y": 35,
+          "index": 66
+        },
+        {
+          "floor": 4030,
+          "x": 53,
+          "y": 35,
+          "index": 67
+        },
+        {
+          "floor": 4030,
+          "x": 52,
+          "y": 35,
+          "index": 68
+        },
+        {
+          "floor": 4030,
+          "x": 51,
+          "y": 34,
+          "index": 69
+        },
+        {
+          "floor": 4030,
+          "x": 50,
+          "y": 33,
+          "index": 70
+        },
+        {
+          "floor": 4030,
+          "x": 47,
+          "y": 31,
+          "index": 71
+        },
+        {
+          "floor": 4030,
+          "x": 44,
+          "y": 29,
+          "index": 72
+        },
+        {
+          "floor": 4030,
+          "x": 42,
+          "y": 28,
+          "index": 73
+        },
+        {
+          "floor": 4030,
+          "x": 42,
+          "y": 27,
+          "index": 74
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "assaPrint",
+        "text": "脚本起点在卡鲁它那村"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 56,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 57,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 57,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 75,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 61,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 62,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 91,
+        "y": 61,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 93,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 56,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 56,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 200,
+        "timeout": 5000,
+        "onTimeout": 22,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 304,
+        "y": 597,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 304,
+        "y": 594,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 302,
+        "y": 593,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 300,
+        "y": 592,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 591,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 590,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 587,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 585,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 586,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 584,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 583,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 297,
+        "y": 582,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 296,
+        "y": 580,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 295,
+        "y": 579,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 292,
+        "y": 575,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 293,
+        "y": 576,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 290,
+        "y": 573,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 289,
+        "y": 572,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 570,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 569,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 568,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 563,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 562,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 558,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 556,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 554,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 550,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 285,
+        "y": 549,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 280,
+        "y": 545,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 278,
+        "y": 540,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 281,
+        "y": 543,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 280,
+        "y": 543,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 277,
+        "y": 540,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 277,
+        "y": 539,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 275,
+        "y": 536,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 275,
+        "y": 535,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 4030,
+        "timeout": 5000,
+        "onTimeout": 59,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 34,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 33,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 47,
+        "y": 31,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 28,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 27,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "到了，如机暴不在换服务器试试。"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+    ]
+  },
+  {
+    "id": "trial-005deed841b28649c8544db7",
+    "title": "找机暴—奇努伊(飞机场出发)",
+    "sourcePaths": [
+      "『找机暴』/找机暴—奇努伊(飞机场出发).txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 2,
+      "checkpoints": [
+        {
+          "floor": 400,
+          "x": 82,
+          "y": 80,
+          "index": 17
+        },
+        {
+          "floor": 400,
+          "x": 85,
+          "y": 79,
+          "index": 18
+        },
+        {
+          "floor": 400,
+          "x": 87,
+          "y": 79,
+          "index": 19
+        },
+        {
+          "floor": 400,
+          "x": 92,
+          "y": 78,
+          "index": 20
+        },
+        {
+          "floor": 400,
+          "x": 93,
+          "y": 78,
+          "index": 21
+        },
+        {
+          "floor": 400,
+          "x": 97,
+          "y": 77,
+          "index": 22
+        },
+        {
+          "floor": 400,
+          "x": 99,
+          "y": 75,
+          "index": 23
+        },
+        {
+          "floor": 400,
+          "x": 100,
+          "y": 73,
+          "index": 24
+        },
+        {
+          "floor": 400,
+          "x": 106,
+          "y": 72,
+          "index": 25
+        },
+        {
+          "floor": 400,
+          "x": 110,
+          "y": 73,
+          "index": 26
+        },
+        {
+          "floor": 400,
+          "x": 113,
+          "y": 76,
+          "index": 27
+        },
+        {
+          "floor": 400,
+          "x": 118,
+          "y": 76,
+          "index": 28
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 83,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 81,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 47,
+        "y": 80,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 79,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 76,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 75,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 71,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 68,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 71,
+        "y": 64,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 62,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 400,
+        "timeout": 5000,
+        "onTimeout": 12,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 80,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 79,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 87,
+        "y": 79,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 92,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 93,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 97,
+        "y": 77,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 75,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 73,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 106,
+        "y": 72,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 73,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 76,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 76,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "如机暴不在请换服务器试试。"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ]
+  },
+  {
+    "id": "trial-127ab19a906a617930404a6a",
+    "title": "找机暴—水城传送师",
+    "sourcePaths": [
+      "『找机暴』/找机暴—水城传送师.TXT"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 2,
+      "checkpoints": [
+        {
+          "floor": 702,
+          "x": 220,
+          "y": 226,
+          "index": 10
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 218,
+          "index": 11
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 216,
+          "index": 12
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 208,
+          "index": 13
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 200,
+          "index": 14
+        },
+        {
+          "floor": 702,
+          "x": 217,
+          "y": 193,
+          "index": 15
+        },
+        {
+          "floor": 702,
+          "x": 214,
+          "y": 188,
+          "index": 16
+        },
+        {
+          "floor": 702,
+          "x": 213,
+          "y": 181,
+          "index": 17
+        },
+        {
+          "floor": 702,
+          "x": 215,
+          "y": 175,
+          "index": 18
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 170,
+          "index": 19
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 164,
+          "index": 20
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 157,
+          "index": 21
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 150,
+          "index": 22
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 143,
+          "index": 23
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 136,
+          "index": 24
+        },
+        {
+          "floor": 702,
+          "x": 219,
+          "y": 129,
+          "index": 25
+        },
+        {
+          "floor": 702,
+          "x": 220,
+          "y": 126,
+          "index": 26
+        },
+        {
+          "floor": 702,
+          "x": 222,
+          "y": 120,
+          "index": 27
+        },
+        {
+          "floor": 702,
+          "x": 224,
+          "y": 113,
+          "index": 28
+        },
+        {
+          "floor": 702,
+          "x": 226,
+          "y": 107,
+          "index": 29
+        },
+        {
+          "floor": 702,
+          "x": 228,
+          "y": 100,
+          "index": 30
+        },
+        {
+          "floor": 702,
+          "x": 230,
+          "y": 93,
+          "index": 31
+        },
+        {
+          "floor": 702,
+          "x": 232,
+          "y": 86,
+          "index": 32
+        },
+        {
+          "floor": 702,
+          "x": 234,
+          "y": 79,
+          "index": 33
+        },
+        {
+          "floor": 702,
+          "x": 234,
+          "y": 72,
+          "index": 34
+        },
+        {
+          "floor": 702,
+          "x": 232,
+          "y": 66,
+          "index": 35
+        },
+        {
+          "floor": 702,
+          "x": 232,
+          "y": 59,
+          "index": 36
+        },
+        {
+          "floor": 702,
+          "x": 227,
+          "y": 59,
+          "index": 37
+        },
+        {
+          "floor": 702,
+          "x": 224,
+          "y": 59,
+          "index": 38
+        },
+        {
+          "floor": 702,
+          "x": 216,
+          "y": 59,
+          "index": 39
+        },
+        {
+          "floor": 702,
+          "x": 211,
+          "y": 55,
+          "index": 40
+        },
+        {
+          "floor": 702,
+          "x": 206,
+          "y": 52,
+          "index": 41
+        },
+        {
+          "floor": 702,
+          "x": 201,
+          "y": 49,
+          "index": 42
+        },
+        {
+          "floor": 702,
+          "x": 195,
+          "y": 47,
+          "index": 43
+        },
+        {
+          "floor": 702,
+          "x": 189,
+          "y": 46,
+          "index": 44
+        },
+        {
+          "floor": 702,
+          "x": 182,
+          "y": 45,
+          "index": 45
+        },
+        {
+          "floor": 702,
+          "x": 175,
+          "y": 44,
+          "index": 46
+        },
+        {
+          "floor": 702,
+          "x": 169,
+          "y": 44,
+          "index": 47
+        },
+        {
+          "floor": 702,
+          "x": 163,
+          "y": 44,
+          "index": 48
+        },
+        {
+          "floor": 702,
+          "x": 157,
+          "y": 45,
+          "index": 49
+        },
+        {
+          "floor": 702,
+          "x": 151,
+          "y": 46,
+          "index": 50
+        },
+        {
+          "floor": 702,
+          "x": 146,
+          "y": 48,
+          "index": 51
+        },
+        {
+          "floor": 702,
+          "x": 142,
+          "y": 51,
+          "index": 52
+        },
+        {
+          "floor": 702,
+          "x": 140,
+          "y": 53,
+          "index": 53
+        },
+        {
+          "floor": 702,
+          "x": 139,
+          "y": 53,
+          "index": 54
+        },
+        {
+          "floor": 702,
+          "x": 135,
+          "y": 53,
+          "index": 55
+        },
+        {
+          "floor": 702,
+          "x": 129,
+          "y": 53,
+          "index": 56
+        },
+        {
+          "floor": 702,
+          "x": 128,
+          "y": 53,
+          "index": 57
+        },
+        {
+          "floor": 7030,
+          "x": 71,
+          "y": 15,
+          "index": 59
+        },
+        {
+          "floor": 7030,
+          "x": 69,
+          "y": 20,
+          "index": 60
+        },
+        {
+          "floor": 7030,
+          "x": 69,
+          "y": 25,
+          "index": 61
+        },
+        {
+          "floor": 7030,
+          "x": 64,
+          "y": 24,
+          "index": 62
+        },
+        {
+          "floor": 7030,
+          "x": 59,
+          "y": 23,
+          "index": 63
+        },
+        {
+          "floor": 7030,
+          "x": 54,
+          "y": 20,
+          "index": 64
+        },
+        {
+          "floor": 7030,
+          "x": 49,
+          "y": 17,
+          "index": 65
+        },
+        {
+          "floor": 7030,
+          "x": 43,
+          "y": 15,
+          "index": 66
+        },
+        {
+          "floor": 7030,
+          "x": 39,
+          "y": 15,
+          "index": 67
+        },
+        {
+          "floor": 7030,
+          "x": 34,
+          "y": 13,
+          "index": 68
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 25,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 21,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 14,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 11,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 10,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 702,
+        "timeout": 5000,
+        "onTimeout": 6,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 220,
+        "y": 226,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 218,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 216,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 208,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 200,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 217,
+        "y": 193,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 214,
+        "y": 188,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 213,
+        "y": 181,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 215,
+        "y": 175,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 170,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 164,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 157,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 150,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 143,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 136,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 129,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 220,
+        "y": 126,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 222,
+        "y": 120,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 224,
+        "y": 113,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 226,
+        "y": 107,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 228,
+        "y": 100,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 230,
+        "y": 93,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 232,
+        "y": 86,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 234,
+        "y": 79,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 234,
+        "y": 72,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 232,
+        "y": 66,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 232,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 227,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 224,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 216,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 211,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 206,
+        "y": 52,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 201,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 195,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 189,
+        "y": 46,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 182,
+        "y": 45,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 175,
+        "y": 44,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 44,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 163,
+        "y": 44,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 157,
+        "y": 45,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 151,
+        "y": 46,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 146,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 142,
+        "y": 51,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 140,
+        "y": 53,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 139,
+        "y": 53,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 53,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 129,
+        "y": 53,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 128,
+        "y": 53,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7030,
+        "timeout": 5000,
+        "onTimeout": 55,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 71,
+        "y": 15,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 20,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 25,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 24,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 23,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 20,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 17,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 15,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 39,
+        "y": 15,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 13,
+        "timeout": 5000
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70
+    ]
+  },
+  {
+    "id": "trial-4b3533227c8e613195295b34",
+    "title": "找机暴—萨村",
+    "sourcePaths": [
+      "『找机暴』/找机暴—萨村.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 2,
+      "checkpoints": [
+        {
+          "floor": 100,
+          "x": 637,
+          "y": 492,
+          "index": 21
+        },
+        {
+          "floor": 100,
+          "x": 635,
+          "y": 494,
+          "index": 22
+        },
+        {
+          "floor": 100,
+          "x": 631,
+          "y": 496,
+          "index": 23
+        },
+        {
+          "floor": 100,
+          "x": 627,
+          "y": 499,
+          "index": 24
+        },
+        {
+          "floor": 100,
+          "x": 625,
+          "y": 501,
+          "index": 25
+        },
+        {
+          "floor": 100,
+          "x": 623,
+          "y": 502,
+          "index": 26
+        },
+        {
+          "floor": 100,
+          "x": 620,
+          "y": 506,
+          "index": 27
+        },
+        {
+          "floor": 100,
+          "x": 616,
+          "y": 511,
+          "index": 28
+        },
+        {
+          "floor": 100,
+          "x": 614,
+          "y": 515,
+          "index": 29
+        },
+        {
+          "floor": 100,
+          "x": 614,
+          "y": 519,
+          "index": 30
+        },
+        {
+          "floor": 100,
+          "x": 615,
+          "y": 524,
+          "index": 31
+        },
+        {
+          "floor": 100,
+          "x": 616,
+          "y": 529,
+          "index": 32
+        },
+        {
+          "floor": 100,
+          "x": 616,
+          "y": 532,
+          "index": 33
+        },
+        {
+          "floor": 100,
+          "x": 615,
+          "y": 536,
+          "index": 34
+        },
+        {
+          "floor": 100,
+          "x": 613,
+          "y": 537,
+          "index": 35
+        },
+        {
+          "floor": 100,
+          "x": 608,
+          "y": 536,
+          "index": 36
+        },
+        {
+          "floor": 100,
+          "x": 604,
+          "y": 536,
+          "index": 37
+        },
+        {
+          "floor": 100,
+          "x": 600,
+          "y": 538,
+          "index": 38
+        },
+        {
+          "floor": 100,
+          "x": 600,
+          "y": 539,
+          "index": 39
+        },
+        {
+          "floor": 100,
+          "x": 599,
+          "y": 542,
+          "index": 40
+        },
+        {
+          "floor": 100,
+          "x": 599,
+          "y": 547,
+          "index": 41
+        },
+        {
+          "floor": 100,
+          "x": 599,
+          "y": 548,
+          "index": 42
+        },
+        {
+          "floor": 100,
+          "x": 599,
+          "y": 552,
+          "index": 43
+        },
+        {
+          "floor": 100,
+          "x": 599,
+          "y": 553,
+          "index": 44
+        },
+        {
+          "floor": 100,
+          "x": 600,
+          "y": 557,
+          "index": 45
+        },
+        {
+          "floor": 100,
+          "x": 602,
+          "y": 559,
+          "index": 46
+        },
+        {
+          "floor": 100,
+          "x": 605,
+          "y": 562,
+          "index": 47
+        },
+        {
+          "floor": 100,
+          "x": 607,
+          "y": 562,
+          "index": 48
+        },
+        {
+          "floor": 1040,
+          "x": 25,
+          "y": 43,
+          "index": 50
+        },
+        {
+          "floor": 1040,
+          "x": 26,
+          "y": 43,
+          "index": 51
+        },
+        {
+          "floor": 1040,
+          "x": 30,
+          "y": 45,
+          "index": 52
+        },
+        {
+          "floor": 1040,
+          "x": 33,
+          "y": 46,
+          "index": 53
+        },
+        {
+          "floor": 1040,
+          "x": 34,
+          "y": 47,
+          "index": 54
+        },
+        {
+          "floor": 1040,
+          "x": 36,
+          "y": 48,
+          "index": 55
+        },
+        {
+          "floor": 1040,
+          "x": 37,
+          "y": 48,
+          "index": 56
+        },
+        {
+          "floor": 1040,
+          "x": 41,
+          "y": 49,
+          "index": 57
+        },
+        {
+          "floor": 1040,
+          "x": 45,
+          "y": 49,
+          "index": 58
+        },
+        {
+          "floor": 1040,
+          "x": 48,
+          "y": 51,
+          "index": 59
+        },
+        {
+          "floor": 1040,
+          "x": 49,
+          "y": 49,
+          "index": 60
+        },
+        {
+          "floor": 1040,
+          "x": 51,
+          "y": 48,
+          "index": 61
+        },
+        {
+          "floor": 1040,
+          "x": 53,
+          "y": 47,
+          "index": 62
+        },
+        {
+          "floor": 1040,
+          "x": 57,
+          "y": 47,
+          "index": 63
+        },
+        {
+          "floor": 1040,
+          "x": 60,
+          "y": 47,
+          "index": 64
+        },
+        {
+          "floor": 1040,
+          "x": 62,
+          "y": 48,
+          "index": 65
+        },
+        {
+          "floor": 1040,
+          "x": 63,
+          "y": 49,
+          "index": 66
+        },
+        {
+          "floor": 1040,
+          "x": 64,
+          "y": 49,
+          "index": 67
+        },
+        {
+          "floor": 1040,
+          "x": 64,
+          "y": 50,
+          "index": 68
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 91,
+        "y": 99,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 99,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 96,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 95,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 94,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 74,
+        "y": 96,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 99,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 102,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 68,
+        "y": 103,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 104,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 65,
+        "y": 104,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 106,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 108,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 111,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 112,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 113,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 116,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 10000,
+        "onTimeout": 17,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 637,
+        "y": 492,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 635,
+        "y": 494,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 631,
+        "y": 496,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 627,
+        "y": 499,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 625,
+        "y": 501,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 623,
+        "y": 502,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 620,
+        "y": 506,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 511,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 614,
+        "y": 515,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 614,
+        "y": 519,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 615,
+        "y": 524,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 529,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 532,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 615,
+        "y": 536,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 613,
+        "y": 537,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 608,
+        "y": 536,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 604,
+        "y": 536,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 600,
+        "y": 538,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 600,
+        "y": 539,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 542,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 547,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 548,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 552,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 553,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 600,
+        "y": 557,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 602,
+        "y": 559,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 605,
+        "y": 562,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 607,
+        "y": 562,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 1040,
+        "timeout": 10000,
+        "onTimeout": 46,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 43,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 43,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 45,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 46,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 36,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 45,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 48,
+        "y": 51,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 50,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "到了！如没有机暴请换服务器试试！"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "assaPrint",
+        "text": "请大家多多支持Assa外挂！登陆bbs.etplay.com有更新的脚本下载！"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73
+    ]
+  },
+  {
+    "id": "trial-7bf425ac4b045d32ac210c19",
+    "title": "找机暴—风庄(风城传送师)",
+    "sourcePaths": [
+      "『找机暴』/找机暴—风庄(风城传送师).TXT"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 5,
+      "checkpoints": [
+        {
+          "floor": 704,
+          "x": 103,
+          "y": 104,
+          "index": 29
+        },
+        {
+          "floor": 704,
+          "x": 101,
+          "y": 104,
+          "index": 30
+        },
+        {
+          "floor": 704,
+          "x": 99,
+          "y": 104,
+          "index": 31
+        },
+        {
+          "floor": 704,
+          "x": 97,
+          "y": 101,
+          "index": 32
+        },
+        {
+          "floor": 704,
+          "x": 97,
+          "y": 100,
+          "index": 33
+        },
+        {
+          "floor": 704,
+          "x": 96,
+          "y": 99,
+          "index": 34
+        },
+        {
+          "floor": 704,
+          "x": 95,
+          "y": 97,
+          "index": 35
+        },
+        {
+          "floor": 704,
+          "x": 93,
+          "y": 97,
+          "index": 36
+        },
+        {
+          "floor": 704,
+          "x": 90,
+          "y": 94,
+          "index": 37
+        },
+        {
+          "floor": 704,
+          "x": 88,
+          "y": 97,
+          "index": 38
+        },
+        {
+          "floor": 704,
+          "x": 89,
+          "y": 96,
+          "index": 39
+        },
+        {
+          "floor": 704,
+          "x": 89,
+          "y": 95,
+          "index": 40
+        },
+        {
+          "floor": 704,
+          "x": 87,
+          "y": 92,
+          "index": 41
+        },
+        {
+          "floor": 704,
+          "x": 86,
+          "y": 90,
+          "index": 42
+        },
+        {
+          "floor": 704,
+          "x": 84,
+          "y": 88,
+          "index": 43
+        },
+        {
+          "floor": 704,
+          "x": 83,
+          "y": 87,
+          "index": 44
+        },
+        {
+          "floor": 704,
+          "x": 80,
+          "y": 86,
+          "index": 45
+        },
+        {
+          "floor": 704,
+          "x": 75,
+          "y": 84,
+          "index": 46
+        },
+        {
+          "floor": 704,
+          "x": 73,
+          "y": 81,
+          "index": 47
+        },
+        {
+          "floor": 704,
+          "x": 73,
+          "y": 76,
+          "index": 48
+        },
+        {
+          "floor": 704,
+          "x": 73,
+          "y": 74,
+          "index": 49
+        },
+        {
+          "floor": 704,
+          "x": 73,
+          "y": 73,
+          "index": 50
+        },
+        {
+          "floor": 704,
+          "x": 74,
+          "y": 71,
+          "index": 51
+        },
+        {
+          "floor": 704,
+          "x": 77,
+          "y": 68,
+          "index": 52
+        },
+        {
+          "floor": 704,
+          "x": 78,
+          "y": 68,
+          "index": 53
+        },
+        {
+          "floor": 704,
+          "x": 81,
+          "y": 67,
+          "index": 54
+        },
+        {
+          "floor": 704,
+          "x": 85,
+          "y": 66,
+          "index": 55
+        },
+        {
+          "floor": 704,
+          "x": 87,
+          "y": 65,
+          "index": 56
+        },
+        {
+          "floor": 704,
+          "x": 94,
+          "y": 63,
+          "index": 57
+        },
+        {
+          "floor": 704,
+          "x": 98,
+          "y": 63,
+          "index": 58
+        },
+        {
+          "floor": 704,
+          "x": 103,
+          "y": 64,
+          "index": 59
+        },
+        {
+          "floor": 704,
+          "x": 108,
+          "y": 66,
+          "index": 60
+        },
+        {
+          "floor": 704,
+          "x": 114,
+          "y": 68,
+          "index": 61
+        },
+        {
+          "floor": 704,
+          "x": 115,
+          "y": 69,
+          "index": 62
+        },
+        {
+          "floor": 704,
+          "x": 119,
+          "y": 71,
+          "index": 63
+        },
+        {
+          "floor": 704,
+          "x": 120,
+          "y": 72,
+          "index": 64
+        },
+        {
+          "floor": 704,
+          "x": 124,
+          "y": 74,
+          "index": 65
+        },
+        {
+          "floor": 704,
+          "x": 129,
+          "y": 77,
+          "index": 66
+        },
+        {
+          "floor": 704,
+          "x": 133,
+          "y": 79,
+          "index": 67
+        },
+        {
+          "floor": 704,
+          "x": 134,
+          "y": 80,
+          "index": 68
+        },
+        {
+          "floor": 704,
+          "x": 139,
+          "y": 82,
+          "index": 69
+        },
+        {
+          "floor": 704,
+          "x": 140,
+          "y": 82,
+          "index": 70
+        },
+        {
+          "floor": 704,
+          "x": 145,
+          "y": 84,
+          "index": 71
+        },
+        {
+          "floor": 704,
+          "x": 146,
+          "y": 85,
+          "index": 72
+        },
+        {
+          "floor": 704,
+          "x": 149,
+          "y": 86,
+          "index": 73
+        },
+        {
+          "floor": 704,
+          "x": 150,
+          "y": 87,
+          "index": 74
+        },
+        {
+          "floor": 704,
+          "x": 154,
+          "y": 89,
+          "index": 75
+        },
+        {
+          "floor": 704,
+          "x": 155,
+          "y": 90,
+          "index": 76
+        },
+        {
+          "floor": 704,
+          "x": 159,
+          "y": 92,
+          "index": 77
+        },
+        {
+          "floor": 704,
+          "x": 167,
+          "y": 93,
+          "index": 78
+        },
+        {
+          "floor": 704,
+          "x": 168,
+          "y": 94,
+          "index": 79
+        },
+        {
+          "floor": 704,
+          "x": 172,
+          "y": 95,
+          "index": 80
+        },
+        {
+          "floor": 704,
+          "x": 173,
+          "y": 96,
+          "index": 81
+        },
+        {
+          "floor": 704,
+          "x": 177,
+          "y": 97,
+          "index": 82
+        },
+        {
+          "floor": 704,
+          "x": 179,
+          "y": 98,
+          "index": 83
+        },
+        {
+          "floor": 704,
+          "x": 180,
+          "y": 99,
+          "index": 84
+        },
+        {
+          "floor": 704,
+          "x": 182,
+          "y": 102,
+          "index": 85
+        },
+        {
+          "floor": 704,
+          "x": 183,
+          "y": 103,
+          "index": 86
+        },
+        {
+          "floor": 704,
+          "x": 184,
+          "y": 105,
+          "index": 87
+        },
+        {
+          "floor": 704,
+          "x": 185,
+          "y": 106,
+          "index": 88
+        },
+        {
+          "floor": 704,
+          "x": 188,
+          "y": 110,
+          "index": 89
+        },
+        {
+          "floor": 704,
+          "x": 189,
+          "y": 111,
+          "index": 90
+        },
+        {
+          "floor": 704,
+          "x": 191,
+          "y": 114,
+          "index": 91
+        },
+        {
+          "floor": 704,
+          "x": 195,
+          "y": 117,
+          "index": 92
+        },
+        {
+          "floor": 704,
+          "x": 196,
+          "y": 118,
+          "index": 93
+        },
+        {
+          "floor": 704,
+          "x": 201,
+          "y": 122,
+          "index": 94
+        },
+        {
+          "floor": 704,
+          "x": 202,
+          "y": 123,
+          "index": 95
+        },
+        {
+          "floor": 704,
+          "x": 205,
+          "y": 126,
+          "index": 96
+        },
+        {
+          "floor": 704,
+          "x": 208,
+          "y": 131,
+          "index": 97
+        },
+        {
+          "floor": 704,
+          "x": 211,
+          "y": 136,
+          "index": 98
+        },
+        {
+          "floor": 704,
+          "x": 212,
+          "y": 137,
+          "index": 99
+        },
+        {
+          "floor": 704,
+          "x": 213,
+          "y": 140,
+          "index": 100
+        },
+        {
+          "floor": 704,
+          "x": 218,
+          "y": 142,
+          "index": 101
+        },
+        {
+          "floor": 704,
+          "x": 221,
+          "y": 147,
+          "index": 102
+        },
+        {
+          "floor": 704,
+          "x": 224,
+          "y": 150,
+          "index": 103
+        },
+        {
+          "floor": 704,
+          "x": 231,
+          "y": 151,
+          "index": 104
+        },
+        {
+          "floor": 704,
+          "x": 234,
+          "y": 156,
+          "index": 105
+        },
+        {
+          "floor": 704,
+          "x": 237,
+          "y": 161,
+          "index": 106
+        },
+        {
+          "floor": 704,
+          "x": 240,
+          "y": 167,
+          "index": 107
+        },
+        {
+          "floor": 704,
+          "x": 241,
+          "y": 170,
+          "index": 108
+        },
+        {
+          "floor": 704,
+          "x": 242,
+          "y": 171,
+          "index": 109
+        },
+        {
+          "floor": 704,
+          "x": 246,
+          "y": 174,
+          "index": 110
+        },
+        {
+          "floor": 704,
+          "x": 247,
+          "y": 175,
+          "index": 111
+        },
+        {
+          "floor": 704,
+          "x": 251,
+          "y": 177,
+          "index": 112
+        },
+        {
+          "floor": 704,
+          "x": 256,
+          "y": 179,
+          "index": 113
+        },
+        {
+          "floor": 704,
+          "x": 258,
+          "y": 179,
+          "index": 114
+        },
+        {
+          "floor": 704,
+          "x": 261,
+          "y": 179,
+          "index": 115
+        },
+        {
+          "floor": 704,
+          "x": 266,
+          "y": 184,
+          "index": 116
+        },
+        {
+          "floor": 704,
+          "x": 268,
+          "y": 188,
+          "index": 117
+        },
+        {
+          "floor": 704,
+          "x": 268,
+          "y": 189,
+          "index": 118
+        },
+        {
+          "floor": 704,
+          "x": 269,
+          "y": 194,
+          "index": 119
+        },
+        {
+          "floor": 704,
+          "x": 269,
+          "y": 195,
+          "index": 120
+        },
+        {
+          "floor": 704,
+          "x": 271,
+          "y": 201,
+          "index": 121
+        },
+        {
+          "floor": 704,
+          "x": 273,
+          "y": 206,
+          "index": 122
+        },
+        {
+          "floor": 704,
+          "x": 273,
+          "y": 208,
+          "index": 123
+        },
+        {
+          "floor": 704,
+          "x": 273,
+          "y": 209,
+          "index": 124
+        },
+        {
+          "floor": 704,
+          "x": 275,
+          "y": 212,
+          "index": 125
+        },
+        {
+          "floor": 704,
+          "x": 277,
+          "y": 216,
+          "index": 126
+        },
+        {
+          "floor": 704,
+          "x": 278,
+          "y": 217,
+          "index": 127
+        },
+        {
+          "floor": 704,
+          "x": 279,
+          "y": 219,
+          "index": 128
+        },
+        {
+          "floor": 704,
+          "x": 280,
+          "y": 221,
+          "index": 129
+        },
+        {
+          "floor": 704,
+          "x": 283,
+          "y": 226,
+          "index": 130
+        },
+        {
+          "floor": 704,
+          "x": 285,
+          "y": 231,
+          "index": 131
+        },
+        {
+          "floor": 704,
+          "x": 286,
+          "y": 232,
+          "index": 132
+        },
+        {
+          "floor": 704,
+          "x": 286,
+          "y": 236,
+          "index": 133
+        },
+        {
+          "floor": 704,
+          "x": 286,
+          "y": 239,
+          "index": 134
+        },
+        {
+          "floor": 704,
+          "x": 287,
+          "y": 241,
+          "index": 135
+        },
+        {
+          "floor": 704,
+          "x": 288,
+          "y": 242,
+          "index": 136
+        },
+        {
+          "floor": 704,
+          "x": 290,
+          "y": 245,
+          "index": 137
+        },
+        {
+          "floor": 704,
+          "x": 291,
+          "y": 247,
+          "index": 138
+        },
+        {
+          "floor": 704,
+          "x": 294,
+          "y": 249,
+          "index": 139
+        },
+        {
+          "floor": 704,
+          "x": 295,
+          "y": 250,
+          "index": 140
+        },
+        {
+          "floor": 704,
+          "x": 298,
+          "y": 254,
+          "index": 141
+        },
+        {
+          "floor": 704,
+          "x": 302,
+          "y": 257,
+          "index": 142
+        },
+        {
+          "floor": 704,
+          "x": 303,
+          "y": 257,
+          "index": 143
+        },
+        {
+          "floor": 704,
+          "x": 309,
+          "y": 259,
+          "index": 144
+        },
+        {
+          "floor": 704,
+          "x": 313,
+          "y": 262,
+          "index": 145
+        },
+        {
+          "floor": 704,
+          "x": 313,
+          "y": 263,
+          "index": 146
+        },
+        {
+          "floor": 704,
+          "x": 312,
+          "y": 267,
+          "index": 147
+        },
+        {
+          "floor": 704,
+          "x": 310,
+          "y": 269,
+          "index": 148
+        },
+        {
+          "floor": 704,
+          "x": 309,
+          "y": 271,
+          "index": 149
+        },
+        {
+          "floor": 9030,
+          "x": 82,
+          "y": 20,
+          "index": 151
+        },
+        {
+          "floor": 9030,
+          "x": 79,
+          "y": 21,
+          "index": 152
+        },
+        {
+          "floor": 9030,
+          "x": 78,
+          "y": 22,
+          "index": 153
+        },
+        {
+          "floor": 9030,
+          "x": 75,
+          "y": 25,
+          "index": 154
+        },
+        {
+          "floor": 9030,
+          "x": 72,
+          "y": 28,
+          "index": 155
+        },
+        {
+          "floor": 9030,
+          "x": 68,
+          "y": 29,
+          "index": 156
+        },
+        {
+          "floor": 9030,
+          "x": 67,
+          "y": 29,
+          "index": 157
+        },
+        {
+          "floor": 9030,
+          "x": 63,
+          "y": 28,
+          "index": 158
+        },
+        {
+          "floor": 9030,
+          "x": 60,
+          "y": 28,
+          "index": 159
+        },
+        {
+          "floor": 9030,
+          "x": 58,
+          "y": 29,
+          "index": 160
+        },
+        {
+          "floor": 9030,
+          "x": 54,
+          "y": 31,
+          "index": 161
+        },
+        {
+          "floor": 9030,
+          "x": 51,
+          "y": 32,
+          "index": 162
+        },
+        {
+          "floor": 9030,
+          "x": 45,
+          "y": 34,
+          "index": 163
+        },
+        {
+          "floor": 9030,
+          "x": 43,
+          "y": 35,
+          "index": 164
+        },
+        {
+          "floor": 9030,
+          "x": 42,
+          "y": 36,
+          "index": 165
+        },
+        {
+          "floor": 9030,
+          "x": 41,
+          "y": 37,
+          "index": 166
+        },
+        {
+          "floor": 9030,
+          "x": 42,
+          "y": 41,
+          "index": 167
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "感谢使用蓝蓝DE天的脚本！下载更新的脚本请登陆Ｂｂｓ.EtPlay.Ｃｏｍ。"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 89,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 88,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 87,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 84,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 83,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 81,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 80,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 78,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 77,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 75,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 73,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 69,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 66,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 64,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 60,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 59,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 56,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 52,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 51,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 704,
+        "timeout": 5000,
+        "onTimeout": 25,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 104,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 101,
+        "y": 104,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 104,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 97,
+        "y": 101,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 97,
+        "y": 100,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 99,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 97,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 93,
+        "y": 97,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 90,
+        "y": 94,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 97,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 96,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 95,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 87,
+        "y": 92,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 86,
+        "y": 90,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 84,
+        "y": 88,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 83,
+        "y": 87,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 86,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 75,
+        "y": 84,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 81,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 76,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 74,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 73,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 74,
+        "y": 71,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 77,
+        "y": 68,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 68,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 67,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 66,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 87,
+        "y": 65,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 94,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 64,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 66,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 68,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 115,
+        "y": 69,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 119,
+        "y": 71,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 120,
+        "y": 72,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 124,
+        "y": 74,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 129,
+        "y": 77,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 133,
+        "y": 79,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 134,
+        "y": 80,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 139,
+        "y": 82,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 140,
+        "y": 82,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 145,
+        "y": 84,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 146,
+        "y": 85,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 149,
+        "y": 86,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 150,
+        "y": 87,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 154,
+        "y": 89,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 155,
+        "y": 90,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 159,
+        "y": 92,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 167,
+        "y": 93,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 168,
+        "y": 94,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 95,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 173,
+        "y": 96,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 177,
+        "y": 97,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 179,
+        "y": 98,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 180,
+        "y": 99,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 182,
+        "y": 102,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 183,
+        "y": 103,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 184,
+        "y": 105,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 185,
+        "y": 106,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 188,
+        "y": 110,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 189,
+        "y": 111,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 191,
+        "y": 114,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 195,
+        "y": 117,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 196,
+        "y": 118,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 201,
+        "y": 122,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 202,
+        "y": 123,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 205,
+        "y": 126,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 208,
+        "y": 131,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 211,
+        "y": 136,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 212,
+        "y": 137,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 213,
+        "y": 140,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 218,
+        "y": 142,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 221,
+        "y": 147,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 224,
+        "y": 150,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 231,
+        "y": 151,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 234,
+        "y": 156,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 237,
+        "y": 161,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 240,
+        "y": 167,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 241,
+        "y": 170,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 242,
+        "y": 171,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 246,
+        "y": 174,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 247,
+        "y": 175,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 251,
+        "y": 177,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 256,
+        "y": 179,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 258,
+        "y": 179,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 261,
+        "y": 179,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 266,
+        "y": 184,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 268,
+        "y": 188,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 268,
+        "y": 189,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 269,
+        "y": 194,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 269,
+        "y": 195,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 271,
+        "y": 201,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 273,
+        "y": 206,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 273,
+        "y": 208,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 273,
+        "y": 209,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 275,
+        "y": 212,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 277,
+        "y": 216,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 278,
+        "y": 217,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 279,
+        "y": 219,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 280,
+        "y": 221,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 283,
+        "y": 226,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 285,
+        "y": 231,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 232,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 236,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 239,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 241,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 288,
+        "y": 242,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 290,
+        "y": 245,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 291,
+        "y": 247,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 294,
+        "y": 249,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 295,
+        "y": 250,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 298,
+        "y": 254,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 302,
+        "y": 257,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 303,
+        "y": 257,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 309,
+        "y": 259,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 313,
+        "y": 262,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 313,
+        "y": 263,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 312,
+        "y": 267,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 310,
+        "y": 269,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 309,
+        "y": 271,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 9030,
+        "timeout": 5000,
+        "onTimeout": 147,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 20,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 21,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 22,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 75,
+        "y": 25,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 28,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 68,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 28,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 28,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 58,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 31,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 32,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 45,
+        "y": 34,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 36,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 37,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 41,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "到了，如机暴不在换服务器试试。"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170
+    ]
+  },
+  {
+    "id": "trial-e7c26f1dffd7e8a583929ae0",
+    "title": "找机暴—鱼村",
+    "sourcePaths": [
+      "『找机暴』/找机暴—鱼村.TXT"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "nearpos": {
+      "index": 2,
+      "checkpoints": [
+        {
+          "floor": 100,
+          "x": 80,
+          "y": 614,
+          "index": 17
+        },
+        {
+          "floor": 100,
+          "x": 81,
+          "y": 611,
+          "index": 18
+        },
+        {
+          "floor": 100,
+          "x": 81,
+          "y": 609,
+          "index": 19
+        },
+        {
+          "floor": 100,
+          "x": 81,
+          "y": 606,
+          "index": 20
+        },
+        {
+          "floor": 100,
+          "x": 80,
+          "y": 602,
+          "index": 21
+        },
+        {
+          "floor": 100,
+          "x": 79,
+          "y": 600,
+          "index": 22
+        },
+        {
+          "floor": 100,
+          "x": 78,
+          "y": 598,
+          "index": 23
+        },
+        {
+          "floor": 100,
+          "x": 77,
+          "y": 596,
+          "index": 24
+        },
+        {
+          "floor": 100,
+          "x": 76,
+          "y": 593,
+          "index": 25
+        },
+        {
+          "floor": 100,
+          "x": 76,
+          "y": 590,
+          "index": 26
+        },
+        {
+          "floor": 100,
+          "x": 75,
+          "y": 589,
+          "index": 27
+        },
+        {
+          "floor": 100,
+          "x": 72,
+          "y": 587,
+          "index": 28
+        },
+        {
+          "floor": 2030,
+          "x": 62,
+          "y": 63,
+          "index": 30
+        },
+        {
+          "floor": 2030,
+          "x": 60,
+          "y": 63,
+          "index": 31
+        },
+        {
+          "floor": 2030,
+          "x": 60,
+          "y": 62,
+          "index": 32
+        },
+        {
+          "floor": 2030,
+          "x": 59,
+          "y": 60,
+          "index": 33
+        },
+        {
+          "floor": 2030,
+          "x": 59,
+          "y": 58,
+          "index": 34
+        },
+        {
+          "floor": 2030,
+          "x": 59,
+          "y": 55,
+          "index": 35
+        },
+        {
+          "floor": 2030,
+          "x": 59,
+          "y": 54,
+          "index": 36
+        },
+        {
+          "floor": 2030,
+          "x": 59,
+          "y": 51,
+          "index": 37
+        },
+        {
+          "floor": 2030,
+          "x": 58,
+          "y": 49,
+          "index": 38
+        },
+        {
+          "floor": 2030,
+          "x": 57,
+          "y": 47,
+          "index": 39
+        },
+        {
+          "floor": 2030,
+          "x": 57,
+          "y": 45,
+          "index": 40
+        },
+        {
+          "floor": 2030,
+          "x": 57,
+          "y": 42,
+          "index": 41
+        },
+        {
+          "floor": 2030,
+          "x": 57,
+          "y": 40,
+          "index": 42
+        },
+        {
+          "floor": 2030,
+          "x": 57,
+          "y": 39,
+          "index": 43
+        },
+        {
+          "floor": 2030,
+          "x": 55,
+          "y": 37,
+          "index": 44
+        },
+        {
+          "floor": 2030,
+          "x": 54,
+          "y": 34,
+          "index": 45
+        },
+        {
+          "floor": 2030,
+          "x": 52,
+          "y": 32,
+          "index": 46
+        },
+        {
+          "floor": 2030,
+          "x": 52,
+          "y": 29,
+          "index": 47
+        },
+        {
+          "floor": 2030,
+          "x": 52,
+          "y": 26,
+          "index": 48
+        },
+        {
+          "floor": 2030,
+          "x": 53,
+          "y": 24,
+          "index": 49
+        },
+        {
+          "floor": 2030,
+          "x": 55,
+          "y": 21,
+          "index": 50
+        },
+        {
+          "floor": 2030,
+          "x": 56,
+          "y": 18,
+          "index": 51
+        },
+        {
+          "floor": 2030,
+          "x": 58,
+          "y": 15,
+          "index": 52
+        },
+        {
+          "floor": 2030,
+          "x": 61,
+          "y": 15,
+          "index": 53
+        },
+        {
+          "floor": 2030,
+          "x": 62,
+          "y": 16,
+          "index": 54
+        },
+        {
+          "floor": 2030,
+          "x": 64,
+          "y": 16,
+          "index": 55
+        }
+      ]
+    },
+    "steps": [
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "assaQuickBattle",
+        "enabled": true
+      },
+      {
+        "kind": "assaNearPos"
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 57,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 56,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 50,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 65,
+        "y": 48,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 45,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 42,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 41,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 38,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 74,
+        "y": 35,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 5000,
+        "onTimeout": 12,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 614,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 611,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 609,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 606,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 602,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 600,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 598,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 77,
+        "y": 596,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 593,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 590,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 75,
+        "y": 589,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 587,
+        "timeout": 5000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 2030,
+        "timeout": 5000,
+        "onTimeout": 25,
+        "relative": true
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 63,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 62,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 60,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 58,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 55,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 54,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 51,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 58,
+        "y": 49,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 47,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 45,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 42,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 40,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 39,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 37,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 34,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 32,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 29,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 26,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 24,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 21,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 18,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 58,
+        "y": 15,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 15,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 16,
+        "timeout": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 16,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaPrint",
+        "text": "到了！如没有机暴请换服务器试试！"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58
+    ]
+  },
+  {
     "id": "trial-2d6a0ee2aa3112792d108ddd",
     "title": "自动判断改MM名",
     "sourcePaths": [

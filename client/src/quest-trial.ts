@@ -9,6 +9,7 @@ export interface QuestTrial {
   group: "stw" | "assa";
   start: RoutePoint | null;
   floor: number | null;
+  nearpos?: { index: number; checkpoints: readonly (RoutePoint & {index:number})[] };
   steps: readonly QuestStep[];
   lines: readonly number[];
 }
@@ -38,9 +39,36 @@ export async function runQuestTrial(
     throw new Error(`请先到地图 ${trial.floor} 再启动脚本`);
   }
 
+  const resolveNearpos = trial.nearpos ? async () => {
+    const spec = trial.nearpos!;
+    const current = port.view();
+    if (!current) throw new Error("角色已离开游戏");
+    if (!Number.isInteger(spec.index) || trial.steps[spec.index]?.kind !== "assaNearPos" || !spec.checkpoints.length) throw new Error("nearpos 检查点无效");
+    let selected = -1;
+    await retryQuestRouteAfterBattle(async () => {
+      notice?.("正在规划本地图的路线检查点…");
+      const route = await plan();
+      if (!route.ok) throw new Error(route.message || "当前地图没有可达的路线检查点");
+      const checkpoint = spec.checkpoints[route.candidate];
+      const endpoint = route.segments?.at(-1)?.to ?? route.origin;
+      const step = checkpoint && trial.steps[checkpoint.index];
+      const now = port.view();
+      if (!checkpoint || !now || !Number.isInteger(checkpoint.index) || checkpoint.index <= spec.index || step?.kind !== "walk" ||
+          checkpoint.floor !== now.floor || checkpoint.x !== step.x || checkpoint.y !== step.y ||
+          endpoint.floor !== checkpoint.floor || endpoint.x !== checkpoint.x || endpoint.y !== checkpoint.y ||
+          route.segments?.some(segment => segment.kind !== "walk" || segment.from.floor !== checkpoint.floor || segment.to.floor !== checkpoint.floor)) {
+        throw new Error("服务端返回的路线检查点无效");
+      }
+      // The outer runner owns and cleans up staged settings. Its route subtask
+      // must not release them when it reaches the selected checkpoint.
+      await runQuestRoute(route.segments ?? [], route.origin, {...port,stop() {}}, signal);
+      selected = checkpoint.index;
+    }, port, signal, () => notice?.("战斗中，结束后继续前往路线检查点…"));
+    return selected;
+  } : undefined;
   await runQuestSteps(trial.steps, port, signal, (index) => {
     notice?.(`原脚本第 ${trial.lines[index]} 行 · 第 ${index+1} / ${trial.steps.length} 步`);
-  }, trial.lines, requestResume);
+  }, trial.lines, requestResume, resolveNearpos);
   const arrived = port.view();
   if (!arrived) throw new Error("角色已离开游戏");
   return arrived;

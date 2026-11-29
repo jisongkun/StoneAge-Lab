@@ -556,3 +556,35 @@ func TestGeneratedTravelCheckpoints(t *testing.T) {
 		}
 	}
 }
+
+func TestQuestRouteNearposOnlySelectsCurrentFloor(t *testing.T) {
+	const key = "trial-test-nearpos-checkpoints"
+	generatedTrialCheckpoints[key] = []data.RoutePoint{{Floor: 1400, X: 70, Y: 92}, {Floor: 2009, X: 25, Y: 37}}
+	t.Cleanup(func() { delete(generatedTrialCheckpoints, key) })
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routenearpos", 2009, 25, 36)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 75, key)
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Candidate != 1 || len(result.Segments) != 1 || result.Segments[0].To != (proto.RoutePoint{Floor: 2009, X: 25, Y: 37}) {
+		t.Fatalf("expected same-floor checkpoint at original index 1: %+v", result)
+	}
+}
+
+func TestQuestRouteNearposRejectsOtherFloors(t *testing.T) {
+	const key = "trial-test-nearpos-wrong-floor"
+	generatedTrialCheckpoints[key] = []data.RoutePoint{{Floor: 1400, X: 70, Y: 92}}
+	t.Cleanup(func() { delete(generatedTrialCheckpoints, key) })
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routewrongfloor", 2009, 25, 36)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 76, key)
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || result.OK || result.Message != "未找到可用路线" {
+		t.Fatalf("expected no same-floor checkpoint: %+v", result)
+	}
+}

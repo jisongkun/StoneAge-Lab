@@ -59,3 +59,24 @@ test('rejects missing identity and mismatched line provenance', () => {
   const b=file('b'); b.candidate.lines.pop();
   assert.throws(()=>buildCatalog([{files:[b]}]),/program/);
 });
+
+test('nearpos checkpoints require explicit map anchors and do not skip actions', () => {
+  const steps=[{kind:'assaQuickBattle',enabled:true},{kind:'assaNearPos'},
+    {kind:'walk',x:90,y:90,timeout:5000}, {kind:'waitmap',floor:200,timeout:5000,onTimeout:2},
+    {kind:'walk',x:10,y:11,timeout:5000},{kind:'walk',x:12,y:13,timeout:5000},
+    {kind:'say',text:'与 NPC 对话'}, {kind:'walk',x:15,y:16,timeout:5000},{kind:'end'}];
+  const [entry]=buildCatalog([{files:[file('near.txt',steps,'assa')]}]);
+  assert.equal(entry.start,null);
+  assert.deepEqual(entry.nearpos,{index:1,checkpoints:[
+    {floor:200,x:10,y:11,index:4},{floor:200,x:12,y:13,index:5},
+  ]});
+  const output=render([entry]);
+  assert.match(output.go,/generatedTrialCheckpoints/);
+  assert.match(output.go,/Floor: 200, X: 10, Y: 11/);
+});
+
+test('nearpos without provable checkpoints, or with unsafe prefix control flow, is excluded', () => {
+  const unanchored=[{kind:'assaNearPos'},{kind:'walk',x:2,y:3,timeout:5000},{kind:'end'}];
+  const unsafe=[{kind:'goto',target:1},{kind:'assaNearPos'},{kind:'waitmap',floor:200,timeout:5000},{kind:'walk',x:1,y:2,timeout:5000},{kind:'end'}];
+  assert.deepEqual(buildCatalog([{files:[file('a',unanchored,'assa'),file('b',unsafe,'assa')]}]),[]);
+});
