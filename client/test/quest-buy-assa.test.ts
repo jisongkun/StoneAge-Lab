@@ -135,3 +135,15 @@ test('runner refuses forged out-of-range buy steps before sending', async () => 
     assert.equal(g.buys.length, 0);
   }
 });
+
+test('print preserves the verified shop through buying and walking but not a replaced window', async () => {
+  const g = game(), messages: string[] = [];
+  g.port.printNotice = text => {messages.push(text); return true;};
+  await run('say buy\nwaitdlg 巫女,1,5\nprint 准备购买\nbuy 1,1\nprint 已买到\nbuy 1,1\nprint 准备离开\nwalkpos 2,1', g.port);
+  assert.deepEqual(messages, ['准备购买','已买到','准备离开']);
+  assert.equal(g.buys.length, 2); assert.equal(g.closed.length, 1); assert.equal(g.get().x, 2);
+  const replaced = game(); replaced.port.printNotice = () => true;
+  await assert.rejects(run('say buy\nwaitdlg 巫女,1,5\nprint 准备购买\nbuy 1,1', replaced.port,
+    index => {if (index === 3) replaced.set({...replaced.get(), shop:{...shop}});}), /商店/);
+  assert.equal(replaced.buys.length, 0);
+});

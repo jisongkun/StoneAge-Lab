@@ -59,7 +59,16 @@ const CASES = {
   'marinas-manor': { title: '运行渔村到渔村庄园', alias: '鱼村到鱼庄', floor: 2000, x: 61, y: 59, kind: 'travel', end: {floor:2030,x:58,y:56}, expected: '已到达渔村庄园（58,56）', minMoves: 55, floorSequence: [2000,100,2030], entry: {candidate:0, goal:{floor:2000,x:61,y:58}} },
   'marinas-manor-mid': { title: '运行渔村到渔村庄园', alias: '渔村到渔村庄园', floor: 100, x: 80, y: 613, kind: 'travel', end: {floor:2030,x:58,y:56}, expected: '已到达渔村庄园（58,56）', minMoves: 30, floorSequence: [100,2030], entry: {candidate:1, goal:{floor:100,x:79,y:614}} },
   'marinas-manor-stw': { floor: 2000, x: 61, y: 58, kind: 'archive-stw' },
-  'trial-marinas-manor': { floor: 2000, x: 61, y: 59, kind: 'trial-marinas-manor' },
+  'trial-marinas-manor': { floor: 2000, x: 61, y: 59, kind: 'trial', trial: {
+    title:'Ⅳ渔村→渔村庄园', entry:{floor:2000,x:61,y:58}, destination:{floor:2030,x:58,y:56},
+    floors:[2000,100,2030], confirmQuest:'marinas-manor', chats:[
+      '在此特别鸣谢万宇安琦儿鼎力协助！', '在这里遇敌捉艾蜜，之后回加加把艾蜜交给庄董',
+    ],
+  } },
+  'trial-pearl': { floor:5000, x:45, y:49, kind:'trial', relogFloor:31301, trial: {
+    title:'珍珠1（福村）', entry:{floor:5000,x:45,y:48}, destination:{floor:31301,x:11,y:16},
+    floors:[5000,31301], chats:['石器就是我的家，大家都要爱护她', '脚本目标打珍珠的成份1，海底隧道福村一侧35-38鲨鱼'],
+  } },
   'jaja-tamtam': { title: '运行加加村到塔姆塔姆村', alias: '加加到塔姆塔姆村', floor: 3000, x: 89, y: 95, kind: 'travel', end: {floor:3100,x:77,y:77}, expected: '已到达塔姆塔姆村（77,77）', minMoves: 240, floorSequence: [3000,200,3100], entry: {candidate:0, goal:{floor:3000,x:89,y:94}} },
   'samgir-love-tree': { title: '运行萨姆吉尔村到爱情树', alias: '萨村到爱情树', floor: 1000, x: 86, y: 101, kind: 'travel', end: {floor:100,x:411,y:537}, expected: '已到达爱情树（411,537）', minMoves: 200, floorSequence: [1000,100], entry: {candidate:0, goal:{floor:1000,x:86,y:100}} },
   'samgir-white-wolf': { title: '运行去白狼勇士公会', alias: '白狼就职地点', floor: 1000, x: 87, y: 100, kind: 'travel', end: {floor:8216,x:27,y:23}, expected: '已到达白狼勇士公会（27,23）', minMoves: 120, floorSequence: [1000,100,8216], entry: {candidate:0, goal:{floor:1000,x:87,y:99}} },
@@ -385,8 +394,8 @@ async function checkMarinasArchive(page, trace, knownProgram) {
     destination:result.origin, chatLines:chats.length};
 }
 
-async function checkTrialMarinas(page, trace) {
-  const title = 'Ⅳ渔村→渔村庄园';
+async function checkTrial(page, trace, def) {
+  const {title,entry:goal,destination,floors,confirmQuest,chats} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
@@ -396,20 +405,20 @@ async function checkTrialMarinas(page, trace) {
   const request = await waitFor(() => trace.sent.find(m => m.t === 'QuestRouteReq' && /^trial-/.test(m.quest)), 'trial route request');
   const entry = await trace.evt('QuestRouteResult', m => m.request === request.request);
   assert.equal(entry.ok, true, entry.message);
-  assert.deepEqual(entry.origin, {floor:2000,x:61,y:59});
-  assert.deepEqual(entry.segments.at(-1).to, {floor:2000,x:61,y:58});
-  await page.locator(questStatus).filter({hasText:'脚本执行结束 · 地图 2030（58,56）'}).waitFor({timeout:120000});
+  assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
+  assert.deepEqual(entry.segments.at(-1).to, goal);
+  await page.locator(questStatus).filter({hasText:`脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`}).waitFor({timeout:120000});
   const position = await page.evaluate(() => ({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
-  assert.deepEqual(position, {floor:2030,x:58,y:56});
-  await page.evaluate(() => window.sa.app.net.send({t:'QuestRouteReq',quest:'marinas-manor',request:32022}));
-  const confirmed = await trace.evt('QuestRouteResult', m => m.request === 32022 && m.ok);
-  assert.deepEqual(confirmed.origin,position);
-  assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), [2000,100,2030]);
+  assert.deepEqual(position, destination);
+  if (confirmQuest) {
+    await page.evaluate(quest => window.sa.app.net.send({t:'QuestRouteReq',quest,request:32022}),confirmQuest);
+    const confirmed = await trace.evt('QuestRouteResult', m => m.request === 32022 && m.ok);
+    assert.deepEqual(confirmed.origin,position);
+  }
+  assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), floors);
   assert.ok(trace.sent.filter(m => m.t === 'Move').length > 0, 'The trial did not move the character');
-  assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => m.text), [
-    '在此特别鸣谢万宇安琦儿鼎力协助！', '在这里遇敌捉艾蜜，之后回加加把艾蜜交给庄董',
-  ]);
-  return {title, quest:request.quest, entry:entry.origin, destination:confirmed.origin,
+  assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => m.text), chats);
+  return {title, quest:request.quest, entry:entry.origin, destination:position,
     moves:trace.sent.filter(m => m.t === 'Move').length};
 }
 
@@ -995,8 +1004,15 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'trial-marinas-manor') {
-      trial = await checkTrialMarinas(page, trace);
+    if (def.kind === 'trial') {
+      trial = await checkTrial(page, trace, def);
+      initialMoves = trial.moves;
+      if (def.relogFloor !== undefined) {
+        await page.close();
+        page = await context.newPage(); trace = traceSocket(page, errors, port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')), trial.destination);
+      }
     } else if (def.kind === 'archive-stw-probe') {
       archiveStw = await checkStwProbe(page, trace, probe);
       initialMoves = archiveStw.moves;

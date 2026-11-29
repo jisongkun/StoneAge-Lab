@@ -269,7 +269,7 @@ const scenicScript = [
 export function questStepLabel(step: QuestStep): string {
   if (step.kind === "stwAutoEscape") return step.enabled ? "开启跑图自动逃跑" : "关闭跑图自动逃跑";
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
-    delay: "等待", pause: "等待继续", stwNotice: "显示提示", stwClearChat: "清屏", stwMapWait: "设置地图等待", stwRestBattlePet: "收回战宠",
+    delay: "等待", pause: "等待继续", stwNotice: "显示提示", assaPrint: "显示脚本文字", stwClearChat: "清屏", stwMapWait: "设置地图等待", stwRestBattlePet: "收回战宠",
     end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
 }
@@ -306,6 +306,12 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const status = document.createElement("p");
   status.className = "assistant-tool-message";
   status.setAttribute("role", "status");
+  status.setAttribute("style", "white-space: pre-wrap");
+  const scriptNotices = document.createElement("p");
+  scriptNotices.setAttribute("style", "white-space: pre-wrap; overflow-wrap: anywhere");
+  scriptNotices.setAttribute("aria-label", "脚本提示");
+  scriptNotices.hidden = true;
+  let printed: string[] = [];
   let active: AbortController | null = null;
   let activeQuest: QuestPreset | null = null;
   let activeTrial: QuestTrial | null = null;
@@ -431,7 +437,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
   search.addEventListener("input", () => { page = 0; render(); });
   stop.disabled = true;
-  panel.append(heading, description, current, status, stop, resume, search, categories, resultStatus, results, pagingContainer);
+  panel.append(heading, description, current, status, scriptNotices, stop, resume, search, categories, resultStatus, results, pagingContainer);
   parent.prepend(panel);
   render();
 
@@ -447,11 +453,22 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     activeTrial = typeof selection === "string" ? null : selection;
     for (const startButton of starts) startButton.disabled = true;
     current.textContent = typeof selection === "string" ? `正在执行：${names[selection]}` : `正在试运行：${simplified(selection.title)}`;
+    printed = [];
+    scriptNotices.hidden = true;
+    scriptNotices.textContent = "";
     stop.disabled = false;
     try {
+      const withNotices = (port: QuestPort): QuestPort => ({ ...port, printNotice(text) {
+        if (!port.view() || (port.printNotice && !port.printNotice(text))) return false;
+        printed.push(simplified(text));
+        if (printed.length > 20) printed.shift();
+        scriptNotices.hidden = false;
+        scriptNotices.textContent = printed.join("\n");
+        return true;
+      } });
       if (typeof selection !== "string") {
         if (host.inParty()) throw new Error("试运行需要单人，请先离开队伍");
-        const port = host.open(false);
+        const port = withNotices(host.open(false));
         activePort = port;
         const end = await runQuestTrial(selection, port, controller.signal,
           () => host.route(selection.id, port, controller.signal), message => { status.textContent = message; }, requestResume);
@@ -469,7 +486,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       const open = () => {
         solo();
         const port = host.open(quest === "friendship", quest === "bandit");
-        if (quest !== "adult") return port;
+        if (quest !== "adult") return withNotices(port);
         return {
           view() { solo(); return port.view(); },
           walk(x: number, y: number, direct?: boolean) { solo(); return port.walk(x, y, direct); },

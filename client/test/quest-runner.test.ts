@@ -168,3 +168,16 @@ const conditionProgram = parseQuestProgram("label retry\nifmap 1000,-1\nend");
 const conditionTimer = setTimeout(() => conditionLoop.controller.abort(new Error("condition stopped")), 1);
 await assert.rejects(runQuestSteps(conditionProgram.steps, conditionLoop.port, conditionLoop.controller.signal), /condition stopped/);
 clearTimeout(conditionTimer);
+
+{
+  const instance = game(), shown: string[] = [];
+  instance.port.printNotice = text => { shown.push(text); return true; };
+  const resumed: string[] = [];
+  await runQuestSteps([{kind:"assaPrint", text:"出发"}, {kind:"stwNotice", text:"确认\n继续"}, {kind:"end"}], instance.port, instance.controller.signal,
+    undefined, [3, 4, 5], async (_signal, message) => { resumed.push(message!); });
+  assert.deepEqual(shown, ["出发"]);
+  assert.deepEqual(resumed, ["确认\n继续"]);
+  assert.deepEqual(instance.replies, ["stop"]);
+  const unavailable = game();
+  await assert.rejects(runQuestSteps([{kind:"assaPrint", text:"出发"}], unavailable.port, unavailable.controller.signal, undefined, [12]), /第 12 行.*提示/);
+}

@@ -143,3 +143,14 @@ test("keeps whitespace before parentheses for SaSH dialog calls", () => {
     {kind: "button", choice: "OK"},
   ]);
 });
+
+test("imports literal ASSA notices without treating display options as text", async () => {
+  const { parseQuestProgram } = await import("../src/quest-script.ts");
+  assert.deepEqual(parseQuestProgram("' heading\nmsg 请确认起点|然后继续\nprint 脚本起点在【火城】附近\nend"), {
+    steps: [{kind:"stwNotice", text:"请确认起点\n然后继续"}, {kind:"assaPrint", text:"脚本起点在【火城】附近"}, {kind:"end"}],
+    lines: [2, 3, 4],
+  });
+  for (const line of ["msg", "msg $name", "msg 文字'注释", "print", "print hello,4", "print $name", "print x;end", "print x\t y"]) {
+    assert.throws(() => parseQuestProgram("'heading\n" + line), /第 2 行/);
+  }
+});

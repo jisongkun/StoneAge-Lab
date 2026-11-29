@@ -190,3 +190,21 @@ test("manor traffic routes are searchable by their original names and start inde
     }
   } finally { app.restore(); }
 });
+
+test("trial keeps printed text visible while msg waits for continuation", async () => {
+  const original = trialScripts[0];
+  const saved = {steps: original.steps, lines: original.lines, start: original.start, floor: original.floor};
+  Object.assign(original, {steps:[{kind:"assaPrint",text:"先带羽毛"},{kind:"stwNotice",text:"确认起点\n然后继续"},{kind:"end"}], lines:[1,2,3], start:null, floor:null});
+  const app = setup();
+  try {
+    app.find("试运行").dispatch("click");
+    app.find(`试运行${original.title}`).dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(app.root.all().some(e => e.textContent.includes("先带羽毛")));
+    assert.match(app.root.all().find(e => e.className === "assistant-tool-message")!.textContent, /确认起点\n然后继续/);
+    app.find("继续任务").dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(app.root.all().find(e => e.className === "assistant-tool-message")!.textContent, /脚本执行结束/);
+    assert.ok(app.root.all().some(e => e.textContent.includes("先带羽毛")));
+  } finally { app.restore(); Object.assign(original, saved); }
+});

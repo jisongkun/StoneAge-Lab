@@ -193,3 +193,19 @@ test('English CANCEL alias uses the cancel button case insensitively', async () 
     assert.deepEqual(replies,[2]);
   }
 });
+
+test('print preserves the current NPC interaction before and after matching the window', async () => {
+  for (const source of [
+    'dir(2,1)\nprint 正在对话\nwaitdlg ?,0,1\nbutton 确定',
+    'dir(2,1)\nwaitdlg ?,0,1\nprint 已收到对话\nbutton 确定',
+  ]) {
+    let current: QuestView = idle, replies = 0;
+    const messages: string[] = [];
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {},
+      interact: () => { current = {...current, dialog}; return 7; },
+      printNotice: text => { messages.push(text); return true; },
+      reply: () => { replies++; current = {...current, dialog:null}; return true; }};
+    await run(source, port);
+    assert.equal(replies, 1); assert.equal(messages.length, 1);
+  }
+});

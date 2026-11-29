@@ -355,3 +355,18 @@ test('batch counts verified pet skill checks while blocking unverified forms and
   assert.equal(ambiguous.status, 'blocked'); assert.equal(ambiguous.blockers.length, 0); assert.match(ambiguous.reason, /第 1 行/);
  } finally { rmSync(root, {recursive:true, force:true}); }
 });
+
+test("batch accepts literal ASSA notices while blocking variables and command prefixes", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-notices-"));
+  try {
+    const assa = join(root, "assa"), out = join(root, "out"); mkdirSync(assa);
+    writeFileSync(join(assa, "a.txt"), "msg 先带羽毛|然后继续\nprint 脚本起点在火城\nend\n");
+    writeFileSync(join(assa, "b.txt"), "msg $name\nprint 当前$map\nprintx 提示\nmessage 提示\nprint 文字,4\n");
+    execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
+    const [ok, blocked] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
+    assert.equal(ok.status, "candidate");
+    assert.deepEqual(ok.candidate.steps, [{kind:"stwNotice",text:"先带羽毛\n然后继续"},{kind:"assaPrint",text:"脚本起点在火城"},{kind:"end"}]);
+    assert.deepEqual(blocked.blockers.map((line: {line:number}) => line.line), [1,2,3,4,5]);
+    assert.equal(blocked.candidate, undefined);
+  } finally { rmSync(root, {recursive:true, force:true}); }
+});

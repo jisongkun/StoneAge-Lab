@@ -30,6 +30,7 @@ export interface QuestPort {
   setQuickBattle?(enabled: boolean): boolean;
   setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
   clearChat?(): boolean;
+  printNotice?(text: string): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string, color?: number): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
@@ -212,9 +213,9 @@ export async function runQuestSteps(
       const step = steps[index];
       progress?.(index, step);
       signal.throwIfAborted();
-      if (!["label", "delay", "say", "dir", "assaWaitdlg", "assaButton"].includes(step.kind)) observation = null;
-      if (!["label", "delay", "assaButton"].includes(step.kind)) assaMatched = null;
-      if (!["label", "delay", "assaBuy", "walk"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
+      if (!["label", "delay", "say", "dir", "assaWaitdlg", "assaButton", "assaPrint"].includes(step.kind)) observation = null;
+      if (!["label", "delay", "assaButton", "assaPrint"].includes(step.kind)) assaMatched = null;
+      if (!["label", "delay", "assaBuy", "walk", "assaPrint"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
         case "stwAutoEscape":
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
@@ -225,6 +226,9 @@ export async function runQuestSteps(
           break;
         case "stwClearChat":
           if (!port.clearChat?.()) throw new Error("当前角色无法清屏");
+          break;
+        case "assaPrint":
+          if (!port.printNotice?.(step.text)) throw new Error("当前角色无法显示脚本提示");
           break;
         case "pause":
         case "stwNotice": {

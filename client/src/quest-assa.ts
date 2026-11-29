@@ -37,7 +37,7 @@ export interface AssaScanResult {
 }
 
 const knownCommands = new Set([
-  "ifitem", "ifstone", "ifpet", "ifpos", "ifmap", "print", "end", "set", "say", "nearpos",
+  "ifitem", "ifstone", "ifpet", "ifpos", "ifmap", "print", "msg", "end", "set", "say", "nearpos",
   "walkpos", "delay", "waitmap", "w", "waitdlg", "button", "pause", "goto",
   "label", "cls", "call", "useitem", "buy", "doffitem", "sellitem", "lclick",
   "moveitem", "chname", "chmap", "chpet", "ll", "check",
@@ -70,6 +70,16 @@ export function isPlainAssaPetName(text: string): boolean {
 export function parseAssaSayLine(line: string): string | null {
   const match = /^say[ \t]+(.*?)[ \t]*$/iu.exec(line);
   return match && isPlainAssaSay(match[1]) ? match[1] : null;
+}
+
+/** The same-package help defines msg's | as newline; print options remain unsupported. */
+export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text: string } | null {
+  const match = /^(msg|print)[ \t]+(.+?)[ \t]*$/iu.exec(line);
+  if (!match) return null;
+  const kind = match[1].toLowerCase() as "msg" | "print", text = match[2];
+  if (!text.trim() || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(text) ||
+      (kind === "print" && /[,|]/u.test(text))) return null;
+  return { kind, text: kind === "msg" ? text.replaceAll("|", "\n") : text };
 }
 
 /** Decode using the selected browser TextDecoder encoding. UTF-8 is the default;

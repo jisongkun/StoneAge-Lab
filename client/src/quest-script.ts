@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -11,6 +11,7 @@ export type QuestStep =
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwNotice"; text: string }
+  | { kind: "assaPrint"; text: string }
   | { kind: "stwClearChat" }
   | { kind: "stwMapWait"; milliseconds: number }
   | { kind: "stwRestBattlePet" }
@@ -97,6 +98,11 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   if (/^pause[ \t]*$/i.test(line.slice(pos))) return { kind: "pause" };
   if (/^stwclearchat[ \t]*$/i.test(line.slice(pos))) return { kind: "stwClearChat" };
   if (/^stwrestpet[ \t]*$/i.test(line.slice(pos))) return { kind: "stwRestBattlePet" };
+  if (/^(?:msg|print)(?:[ \t]|$)/i.test(line.slice(pos))) {
+    const notice = parseAssaNoticeLine(line.slice(pos));
+    if (!notice) fail("msg 或 print 需要无变量的普通文字；print 颜色和坐标参数暂不支持");
+    return {kind: notice.kind === "msg" ? "stwNotice" : "assaPrint", text: notice.text};
+  }
   const mapWait = /^stwmapwait[ \t]+(\d+)[ \t]*$/i.exec(line.slice(pos));
   if (mapWait) {
     const milliseconds = Number(mapWait[1]);

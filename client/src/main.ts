@@ -1326,6 +1326,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       chatLog.length = 0;
       return true;
     },
+    printNotice(text) {
+      if (field !== f || app.net !== net || f.self?.id !== selfId) return false;
+      chat(simplified(text));
+      return true;
+    },
     say(text, color) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;

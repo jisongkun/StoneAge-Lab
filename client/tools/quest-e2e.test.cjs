@@ -93,6 +93,11 @@ test('STW auto escape browser fixture is opt-in', () => {
   assert.ok(!parseArgs([]).cases.includes('stw-auto-escape-stop'));
 });
 
+test('material trial can be selected alongside the existing manor trial', () => {
+  assert.deepEqual(parseArgs(['--cases','trial-marinas-manor,trial-pearl']).cases, ['trial-marinas-manor','trial-pearl']);
+  assert.ok(!parseArgs([]).cases.includes('trial-pearl'));
+});
+
 test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
   assert.deepEqual(parseArgs(['--cases', 'npc-assa']).cases, ['npc-assa']);
   assert.ok(!parseArgs([]).cases.includes('npc-assa'));

@@ -87,7 +87,10 @@ export function scanStwScript(text: string): {
   reason?: string;
 } {
   const source = text.replace(/^\uFEFF/u, "").split(/\r\n|[\r\n]/);
-  const commands = source.map(line => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(line.trim()));
+  // Keep one entry per physical source line while treating full-line comments
+  // exactly like blank lines for both parsing and adjacency checks.
+  const normalized = source.map(line => /^\s*[;；]/u.test(line) ? "" : line);
+  const commands = normalized.map(line => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(line.trim()));
   const labels = new Map<string, string | null>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "标记" || !match[2]) continue;
@@ -96,11 +99,11 @@ export function scanStwScript(text: string): {
   }
   const native = source.map(() => "");
   // Only fuse a literal condition with the immediately following flag consumer.
-  // Blank physical lines are harmless, but labels and other commands are not.
+  // Blank and comment lines are harmless, but labels and other commands are not.
   const combinedLines = new Set<number>();
   const fusedBranches = new Map<number, string>();
   const nextNonblank = (index: number) => {
-    while (++index < source.length && !source[index].trim()) { /* skip blank rows */ }
+    while (++index < source.length && !normalized[index].trim()) { /* skip blank rows */ }
     return index;
   };
   const inverse: Record<string, string> = {"<": ">=", "<=": ">", ">=": "<", ">": "<="};
@@ -151,7 +154,7 @@ export function scanStwScript(text: string): {
   }
   const lines = source.map((raw, index): StwLine => {
     const line = index + 1;
-    if (!raw.trim()) return { line, source: raw, status: "ignored" };
+    if (!normalized[index].trim()) return { line, source: raw, status: "ignored" };
     const match = commands[index], command = match?.[1];
     try {
       if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
