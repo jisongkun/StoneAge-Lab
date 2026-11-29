@@ -28,9 +28,14 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       if (/^\d+\s*,\s*\d+$/.test(args)) return `moveitem ${args}`;
       break;
     case "设定":
-    case "取消":
-      if (args === "快速战斗") return `set 快速战斗,${command === "设定" ? 1 : 0}`;
+    case "取消": {
+      const settings = args.split("|");
+      if (settings.length && new Set(settings).size === settings.length && settings.every(setting => setting === "快速战斗" || setting === "自动逃跑")) {
+        const enabled = command === "设定" ? 1 : 0;
+        return settings.map(setting => setting === "快速战斗" ? `set 快速战斗,${enabled}` : `stwescape ${enabled}`).join("\n");
+      }
       break;
+    }
     case "对话":
       // A color is an optional final single digit, not a change to player settings.
       // Do not silently swallow an accidentally concatenated movement command.
@@ -117,7 +122,7 @@ export function scanStwScript(text: string): {
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
       const content = fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
-      validateQuestLineSyntax(content);
+      for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine);
       native[index] = content;
       return { line, source: raw, status: "supported", command };
     } catch (error) {
@@ -125,9 +130,12 @@ export function scanStwScript(text: string): {
     }
   });
   if (lines.some(line => line.status === "blocked")) return { lines };
+  const physicalLines = native.flatMap((content, index) => content.split("\n").map(() => index + 1));
   try {
-    return { lines, candidate: parseQuestProgram(native.join("\n"), { archiveTravel: true }) };
+    const candidate = parseQuestProgram(native.join("\n"), { archiveTravel: true });
+    candidate.lines = candidate.lines.map(line => physicalLines[line - 1]);
+    return { lines, candidate };
   } catch (error) {
-    return { lines, reason: String(error) };
+    return { lines, reason: String(error).replace(/第 (\d+) 行/u, (match, line) => physicalLines[Number(line) - 1] === undefined ? match : `第 ${physicalLines[Number(line) - 1]} 行`) };
   }
 }

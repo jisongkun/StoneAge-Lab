@@ -23,6 +23,8 @@ const CASES = {
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
+  'stw-auto-escape': { floor: 1400, x: 70, y: 92, level: 140, kind: 'stw-auto-escape' },
+  'stw-auto-escape-stop': { floor: 1400, x: 70, y: 92, level: 140, kind: 'stw-auto-escape-stop' },
   pet: { floor: 1400, x: 70, y: 92, kind: 'pet' },
   'pet-assa': { floor: 1400, x: 70, y: 92, kind: 'pet-assa', relogFloor: 1400 },
   'pet-batch': { floor: 1400, x: 70, y: 92, kind: 'pet-batch', relogFloor: 1400 },
@@ -71,6 +73,9 @@ const CASES = {
   'water-manor': { title: '运行水城到水庄', alias: '水城到水城庄园', floor: 7200, x: 40, y: 34, kind: 'travel', end: {floor:7030,x:34,y:35}, expected: '已到达水庄（34,35）', minMoves: 2, floorSequence: [7200,702,7030], entry: {candidate:0, goal:{floor:7200,x:40,y:33}} },
   'wind-copper': { title: '运行风城到铜矿地点', alias: '风城打铜地点', floor: 7407, x: 23, y: 8, kind: 'travel', end: {floor:705,x:23,y:208}, expected: '已到达风城铜矿地点（23,208）', minMoves: 2, floorSequence: [7407,7400,704,705], entry: {candidate:0, goal:{floor:7407,x:23,y:7}} },
   'earth-thunder': { title: '运行地庄到雷区二楼', alias: '地庄到雷区2楼', floor: 6030, x: 52, y: 9, kind: 'travel', end: {floor:60050,x:10,y:20}, expected: '已到达雷区二楼（10,20）', minMoves: 2, floorSequence: [6030,708,60049,60050], entry: {candidate:0, goal:{floor:6030,x:52,y:8}} },
+  'earth-manor': { title: '运行地城到地城庄园', alias: '地城到地庄', floor: 7112, x: 23, y: 10, kind: 'travel', end: {floor:6030,x:32,y:43}, expected: '已到达地城庄园（32,43）', minMoves: 2, floorSequence: [7112,7100,708,6030], entry: {candidate:0, goal:{floor:7112,x:23,y:9}} },
+  'earth-manor-mid': { title: '运行地城到地城庄园', alias: '塔耳塔城区到地庄', floor: 708, x: 143, y: 188, kind: 'travel', end: {floor:6030,x:32,y:43}, expected: '已到达地城庄园（32,43）', minMoves: 2, floorSequence: [708,6030], entry: {candidate:2, goal:{floor:708,x:143,y:187}} },
+  'black-boar-material': { title: '运行黑猪素材路线', alias: '4级血材料', floor: 500, x: 269, y: 371, kind: 'travel', end: {floor:500,x:213,y:347}, expected: '已到达黑猪素材点（213,347）', minMoves: 2, floorSequence: [500], entry: {candidate:0, goal:{floor:500,x:269,y:370}} },
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
@@ -164,12 +169,13 @@ async function launchGame(opts, def, dir, port) {
   const lumber = def.kind === 'lumber';
   const fishing = def.kind === 'fishing';
   const gather = lumber || fishing;
-  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
+  const encounter = def.kind === 'battle' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
+  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter ? battleOverlay(opts.data, dir) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
     '  battleSpeed: 12', `  walkSpeed: ${gather ? 4 : 3}`, '  turnTime: 30',
-    `  encounterRate: ${gather ? 120 : def.kind === 'battle' ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
+    `  encounterRate: ${gather ? 120 : encounter ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
   ].join('\n');
   writeFileSync(join(dir, 'config.yaml'), yaml);
   const log = createWriteStream(join(dir, 'server.log'));
@@ -207,16 +213,16 @@ async function seedCharacter(url, identity = user, hometown = 0) {
   } finally { socket.close(); }
 }
 function traceSocket(page, errors, port) {
-  const received = [], sent = [];
+  const received = [], sent = [], timeline = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('404 (Not Found)')) errors.push(msg.text()); });
   page.on('websocket', socket => {
     const u = new URL(socket.url());
     if (u.hostname !== '127.0.0.1' || Number(u.port) !== port) { errors.push('Unexpected WebSocket endpoint'); return; }
-    socket.on('framereceived', ({payload}) => { try { received.push(JSON.parse(payload)); } catch { errors.push('Invalid server frame'); } });
-    socket.on('framesent', ({payload}) => { try { const {password,secret,...message} = JSON.parse(payload); sent.push({...message, receivedAt: Date.now()}); } catch { errors.push('Invalid client frame'); } });
+    socket.on('framereceived', ({payload}) => { try { const message = JSON.parse(payload); received.push(message); timeline.push({direction:'received',message}); } catch { errors.push('Invalid server frame'); } });
+    socket.on('framesent', ({payload}) => { try { const {password,secret,...message} = JSON.parse(payload); sent.push({...message, receivedAt: Date.now()}); timeline.push({direction:'sent',message}); } catch { errors.push('Invalid client frame'); } });
   });
-  return { received, sent, evt: (type, pred = () => true, limit) => waitFor(() => received.find(m => m.t === type && pred(m)), type, limit) };
+  return { received, sent, timeline, evt: (type, pred = () => true, limit) => waitFor(() => received.find(m => m.t === type && pred(m)), type, limit) };
 }
 async function clickHit(page, id) {
   await page.waitForFunction(id => window.sa?.ui.hits.some(hit => hit.id === id), id);
@@ -300,6 +306,69 @@ async function checkStwChatColor(page, trace) {
     expected.map(([text,color]) => ['near',text,color]));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sa.settings')).chatColor),4);
   return {sentColors:expected.map(([,color]) => color), defaultColor:4};
+}
+
+async function startStwFixture(page, program) {
+  await page.evaluate(async program => {
+    const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
+    const {openQuestPort} = await import(entry);
+    const {runQuestSteps} = await import(new URL('./quest-runner.js', entry));
+    window.stwFixtureAbort = new AbortController();
+    window.stwFixtureRun = runQuestSteps(program.steps, openQuestPort(false), window.stwFixtureAbort.signal, undefined, program.lines)
+      .then(() => 'completed', () => 'aborted');
+  }, program);
+}
+async function stopStwFixture(page) {
+  return page.evaluate(async () => { window.stwFixtureAbort.abort(); return window.stwFixtureRun; });
+}
+
+async function checkStwAutoEscape(page, trace) {
+  const {scanStwScript} = require('./stw-script.ts');
+  const source = '地图 1400\n设定 自动逃跑\n坐标 69 91\n坐标 70 92\n结束';
+  const {candidate, lines} = scanStwScript(source);
+  assert.ok(candidate, `STW fixture did not compile: ${JSON.stringify(lines)}`);
+  assert.deepEqual(await executeCompiledArchive(page, candidate), [1,2,3,4,5]);
+
+  const battleStart = trace.timeline.findIndex(e => e.direction === 'received' && e.message.t === 'BattleStart' && !e.message.event && !e.message.watch);
+  const battleEnd = trace.timeline.findIndex((e,i) => i > battleStart && e.direction === 'received' && e.message.t === 'BattleEnd');
+  assert.ok(battleStart >= 0 && battleEnd > battleStart, 'Missing native encounter and battle end');
+  const battle = trace.timeline.slice(battleStart + 1, battleEnd);
+  assert.ok(battle.some(e => e.direction === 'sent' && e.message.t === 'BattleCommand' && e.message.kind === 'escape'));
+  assert.ok(!battle.some(e => e.direction === 'sent' && e.message.t === 'Move'), 'Route moved before battle ended');
+  assert.equal(trace.timeline[battleEnd].message.result, 'escape');
+  assert.ok(trace.timeline.slice(battleEnd + 1).some(e => e.direction === 'sent' && e.message.t === 'Move'));
+
+  await page.evaluate(() => window.sa.app.net.send({t:'QuestRouteReq',quest:'marinas-manor',request:32023}));
+  const route = await trace.evt('QuestRouteResult', m => m.request === 32023);
+  assert.deepEqual(route.origin, {floor:1400,x:70,y:92});
+
+  // Trigger a second native encounter with a script that does not opt in. Hold
+  // the script in battle, then abort it, so no manual battle input is needed.
+  const second = scanStwScript('地图 1400\n坐标 69 91\n结束').candidate;
+  assert.ok(second);
+  const starts = trace.received.filter(m => m.t === 'BattleStart').length;
+  const sent = trace.sent.length;
+  await startStwFixture(page, second);
+  await waitFor(() => trace.received.filter(m => m.t === 'BattleStart').length > starts, 'second encounter', 30000);
+  await delay(1800);
+  assert.ok(!trace.sent.slice(sent).some(m => m.t === 'BattleCommand'), 'Auto escape leaked into the next script');
+  assert.equal(await stopStwFixture(page), 'aborted');
+  return {visitedLines:[1,2,3,4,5], destination:route.origin, result:'escape', verifiedNoLeak:true};
+}
+
+async function checkStwAutoEscapeStop(page, trace) {
+  const {scanStwScript} = require('./stw-script.ts');
+  const {candidate,lines} = scanStwScript('地图 1400\n设定 自动逃跑\n坐标 69 91\n结束');
+  assert.ok(candidate, `STW fixture did not compile: ${JSON.stringify(lines)}`);
+  await startStwFixture(page, candidate);
+  await trace.evt('BattleStart', m => !m.event && !m.watch, 30000);
+  assert.ok(!trace.received.some(m => m.t === 'BattleEnd'), 'Battle ended before stopping');
+  assert.ok(!trace.sent.some(m => m.t === 'BattleCommand'), 'Battle command preceded stop');
+  assert.equal(await stopStwFixture(page), 'aborted');
+  const sent = trace.sent.length;
+  await delay(1800);
+  assert.ok(!trace.sent.slice(sent).some(m => m.t === 'BattleCommand'), 'Auto escape continued after stopping during battle');
+  return {stoppedDuringBattle:true, verifiedNoCommandsAfterStop:true};
 }
 
 async function checkMarinasArchive(page, trace, knownProgram) {
@@ -823,7 +892,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, archiveStw, chatColor, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, archiveStw, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -867,7 +936,7 @@ async function runCase(id, opts) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
       const statsSql = def.kind === 'lumber' ? ',vital=31,str=31'
-        : def.kind === 'fishing' || def.kind === 'bandit' ? ',vital=100,str=180,tgh=90,dex=67' : '';
+        : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
@@ -897,6 +966,10 @@ async function runCase(id, opts) {
       page = await context.newPage(); trace = traceSocket(page, errors, port);
       await login(page,url,trace,def.relogFloor);
       assert.deepEqual(coordinates(await trace.evt('EnterFloor')), archiveStw.destination);
+    } else if (def.kind === 'stw-auto-escape') {
+      stwAutoEscape = await checkStwAutoEscape(page, trace);
+    } else if (def.kind === 'stw-auto-escape-stop') {
+      stwAutoEscape = await checkStwAutoEscapeStop(page, trace);
     } else if (def.kind === 'archive-stw') {
       archiveStw = await checkMarinasArchive(page, trace, opts.stwProgram);
     } else if (def.kind === 'moveitem-assa') {
@@ -1155,7 +1228,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
+        : def.kind === 'battle' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(def.rewardText ? {verifiedNameBranch:true} : {}),
@@ -1174,6 +1247,7 @@ async function runCase(id, opts) {
       ...(consumable ? {consumable} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(chatColor ? {chatColor} : {}),
+      ...(stwAutoEscape ? {stwAutoEscape} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.pauseAt ? {verifiedPause:def.pauseAt} : {}),

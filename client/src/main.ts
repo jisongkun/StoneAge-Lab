@@ -376,6 +376,11 @@ const app: App = {
       const isQuestBattle = () => !!questFight && !questFight.signal.aborted && questBattles === questFight;
       const skipEncounter = !!questFight?.spot && !!field.self
         && shouldSkipGatheringEncounter(questFight.spot, field.floor, field.self.x, field.self.y, m.fighters);
+      const escapeOwner = stwAutoEscape;
+      const eligibleEncounter = !m.watch && !m.pvp && !m.event;
+      const isStwEscape = () => eligibleEncounter && escapeOwner !== null && stwAutoEscape === escapeOwner &&
+        !escapeOwner.signal.aborted && escapeOwner.net === c && app.net === c && escapeOwner.field === field &&
+        escapeOwner.role === field?.self?.id && !partyActive();
       // 遇敌：SE 215，地图音乐马上停（不淡出），记下来打完再从头播；环境音停掉
       const fieldBgm = audio.currentBgm, bgm = battleBgm(m.pvp || m.event, field.floor, fieldBgm);
       if (!quick) {
@@ -393,8 +398,8 @@ const app: App = {
         pets: () => pets,
         inventory: () => inventory,
         chat,
-        auto: () => settings.autoBattle || quick || isQuestBattle(),
-        autoEscape: () => skipEncounter && isQuestBattle(),
+        auto: () => settings.autoBattle || quick || isQuestBattle() || isStwEscape(),
+        autoEscape: () => isStwEscape() || (skipEncounter && isQuestBattle()),
         quick: () => quick,
     names: () => settings.names,
         aiSettings: () => {
@@ -474,6 +479,7 @@ const app: App = {
       assistantTools.clear();
       assistantBattle.reset();
       questPanel.cancel("已离开当前角色，任务停止");
+      stwAutoEscape = null;
     }
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
@@ -505,6 +511,8 @@ const app: App = {
 
 let field: Field | null = null;
 let battle: BattleScreen | null = null;
+type StwAutoEscapeOwner = { net: Connection; field: Field; role: number; signal: AbortSignal };
+let stwAutoEscape: StwAutoEscapeOwner | null = null;
 let questBattles: {
   net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null;
   spot: GatheringSpot | null; skipped: boolean; latest: QuestBattleOutcome | null;
@@ -1269,6 +1277,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
   if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
   if (manageMovement) screen.prepareQuestAutomation();
   const selfId = f.self.id;
+  let escapeOwner: StwAutoEscapeOwner | undefined;
   const currentQuestScreen = () => field === f && app.net === net && f.self?.id === selfId && !f.follower
     && !f.locked && !f.questMoving(performance.now()) && screen instanceof FieldScreen && screen.canUseAssistantControls() ? screen : null;
   const ownsShop = (win: import("./proto.gen.ts").S2CShopWindow) =>
@@ -1305,6 +1314,12 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       const active = currentQuestScreen();
       if (!active) return false;
       return settings.quickBattle === enabled || (active.assistantAction("quickBattle") && settings.quickBattle === enabled);
+    },
+    setStwAutoEscape(enabled, signal) {
+      if (!currentQuestScreen() || signal.aborted || partyActive() || (stwAutoEscape && stwAutoEscape !== escapeOwner)) return false;
+      if (enabled) stwAutoEscape = escapeOwner ??= { net, field: f, role: selfId, signal };
+      else if (stwAutoEscape === escapeOwner) stwAutoEscape = null;
+      return true;
     },
     say(text, color) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
@@ -1423,7 +1438,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       net.send({ t: "NpcWindowReply", id: window.id, seq: window.seq, button, data });
       return true;
     },
-    stop() { if (manageMovement) f.stopQuestWalk(); },
+    stop() {
+      if (stwAutoEscape === escapeOwner) stwAutoEscape = null;
+      escapeOwner = undefined;
+      if (manageMovement) f.stopQuestWalk();
+    },
   };
 }
 

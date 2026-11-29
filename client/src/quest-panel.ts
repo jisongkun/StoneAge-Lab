@@ -26,6 +26,8 @@ const travelPresets = {
   "fire-manor": {...generatedTravelRoutes["fire-manor"],label:"火城庄园"},
   "jaja-manor": {...generatedTravelRoutes["jaja-manor"],label:"加加庄"},
   "water-manor": {...generatedTravelRoutes["water-manor"],label:"水庄"},
+  "earth-manor": {...generatedTravelRoutes["earth-manor"],label:"地城庄园"},
+  "black-boar-material": {...generatedTravelRoutes["black-boar-material"],label:"黑猪素材点"},
   "wind-copper": {...generatedTravelRoutes["wind-copper"],label:"风城铜矿地点"},
   "earth-thunder": {...generatedTravelRoutes["earth-thunder"],label:"雷区二楼"},
   "hotel-katan": {candidates:hotelKatanCandidates,end:hotelKatanEnd,label:"卡坦村"},
@@ -45,6 +47,7 @@ const travelGoals = Object.fromEntries(
 ) as Record<TravelPreset, RoutePoint[]>;
 
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit" | TravelPreset;
+const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
 
@@ -135,6 +138,10 @@ export const runnableTasks = [
     aliases: ["火城到火庄", "火城记录点到火庄"], locations: ["火城", "火城庄园"], rewards: [], summary: "从火城传送大师、记录点或途中前往火城庄园（50,25）。" },
   { id: "eden-manor", title: "伊甸园到伊甸庄", action: "运行伊甸园到伊甸庄", name: "伊甸园到伊甸庄", category: "伊甸",
     aliases: ["伊甸到伊甸庄", "伊甸记录点到伊甸庄"], locations: ["伊甸园", "伊甸庄"], rewards: [], summary: "前往伊甸庄（57,30）。途中会暂停，可选择换训兽戒指后继续。" },
+  { id: "earth-manor", title: "地城到地城庄园", action: "运行地城到地城庄园", name: "地城到地城庄园", category: "伊甸",
+    aliases: ["地城到地庄", "塔耳塔城区到地庄"], locations: ["地城", "地城庄园", "地庄"], rewards: [], summary: "单人前往地城庄园（32,43）。从检查点启动脚本后，普通遇敌自动尝试逃跑。" },
+  { id: "black-boar-material", title: "前往黑猪素材点", action: "运行黑猪素材路线", name: "前往黑猪素材点", category: "练功与采集",
+    aliases: ["4级血材料", "喂蛋药材料", "黑猪素材"], locations: ["英雄岛"], rewards: [], summary: "单人前往黑猪素材点（213,347）。从检查点启动脚本后，普通遇敌自动尝试逃跑。抵达后可打怪取材。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -245,6 +252,7 @@ const scenicScript = [
 ].join("\n");
 
 export function questStepLabel(step: QuestStep): string {
+  if (step.kind === "stwAutoEscape") return step.enabled ? "开启跑图自动逃跑" : "关闭跑图自动逃跑";
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
     delay: "等待", pause: "等待继续", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
@@ -418,6 +426,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     current.textContent = `正在执行：${names[quest]}`;
     stop.disabled = false;
     try {
+      if (autoEscapeRoutes.has(quest) && host.inParty()) throw new Error(`${names[quest]}需要单人，请先离开队伍`);
       let program;
       const fromYayoi = quest === "friendship" && host.friendshipFromYayoi?.() === true;
       if (quest === "friendship") program = parseQuestProgram(fromYayoi ? yayoiFriendshipScript : friendshipScript);
@@ -611,7 +620,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   return { cancel, startPreset, companionSnapshot() {
     return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? "", tasks: companionTasks };
   }, partyChanged() {
-    if ((activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit") && host.inParty()) {
+    if (activeQuest && host.inParty() && (autoEscapeRoutes.has(activeQuest) ||
+        activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit")) {
       activePort?.stop();
       cancel(`${names[activeQuest]}需要单人，加入队伍后任务已停止`);
     }

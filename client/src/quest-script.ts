@@ -9,6 +9,7 @@ export type QuestStep =
   | { kind: "dir"; x: number; y: number }
   | { kind: "assaTurn"; direction: number }
   | { kind: "assaQuickBattle"; enabled: boolean }
+  | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
@@ -97,6 +98,8 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   }
   const quickBattle = /^set[ \t]+快速[战戰][斗鬥][ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (quickBattle) return { kind: "assaQuickBattle", enabled: quickBattle[1] === "1" };
+  const autoEscape = /^stwescape[ \t]+([01])[ \t]*$/i.exec(line.slice(pos));
+  if (autoEscape) return { kind: "stwAutoEscape", enabled: autoEscape[1] === "1" };
   if (/^say(?:[ \t]|$)/i.test(line.slice(pos))) {
     const text = parseAssaSayLine(line.slice(pos));
     if (text === null) fail("say 需要单列普通文字，不能包含变量、控制字符或超出聊天长度");
@@ -308,9 +311,10 @@ export function parseQuestProgram(source: string, { archiveTravel = false } = {}
   }
   if (parsed.length > maxSteps) {
     const route = parsed.slice(0, -1);
-    const linearTravel = route[0].kind === "waitmap" && parsed.at(-1)?.kind === "end" &&
+    const firstTravel = route.find(step => step.kind !== "stwAutoEscape");
+    const linearTravel = firstTravel?.kind === "waitmap" && parsed.at(-1)?.kind === "end" &&
       route.some(step => step.kind === "walk") && route.every(step =>
-        step.kind === "walk" || step.kind === "delay" || step.kind === "say" || step.kind === "assaTurn" ||
+        step.kind === "walk" || step.kind === "delay" || step.kind === "say" || step.kind === "assaTurn" || step.kind === "stwAutoEscape" ||
         (step.kind === "waitmap" && step.failureLabel === undefined && step.offset === undefined));
     if (!linearTravel) throw new Error(`第 ${lines[maxSteps]} 行：只有从地图开始且明确结束的连续交通路线可超过 ${maxSteps} 步`);
   }

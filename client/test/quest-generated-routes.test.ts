@@ -8,7 +8,7 @@ import { parseQuestProgram } from "../src/quest-script.ts";
 import { generatedTravelRoutes } from "../src/quest-generated-travel.ts";
 
 test("new destinations are offered as travel routes", () => {
-  for (const id of ["jaja-manor", "water-manor", "wind-copper", "earth-thunder"]) {
+  for (const id of ["jaja-manor", "water-manor", "wind-copper", "earth-thunder", "earth-manor", "black-boar-material"]) {
     assert.ok(runnableTasks.some(task => task.id === id), `missing ${id}`);
   }
 });
@@ -19,7 +19,7 @@ test("generated routes retain source movement, delays, and exact checkpoints", (
   for (const source of sources) {
     const route = generatedTravelRoutes[source.id as keyof typeof generatedTravelRoutes];
     assert.ok(route);
-    const retained = source.candidate.steps.filter((step: {kind: string}) => ["waitmap", "walk", "delay", "pause", "end"].includes(step.kind));
+    const retained = source.candidate.steps.filter((step: {kind: string}) => ["waitmap", "walk", "delay", "pause", "stwAutoEscape", "end"].includes(step.kind));
     const sourceSteps = retained.filter((step: any, index: number) => step.kind !== "waitmap" || retained[index - 1]?.kind !== "waitmap" || retained[index - 1].floor !== step.floor);
     const firstWalk = source.candidate.steps.find((step: any) => step.kind === "walk");
     const start = {floor:source.candidate.steps[0].floor,x:firstWalk.x,y:firstWalk.y};
@@ -73,4 +73,12 @@ test("Eden manor route retains its optional exchange pause", () => {
   assert.deepEqual(steps[pause-1], {kind:"walk",x:56,y:43,timeout:180000});
   assert.deepEqual(steps[pause+1], {kind:"walk",x:56,y:36,timeout:180000});
   assert.deepEqual(route.end, {floor:5030,x:57,y:30});
+});
+
+test("automatic escape is restored for a later checkpoint and absent at the destination", () => {
+  const route = generatedTravelRoutes["earth-manor"];
+  const continued = parseQuestProgram(route.candidates[1].script).steps;
+  assert.deepEqual(continued[1], {kind:"stwAutoEscape",enabled:true});
+  assert.ok(!parseQuestProgram(route.candidates.at(-1)!.script).steps.some(step => step.kind === "stwAutoEscape"));
+  assert.deepEqual(parseQuestProgram(generatedTravelRoutes["black-boar-material"].candidates[0].script).steps[1], {kind:"stwAutoEscape",enabled:true});
 });

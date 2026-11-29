@@ -477,5 +477,87 @@ export const generatedTravelRoutes = {
         "script": "waitmap 5030,10\nwalkpos 57,30\nend\n"
       }
     ]
+  },
+  "earth-manor": {
+    "id": "earth-manor",
+    "reportId": "stw-005",
+    "path": "脚本/【其他脚本】/【找机暴系列】/地城→地庄.sec",
+    "sha256": "40d78020649c94461d7f7952f48cc59d2d984f8bc776b5bae4e2be823a04a1ac",
+    "end": {
+      "floor": 6030,
+      "x": 32,
+      "y": 43
+    },
+    "candidates": [
+      {
+        "start": {
+          "floor": 7112,
+          "x": 23,
+          "y": 9
+        },
+        "script": "waitmap 7112,180\nwalkpos(23,9,180000)\nstwescape 1\nwalkpos(25,15,180000)\nwalkpos(21,19,180000)\nwalkpos(16,22,180000)\nwalkpos(14,28,180000)\ndelay 300\nwalkpos(14,29,180000)\nwaitmap 7100,180\nwalkpos(14,7,180000)\nwalkpos(13,12,180000)\nwalkpos(15,18,180000)\nwalkpos(13,23,180000)\nwalkpos(12,28,180000)\ndelay 300\nwalkpos(12,29,180000)\nwaitmap 708,180\nwalkpos(143,187,180000)\nwalkpos(142,192,180000)\nwalkpos(140,198,180000)\nwalkpos(136,202,180000)\nwalkpos(129,203,180000)\nwalkpos(122,202,180000)\nwalkpos(115,201,180000)\nwalkpos(114,194,180000)\nwalkpos(112,187,180000)\nwalkpos(109,181,180000)\nwalkpos(107,174,180000)\nwalkpos(105,167,180000)\nwalkpos(105,165,180000)\nwalkpos(102,160,180000)\nwalkpos(106,155,180000)\nwalkpos(111,151,180000)\nwalkpos(112,151,180000)\nwalkpos(117,147,180000)\nwalkpos(123,144,180000)\nwalkpos(131,144,180000)\nwalkpos(139,145,180000)\nwalkpos(147,146,180000)\nwalkpos(154,148,180000)\nwalkpos(161,150,180000)\nwalkpos(162,150,180000)\nwalkpos(169,152,180000)\nwalkpos(174,149,180000)\nwalkpos(177,144,180000)\nwalkpos(180,138,180000)\nwalkpos(183,137,180000)\ndelay 300\nwalkpos(183,136,180000)\nwaitmap 6030,180\nwalkpos(43,6,180000)\nwalkpos(42,11,180000)\nwalkpos(40,16,180000)\nwalkpos(36,19,180000)\nwalkpos(32,23,180000)\nwalkpos(28,26,180000)\nwalkpos(28,33,180000)\nwalkpos(31,39,180000)\nwalkpos(32,43,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 7100,
+          "x": 14,
+          "y": 7
+        },
+        "script": "waitmap 7100,180\nstwescape 1\nwalkpos(14,7,180000)\nwalkpos(13,12,180000)\nwalkpos(15,18,180000)\nwalkpos(13,23,180000)\nwalkpos(12,28,180000)\ndelay 300\nwalkpos(12,29,180000)\nwaitmap 708,180\nwalkpos(143,187,180000)\nwalkpos(142,192,180000)\nwalkpos(140,198,180000)\nwalkpos(136,202,180000)\nwalkpos(129,203,180000)\nwalkpos(122,202,180000)\nwalkpos(115,201,180000)\nwalkpos(114,194,180000)\nwalkpos(112,187,180000)\nwalkpos(109,181,180000)\nwalkpos(107,174,180000)\nwalkpos(105,167,180000)\nwalkpos(105,165,180000)\nwalkpos(102,160,180000)\nwalkpos(106,155,180000)\nwalkpos(111,151,180000)\nwalkpos(112,151,180000)\nwalkpos(117,147,180000)\nwalkpos(123,144,180000)\nwalkpos(131,144,180000)\nwalkpos(139,145,180000)\nwalkpos(147,146,180000)\nwalkpos(154,148,180000)\nwalkpos(161,150,180000)\nwalkpos(162,150,180000)\nwalkpos(169,152,180000)\nwalkpos(174,149,180000)\nwalkpos(177,144,180000)\nwalkpos(180,138,180000)\nwalkpos(183,137,180000)\ndelay 300\nwalkpos(183,136,180000)\nwaitmap 6030,180\nwalkpos(43,6,180000)\nwalkpos(42,11,180000)\nwalkpos(40,16,180000)\nwalkpos(36,19,180000)\nwalkpos(32,23,180000)\nwalkpos(28,26,180000)\nwalkpos(28,33,180000)\nwalkpos(31,39,180000)\nwalkpos(32,43,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 708,
+          "x": 143,
+          "y": 187
+        },
+        "script": "waitmap 708,180\nstwescape 1\nwalkpos(143,187,180000)\nwalkpos(142,192,180000)\nwalkpos(140,198,180000)\nwalkpos(136,202,180000)\nwalkpos(129,203,180000)\nwalkpos(122,202,180000)\nwalkpos(115,201,180000)\nwalkpos(114,194,180000)\nwalkpos(112,187,180000)\nwalkpos(109,181,180000)\nwalkpos(107,174,180000)\nwalkpos(105,167,180000)\nwalkpos(105,165,180000)\nwalkpos(102,160,180000)\nwalkpos(106,155,180000)\nwalkpos(111,151,180000)\nwalkpos(112,151,180000)\nwalkpos(117,147,180000)\nwalkpos(123,144,180000)\nwalkpos(131,144,180000)\nwalkpos(139,145,180000)\nwalkpos(147,146,180000)\nwalkpos(154,148,180000)\nwalkpos(161,150,180000)\nwalkpos(162,150,180000)\nwalkpos(169,152,180000)\nwalkpos(174,149,180000)\nwalkpos(177,144,180000)\nwalkpos(180,138,180000)\nwalkpos(183,137,180000)\ndelay 300\nwalkpos(183,136,180000)\nwaitmap 6030,180\nwalkpos(43,6,180000)\nwalkpos(42,11,180000)\nwalkpos(40,16,180000)\nwalkpos(36,19,180000)\nwalkpos(32,23,180000)\nwalkpos(28,26,180000)\nwalkpos(28,33,180000)\nwalkpos(31,39,180000)\nwalkpos(32,43,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 6030,
+          "x": 43,
+          "y": 6
+        },
+        "script": "waitmap 6030,180\nstwescape 1\nwalkpos(43,6,180000)\nwalkpos(42,11,180000)\nwalkpos(40,16,180000)\nwalkpos(36,19,180000)\nwalkpos(32,23,180000)\nwalkpos(28,26,180000)\nwalkpos(28,33,180000)\nwalkpos(31,39,180000)\nwalkpos(32,43,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 6030,
+          "x": 32,
+          "y": 43
+        },
+        "script": "waitmap 6030,10\nwalkpos 32,43\nend\n"
+      }
+    ]
+  },
+  "black-boar-material": {
+    "id": "black-boar-material",
+    "reportId": "stw-014",
+    "path": "脚本/【素材脚本】/【打喂蛋药材料】/4级血材料（黑猪）.sec",
+    "sha256": "230ee8a2a1405b74d20c04e90f09778868291907a0bcfb7b1ae93f310e1d4e7a",
+    "end": {
+      "floor": 500,
+      "x": 213,
+      "y": 347
+    },
+    "candidates": [
+      {
+        "start": {
+          "floor": 500,
+          "x": 269,
+          "y": 370
+        },
+        "script": "waitmap 500,180\nstwescape 1\nwalkpos(269,370,180000)\nwalkpos(267,366,180000)\nwalkpos(264,363,180000)\nwalkpos(262,360,180000)\nwalkpos(258,358,180000)\nwalkpos(253,357,180000)\nwalkpos(248,355,180000)\nwalkpos(242,354,180000)\nwalkpos(238,353,180000)\nwalkpos(232,351,180000)\nwalkpos(226,350,180000)\nwalkpos(220,348,180000)\nwalkpos(214,347,180000)\nwalkpos(213,347,180000)\nend\n"
+      },
+      {
+        "start": {
+          "floor": 500,
+          "x": 213,
+          "y": 347
+        },
+        "script": "waitmap 500,10\nwalkpos 213,347\nend\n"
+      }
+    ]
   }
 } as const;

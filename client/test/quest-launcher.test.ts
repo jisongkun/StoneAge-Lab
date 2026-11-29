@@ -151,3 +151,42 @@ test("joining a party during bandit route planning cancels before NPC interactio
     assert.match(root.all().find(e=>e.className === "assistant-tool-message")!.textContent,/需要单人.*已停止/);
   } finally { if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); }
 });
+
+test("auto-escape presets require solo play before and during the route", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {value:{createElement:(tag:string)=>new Element(tag)},configurable:true});
+  let grouped = true, stops = 0;
+  let routeSignal: AbortSignal | undefined;
+  const host = {
+    open: () => ({
+      view: () => ({floor:500,x:269,y:370,moving:false,fighting:false,corrected:0,dialog:null}),
+      stop() { stops++; },
+    }),
+    adultState: () => ({floor:500,level:16,items:[],quests:[]}),
+    inParty: () => grouped,
+    route: (_quest: string, _port: unknown, signal: AbortSignal) => {
+      routeSignal = signal;
+      return new Promise<never>((_resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));
+    },
+  };
+  try {
+    const root = new Element("root");
+    const mounted = mountQuestPanel(root as unknown as HTMLElement, host as unknown as QuestPanelHost);
+    const status = root.all().find(e=>e.className === "assistant-tool-message")!;
+    mounted.startPreset("black-boar-material");
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(routeSignal, undefined);
+    assert.match(status.textContent, /请先离开队伍/);
+
+    grouped = false;
+    mounted.startPreset("earth-manor");
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(routeSignal);
+    grouped = true;
+    mounted.partyChanged();
+    assert.equal(routeSignal!.aborted, true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(stops > 0);
+    assert.match(status.textContent, /加入队伍后任务已停止/);
+  } finally { if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); }
+});

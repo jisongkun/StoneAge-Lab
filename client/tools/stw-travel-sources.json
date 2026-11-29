@@ -7167,5 +7167,612 @@
         98
       ]
     }
+  },
+  {
+    "id": "earth-manor",
+    "reportId": "stw-005",
+    "path": "脚本/【其他脚本】/【找机暴系列】/地城→地庄.sec",
+    "sha256": "40d78020649c94461d7f7952f48cc59d2d984f8bc776b5bae4e2be823a04a1ac",
+    "candidate": {
+      "steps": [
+        {
+          "kind": "waitmap",
+          "floor": 7112,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 23,
+          "y": 9,
+          "timeout": 180000
+        },
+        {
+          "kind": "say",
+          "text": "欢迎使用广4丫丫为你制作的脚本",
+          "color": 2
+        },
+        {
+          "kind": "say",
+          "text": "石器就是我的家，大家都要爱护她",
+          "color": 6
+        },
+        {
+          "kind": "stwAutoEscape",
+          "enabled": true
+        },
+        {
+          "kind": "walk",
+          "x": 25,
+          "y": 15,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 21,
+          "y": 19,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 16,
+          "y": 22,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 14,
+          "y": 28,
+          "timeout": 180000
+        },
+        {
+          "kind": "delay",
+          "milliseconds": 300
+        },
+        {
+          "kind": "walk",
+          "x": 14,
+          "y": 29,
+          "timeout": 180000
+        },
+        {
+          "kind": "waitmap",
+          "floor": 7100,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 14,
+          "y": 7,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 13,
+          "y": 12,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 15,
+          "y": 18,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 13,
+          "y": 23,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 12,
+          "y": 28,
+          "timeout": 180000
+        },
+        {
+          "kind": "delay",
+          "milliseconds": 300
+        },
+        {
+          "kind": "walk",
+          "x": 12,
+          "y": 29,
+          "timeout": 180000
+        },
+        {
+          "kind": "waitmap",
+          "floor": 708,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 143,
+          "y": 187,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 142,
+          "y": 192,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 140,
+          "y": 198,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 136,
+          "y": 202,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 129,
+          "y": 203,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 122,
+          "y": 202,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 115,
+          "y": 201,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 114,
+          "y": 194,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 112,
+          "y": 187,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 109,
+          "y": 181,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 107,
+          "y": 174,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 105,
+          "y": 167,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 105,
+          "y": 165,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 102,
+          "y": 160,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 106,
+          "y": 155,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 111,
+          "y": 151,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 112,
+          "y": 151,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 117,
+          "y": 147,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 123,
+          "y": 144,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 131,
+          "y": 144,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 139,
+          "y": 145,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 147,
+          "y": 146,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 154,
+          "y": 148,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 161,
+          "y": 150,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 162,
+          "y": 150,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 169,
+          "y": 152,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 174,
+          "y": 149,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 177,
+          "y": 144,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 180,
+          "y": 138,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 183,
+          "y": 137,
+          "timeout": 180000
+        },
+        {
+          "kind": "delay",
+          "milliseconds": 300
+        },
+        {
+          "kind": "walk",
+          "x": 183,
+          "y": 136,
+          "timeout": 180000
+        },
+        {
+          "kind": "waitmap",
+          "floor": 6030,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 43,
+          "y": 6,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 42,
+          "y": 11,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 40,
+          "y": 16,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 36,
+          "y": 19,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 32,
+          "y": 23,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 28,
+          "y": 26,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 28,
+          "y": 33,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 31,
+          "y": 39,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 32,
+          "y": 43,
+          "timeout": 180000
+        },
+        {
+          "kind": "assaTurn",
+          "direction": 1
+        },
+        {
+          "kind": "say",
+          "text": "感谢使用广4丫丫为你制作的脚本",
+          "color": 2
+        },
+        {
+          "kind": "say",
+          "text": "如果有问题请登陆MX论坛脚本区",
+          "color": 6
+        },
+        {
+          "kind": "end"
+        }
+      ],
+      "lines": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ]
+    }
+  },
+  {
+    "id": "black-boar-material",
+    "reportId": "stw-014",
+    "path": "脚本/【素材脚本】/【打喂蛋药材料】/4级血材料（黑猪）.sec",
+    "sha256": "230ee8a2a1405b74d20c04e90f09778868291907a0bcfb7b1ae93f310e1d4e7a",
+    "candidate": {
+      "steps": [
+        {
+          "kind": "waitmap",
+          "floor": 500,
+          "timeout": 180000
+        },
+        {
+          "kind": "say",
+          "text": "欢迎使用广4丫丫为你制作的脚本",
+          "color": 2
+        },
+        {
+          "kind": "say",
+          "text": "石器就是我的家，大家都要爱护她",
+          "color": 6
+        },
+        {
+          "kind": "stwAutoEscape",
+          "enabled": true
+        },
+        {
+          "kind": "walk",
+          "x": 269,
+          "y": 370,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 267,
+          "y": 366,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 264,
+          "y": 363,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 262,
+          "y": 360,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 258,
+          "y": 358,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 253,
+          "y": 357,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 248,
+          "y": 355,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 242,
+          "y": 354,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 238,
+          "y": 353,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 232,
+          "y": 351,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 226,
+          "y": 350,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 220,
+          "y": 348,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 214,
+          "y": 347,
+          "timeout": 180000
+        },
+        {
+          "kind": "walk",
+          "x": 213,
+          "y": 347,
+          "timeout": 180000
+        },
+        {
+          "kind": "assaTurn",
+          "direction": 1
+        },
+        {
+          "kind": "say",
+          "text": "感谢使用广4丫丫为你制作的脚本",
+          "color": 2
+        },
+        {
+          "kind": "say",
+          "text": "如果有问题请登陆MX论坛脚本区",
+          "color": 6
+        },
+        {
+          "kind": "end"
+        }
+      ],
+      "lines": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ]
+    }
   }
 ]

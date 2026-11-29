@@ -87,6 +87,12 @@ test('original shop command can be selected for isolated browser verification', 
   assert.ok(!parseArgs([]).cases.includes('shop-say'));
 });
 
+test('STW auto escape browser fixture is opt-in', () => {
+  assert.deepEqual(parseArgs(['--cases', 'stw-auto-escape,stw-auto-escape-stop']).cases, ['stw-auto-escape','stw-auto-escape-stop']);
+  assert.ok(!parseArgs([]).cases.includes('stw-auto-escape'));
+  assert.ok(!parseArgs([]).cases.includes('stw-auto-escape-stop'));
+});
+
 test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
   assert.deepEqual(parseArgs(['--cases', 'npc-assa']).cases, ['npc-assa']);
   assert.ok(!parseArgs([]).cases.includes('npc-assa'));

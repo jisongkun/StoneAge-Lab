@@ -1,17 +1,21 @@
 const {maxArchiveTravelSteps} = require('../src/quest-script.ts');
 
-const routeKinds = new Set(['waitmap','walk','delay','say','assaTurn','goto','label','pause','end']);
+const routeKinds = new Set(['waitmap','walk','delay','say','assaTurn','assaQuickBattle','stwAutoEscape','goto','label','pause','end']);
 const boundedInt = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 function planRoute(program) {
   const {steps,lines} = program ?? {};
   if (!Array.isArray(steps) || !Array.isArray(lines) || steps.length !== lines.length ||
-      !steps.length || steps.length > maxArchiveTravelSteps || lines.some((line,i) => !boundedInt(line, (lines[i-1] ?? 0) + 1, 1000000))) {
+      !steps.length || steps.length > maxArchiveTravelSteps || lines.some((line,i) => !boundedInt(line, lines[i-1] ?? 1, 1000000) ||
+        (i > 0 && line === lines[i-1] && (i > 1 && lines[i-2] === line ||
+          !['assaQuickBattle','stwAutoEscape'].includes(steps[i-1]?.kind) ||
+          !['assaQuickBattle','stwAutoEscape'].includes(steps[i]?.kind) || steps[i-1].kind === steps[i].kind ||
+          steps[i-1].enabled !== steps[i].enabled)))) {
     throw Error('Invalid compiled archive program.');
   }
   const unsupported = steps.findIndex(step => !routeKinds.has(step?.kind));
   if (unsupported >= 0) throw Error(`Archive route probe does not run ${steps[unsupported]?.kind ?? 'invalid steps'}.`);
-  if (steps[0].kind !== 'waitmap') throw Error('Archive route must begin with an explicit map.');
+  if (steps.find(step => step.kind !== 'stwAutoEscape' && step.kind !== 'assaQuickBattle')?.kind !== 'waitmap') throw Error('Archive route must begin with an explicit map.');
 
   const seen = new Set(), visitedLines = [], floorSequence = [];
   let index = 0, start, end, pauses = 0, waitingForManualAction = false;
@@ -36,6 +40,8 @@ function planRoute(program) {
       waitingForManualAction = false;
       end = {floor:floorSequence.at(-1),x:step.x,y:step.y};
       start ??= end;
+    } else if (step.kind === 'stwAutoEscape' || step.kind === 'assaQuickBattle') {
+      if (typeof step.enabled !== 'boolean') throw Error(`Invalid setting on source line ${lines[index]}.`);
     } else if (step.kind === 'goto') {
       if (!boundedInt(step.target, 0, steps.length - 1)) throw Error(`Invalid jump on source line ${lines[index]}.`);
       index = step.target;

@@ -28,6 +28,7 @@ export interface QuestPort {
   interact(x: number, y: number): number | null;
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
+  setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string, color?: number): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
@@ -211,6 +212,10 @@ export async function runQuestSteps(
       if (!["label", "delay", "assaButton"].includes(step.kind)) assaMatched = null;
       if (!["label", "delay", "assaBuy", "walk"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
+        case "stwAutoEscape":
+          await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
+          if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
+          break;
         case "pause": {
           if (!requestResume) throw new Error("脚本暂停功能不可用");
           await new Promise<void>((resolve, reject) => {

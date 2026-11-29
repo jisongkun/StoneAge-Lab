@@ -18,7 +18,6 @@ test('STW pause compiles only the bare command to a resumable step', () => {
   const scan = scanStwScript('对话 before\n暂停\n对话 after\n结束');
   assert.deepEqual(scan.candidate?.steps, [{kind:'say',text:'before'}, {kind:'pause'}, {kind:'say',text:'after'}, {kind:'end'}]);
   assert.equal(scanStwScript('暂停 3\n结束').candidate, undefined);
-  assert.equal(scanStwScript('设定 自动逃跑\n结束').candidate, undefined);
   assert.deepEqual(parseQuestProgram('pause\nend').steps, [{kind:'pause'}, {kind:'end'}]);
   assert.throws(() => parseQuestProgram('pause 1'));
 });
