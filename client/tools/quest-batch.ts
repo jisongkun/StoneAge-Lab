@@ -120,7 +120,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
   result.instructionLines = lines.filter(line => line.status !== "ignored").length;
   result.supportedLines = lines.filter(line => line.status === "supported").length;
   if (result.blockers.length === 0) {
-    try { result.candidate = parseQuestProgram(decoded.text); result.status = "candidate"; }
+    try { result.candidate = parseQuestProgram(decoded.text, { archiveAssa: true }); result.status = "candidate"; }
     catch (error) { result.reason = String(error); }
   }
   return result;

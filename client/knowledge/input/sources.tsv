@@ -363,3 +363,9 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	防具店商品清单	repo:/gamedata/npc/genout/ss_1101_12_18	guide-magic-self-heal	needs-check	静态商品清单；购买条件及整条使用路线尚未端到端实测。
 本服配置	防具店商品清单	repo:/gamedata/npc/genout/ss_1201_17_13	guide-magic-single-heal	needs-check	静态商品清单；购买条件及整条使用路线尚未端到端实测。
 本服配置	防具店商品清单	repo:/gamedata/npc/genout/ss_1401_18_13	guide-magic-party-heal	needs-check	静态商品清单；购买条件及整条使用路线尚未端到端实测。
+本服配置	精灵咒术表	repo:/gamedata/battle/magic.txt	guide-magic-revive	ready
+本服配置	附魔装备数据	repo:/gamedata/item/itemset6.txt	guide-magic-revive	ready
+本服实现	战斗复活与目标	repo:/server/internal/battle/magic.go	guide-magic-revive	ready
+本服实现	装备咒术与耗气	repo:/server/internal/world/magic.go	guide-magic-revive	ready
+本服配置	SBC 道具屋商品清单	repo:/gamedata/npc/genout/ss_10920_47_51	guide-magic-revive	needs-check	静态商品清单。进入、购买与施法路线尚未端到端实测。
+本服配置	道场商人商品清单	repo:/gamedata/npc/genout/ss_1008_28_18	guide-magic-revive	needs-check	静态商品清单。进入、购买与施法路线尚未端到端实测。

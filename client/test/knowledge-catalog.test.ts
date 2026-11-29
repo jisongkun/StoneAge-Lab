@@ -81,6 +81,26 @@ test("readers can find specific records from each local game-data directory", ()
   }
 });
 
+test("revival guide links local equipment, battle rules and unverified shop locations", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  const guide = entries.find(entry => entry.id === "guide-magic-revive");
+  assert.ok(guide);
+  assert.equal(guide.category, "精灵魔法");
+  const content = guide.sections.map(section => section.text).join(" ");
+  for (const detail of ["1451", "10920", "47,51", "35", "1452", "1008", "28,18", "50", "PvP", "未", "实测"]) {
+    assert.ok(content.includes(detail), detail);
+  }
+  for (const path of ["repo:/gamedata/battle/magic.txt", "repo:/gamedata/item/itemset6.txt", "repo:/server/internal/battle/magic.go", "repo:/gamedata/npc/genout/ss_10920_47_51", "repo:/gamedata/npc/genout/ss_1008_28_18"]) {
+    assert.ok(guide.sources.some(source => source.url === path), path);
+    assert.ok(sources.some(source => source.url === path && source.entryIds.includes(guide.id)), path);
+  }
+  for (const source of sources.filter(source => source.entryIds.includes(guide.id) && source.url.includes("/npc/genout/"))) {
+    assert.equal(source.status, "needs-check");
+    assert.ok(source.reason);
+  }
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

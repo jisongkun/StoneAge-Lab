@@ -147,13 +147,18 @@ export const runnableTasks = [
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const trialCategory = "试运行";
+const inventoryTrialSteps = new Set(["stwItem", "assaMoveItem", "delay", "pause", "stwNotice", "assaPrint", "goto", "label", "end"]);
+function isInventoryTrial(trial: QuestTrial): boolean {
+  return trial.group === "assa" && trial.steps.some(step => step.kind === "assaMoveItem") &&
+    trial.steps.every(step => inventoryTrialSteps.has(step.kind));
+}
 const trialTasks = trialScripts.map(trial => ({
   id: trial.id, trial, title: simplified(trial.title), action: `试运行${simplified(trial.title)}`,
   category: trialCategory,
   aliases: trial.sourcePaths.flatMap(source => [source, source.split("/").at(-1)?.replace(/\.[^.]+$/, "") ?? source]),
   locations: trial.floor === null ? [] : [`地图 ${trial.floor}`],
   rewards: [],
-  summary: trial.start ?
+  summary: isInventoryTrial(trial) ? "已转换 · 按提示准备背包。同种道具能否堆叠由本服道具设置决定。" : trial.start ?
     `已转换 · 起始地图 ${trial.start.floor}（${trial.start.x},${trial.start.y}） · ${trial.steps.length} 步。任务结果以游戏内实际情况为准。` :
     `已转换 · ${trial.steps.length} 步。请在适用的角色和场景中启动。`,
 }));
@@ -315,6 +320,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let active: AbortController | null = null;
   let activeQuest: QuestPreset | null = null;
   let activeTrial: QuestTrial | null = null;
+  let inventoryTrial = false;
   let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
@@ -451,6 +457,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     active = controller;
     activeQuest = typeof selection === "string" ? selection : null;
     activeTrial = typeof selection === "string" ? null : selection;
+    inventoryTrial = !!activeTrial && isInventoryTrial(activeTrial);
     for (const startButton of starts) startButton.disabled = true;
     current.textContent = typeof selection === "string" ? `正在执行：${names[selection]}` : `正在试运行：${simplified(selection.title)}`;
     printed = [];
@@ -664,6 +671,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       active = null;
       activeQuest = null;
       activeTrial = null;
+      inventoryTrial = false;
       activePort = null;
       for (const startButton of starts) startButton.disabled = false;
       current.textContent = "当前没有运行中的任务";
@@ -671,7 +679,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     }
   }
 
-  return { cancel, startPreset, companionSnapshot() {
+  return { cancel, startPreset, allowsBagInput: () => inventoryTrial && !active?.signal.aborted, companionSnapshot() {
     return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? activeTrial?.id ?? "", tasks: companionTasks };
   }, partyChanged() {
     if (activeTrial && host.inParty()) {

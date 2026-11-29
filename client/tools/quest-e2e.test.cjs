@@ -98,6 +98,11 @@ test('material trial can be selected alongside the existing manor trial', () => 
   assert.ok(!parseArgs([]).cases.includes('trial-pearl'));
 });
 
+test('the stacking trial can be selected explicitly', () => {
+  assert.deepEqual(parseArgs(['--cases','trial-stacking']).cases,['trial-stacking']);
+  assert.ok(!parseArgs([]).cases.includes('trial-stacking'));
+});
+
 test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
   assert.deepEqual(parseArgs(['--cases', 'npc-assa']).cases, ['npc-assa']);
   assert.ok(!parseArgs([]).cases.includes('npc-assa'));

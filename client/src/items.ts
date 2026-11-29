@@ -136,6 +136,19 @@ export class ItemWindow {
     if (this.open && !this.anim) this.mix.clear(); // InitItem 清掉标记
   }
 
+  hoveringBagControl(): boolean {
+    if (!this.open || this.wndNo !== 0) return false;
+    if (this.host.ui.hovered("inv-side0")) return true;
+    if (this.petPage) return false;
+    if (this.host.ui.hovered("inv-close") || this.host.ui.hovered("inv-page0") ||
+        this.host.ui.hovered("inv-page1") || this.host.ui.hovered("inv-page2")) return true;
+    const first = EQUIP_SLOTS + this.page * BAG_PER_PAGE;
+    for (let slot = first; slot < first + BAG_PER_PAGE; slot++) {
+      if (this.host.ui.hovered(`inv-${slot}`)) return true;
+    }
+    return false;
+  }
+
   private setPetPage(on: boolean) { this.petPage = on; this.held = -1; this.closeGoldInput(); }
 
   private pet(): PetInfo | undefined { return this.host.petList().find((p) => p.slot === this.selPet); }

@@ -113,6 +113,6781 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-baae6d13098688ad6eb4fabd",
+    "title": "叠加10个-10格",
+    "sourcePaths": [
+      "『其它』脚本/叠加10个-10格.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "stwNotice",
+        "text": "注意:1.空出道具栏1-10位,羽毛等东西放11-15格\n     2.欢迎使用中国网六帅哥-龙K的自动叠加本!"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 1,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 4,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 7,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 10,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 13,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 16,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 19,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 22,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 25,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 28,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 31,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 34,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 37,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 40,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 43,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 46,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 49,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 52,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 55,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 58,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 61,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 64,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 67,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 70,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 73,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 76,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 79,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 82,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 85,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 88,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 91,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 94,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 97,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 100,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 103,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 106,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 109,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 112,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 115,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 118,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 121,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 124,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 127,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 130,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 133,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 136,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 139,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 142,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 145,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 148,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 151,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 154,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 157,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 160,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 163,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 166,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 169,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 172,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 175,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 178,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 181,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 184,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 187,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 190,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 193,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 196,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 199,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 202,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 205,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 208,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 211,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 214,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 217,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 220,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 223,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 226,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 229,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 232,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 235,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 238,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 241,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 244,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 247,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 250,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 253,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 256,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 259,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 262,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 265,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 268,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      260,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      272,
+      273,
+      274,
+      275,
+      276,
+      277,
+      278,
+      279,
+      280
+    ]
+  },
+  {
+    "id": "trial-2b04fca7d269aed26b33085f",
+    "title": "叠加12个-10格",
+    "sourcePaths": [
+      "『其它』脚本/叠加12个-10格.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "stwNotice",
+        "text": "注意:1.空出道具栏1-10位,羽毛等东西放11-15格\n     2.欢迎使用中国网六帅哥-龙K的自动叠加本!"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 1,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 4,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 7,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 10,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 13,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 16,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 19,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 22,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 25,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 28,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 31,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 34,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 37,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 40,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 43,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 46,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 49,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 52,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 55,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 58,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 61,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 64,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 67,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 70,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 73,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 76,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 79,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 82,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 85,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 88,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 91,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 94,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 97,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 100,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 103,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 106,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 109,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 112,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 115,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 118,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 121,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 124,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 127,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 130,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 133,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 136,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 139,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 142,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 145,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 148,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 151,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 154,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 157,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 160,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 163,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 166,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 169,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 172,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 175,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 178,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 181,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 184,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 187,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 190,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 193,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 196,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 199,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 202,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 205,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 208,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 211,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 214,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 217,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 220,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 223,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 226,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 229,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 232,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 235,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 238,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 241,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 244,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 247,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 250,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 253,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 256,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 259,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 262,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 265,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 268,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 271,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 274,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 277,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 280,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 283,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 286,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 289,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 292,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 295,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 298,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 301,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 304,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 307,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 310,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 313,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 316,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 319,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 322,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      272,
+      273,
+      274,
+      275,
+      276,
+      277,
+      278,
+      279,
+      280,
+      281,
+      282,
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289,
+      290,
+      291,
+      292,
+      293,
+      294,
+      295,
+      296,
+      298,
+      299,
+      300,
+      301,
+      302,
+      303,
+      304,
+      305,
+      306,
+      307,
+      308,
+      309,
+      310,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      317,
+      318,
+      319,
+      320,
+      321,
+      322,
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      329,
+      330,
+      331,
+      332,
+      333,
+      334
+    ]
+  },
+  {
+    "id": "trial-514ddb86d0d4d976fc49377c",
+    "title": "叠加3个-10格",
+    "sourcePaths": [
+      "『其它』脚本/叠加3个-10格.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "stwNotice",
+        "text": "注意:1.空出道具栏1-10位,羽毛等东西放11-15格\n     2.欢迎使用中国网六帅哥-龙K的自动叠加本!"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 1,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 4,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 7,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 10,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 13,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 16,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 19,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 22,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 25,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 28,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 31,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 34,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 37,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 40,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 43,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 46,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 49,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 52,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 55,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 58,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 61,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 64,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 67,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 70,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 73,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 76,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 79,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91
+    ]
+  },
+  {
+    "id": "trial-c35a2d01125480cbf1eee11d",
+    "title": "叠加5个-10格",
+    "sourcePaths": [
+      "『其它』脚本/叠加5个-10格.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "stwNotice",
+        "text": "注意:1.空出道具栏1-10位,羽毛等东西放11-15格\n     2.欢迎使用中国网六帅哥-龙K的自动叠加本!"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 1,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 4,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 7,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 10,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 13,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 16,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 19,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 22,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 25,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 28,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 31,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 34,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 37,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 40,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 43,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 46,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 49,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 52,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 55,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 58,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 61,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 64,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 67,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 70,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 73,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 76,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 79,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 82,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 85,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 88,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 91,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 94,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 97,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 100,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 103,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 106,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 109,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 112,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 115,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 118,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 121,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 124,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 127,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 130,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 133,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145
+    ]
+  },
+  {
+    "id": "trial-32e0f5831f76540841d7f656",
+    "title": "叠加7个-10格",
+    "sourcePaths": [
+      "『其它』脚本/叠加7个-10格.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "stwNotice",
+        "text": "注意:1.空出道具栏1-10位,羽毛等东西放11-15格\n     2.欢迎使用中国网六帅哥-龙K的自动叠加本!"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 1,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 4,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 7,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 10,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 13,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 16,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 19,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 22,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 25,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 28,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 31,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 34,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 37,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 40,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 11
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 43,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 46,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 49,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 52,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 55,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 58,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 61,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 12
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 64,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 67,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 70,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 73,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 76,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 79,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 82,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 13
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 85,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 88,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 91,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 94,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 97,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 100,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 103,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 14
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 106,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 109,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 112,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 115,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 118,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 121,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 124,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 15
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 127,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 130,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 133,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 136,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 139,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 142,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 145,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 16
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 148,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 151,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 154,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 157,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 160,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 163,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 166,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 17
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 169,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 172,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 175,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 178,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 181,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 184,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwItem",
+        "first": 9,
+        "last": 9,
+        "expected": true,
+        "target": 187,
+        "relative": true
+      },
+      {
+        "kind": "assaMoveItem",
+        "from": 9,
+        "to": 18
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199
+    ]
+  },
+  {
     "id": "trial-2d6a0ee2aa3112792d108ddd",
     "title": "自动判断改MM名",
     "sourcePaths": [

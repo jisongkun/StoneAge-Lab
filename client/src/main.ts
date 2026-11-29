@@ -673,7 +673,10 @@ class FieldScreen implements Screen {
     returnHome: () => app.net?.send({ t: "ReturnHome" }),
     statUp: (stat) => app.net?.send({ t: "StatUp", stat }),
     itemMove: (from, to) => app.net?.send({ t: "ItemMove", from, to }),
-    itemUse: (slot, target) => app.net?.send({ t: "ItemUse", slot, target }),
+    itemUse: (slot, target) => {
+      questPanel.cancel("已接管角色操作，任务停止");
+      app.net?.send({ t: "ItemUse", slot, target });
+    },
     magicUse: (slot, target) => { audio.se(100); app.net?.send({ t: "MagicUse", slot, target }); },
     dropGold: (amount) => app.net?.send({ t: "GoldDrop", amount }),
     itemDrop: (slot, name) => app.confirm(`要丢掉${name}吗？`, (yes) => { if (yes) app.net?.send({ t: "ItemDrop", slot }); }),
@@ -970,7 +973,9 @@ class FieldScreen implements Screen {
     }
     f.locked = this.menus.vendor.open || !!f.self?.vendor; // 摆着摊 / 看着摊位不能走（iOnStreetVendor）
     f.wantDir = battle ? -1 : keyDir(); // 快速战斗中留在地图画面，但不能走
-    if (!battle && (f.wantDir >= 0 || mouse.clicked || mouse.rightClicked || keyPressed.has("Escape"))) {
+    const bagClick = mouse.clicked && questPanel.allowsBagInput() && this.canUseAssistantControls() &&
+      (ui.hovered("tb-item") || this.menus.items.hoveringBagControl());
+    if (!battle && (f.wantDir >= 0 || (mouse.clicked && !bagClick) || mouse.rightClicked || keyPressed.has("Escape"))) {
       questPanel.cancel("已接管角色操作，任务停止");
     }
     this.encountFrame(f, now);
@@ -979,7 +984,10 @@ class FieldScreen implements Screen {
     const onField = mouse.x >= 0 && !modal && !ui.overUi() && f.self !== null && !battle;
     const grid = onField ? f.screenToGrid(mouse.x, mouse.y, 400, 324) : null;
     // 按住左键 1 秒（MOVE_MODE_CHANGE_TIME）进入跟随模式：每 250ms 朝光标所在格重新走，再点一下退出
-    if (mouse.down && onField && now - mouse.downAt >= 1000) this.moveMode = true;
+    if (mouse.down && onField && now - mouse.downAt >= 1000 && !this.moveMode) {
+      questPanel.cancel("已接管角色操作，任务停止");
+      this.moveMode = true;
+    }
     if (this.moveMode) {
       if (mouse.clicked) this.moveMode = false;
       else if (grid && now - this.moveTick >= 250) { this.moveTick = now; this.talkTarget = null; f.target = grid; }

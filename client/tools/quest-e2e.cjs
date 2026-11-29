@@ -13,6 +13,7 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
   'friendship-yayoi': { title: '运行友谊任务', floor: 2006, x: 20, y: 16, hometown: 1, naturalStart: true, kind: 'complete', reward: 2415, consumed: [2414], events: [2], rewardText: '仙尼亚的花',
@@ -942,6 +943,11 @@ async function runCase(id, opts) {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.kind === 'trial-stacking') {
+      const bag = Array(54).fill(null);
+      bag[19] = {id:1721,n:1}; bag[20] = {id:1721,n:1};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
     if (def.kind === 'moveitem-assa') {
       const bag = Array(54).fill(null);
       for (const [slot,id] of [[9,13065],[10,11807],[22,11863]]) bag[slot] = {id,n:1};
@@ -1004,7 +1010,53 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'trial') {
+    if (def.kind === 'trial-stacking') {
+      const slots = m => (m.items ?? []).map(i=>[i.slot,i.id,i.pile]).sort((a,b)=>a[0]-b[0]);
+      const exact = want => m => JSON.stringify(slots(m)) === JSON.stringify(want);
+      const clickGame = async id => {
+        await page.waitForFunction(id => window.sa?.ui.hits.some(hit => hit.id === id), id, {timeout:5000});
+        await clickHit(page,id);
+      };
+      assert.deepEqual(slots(await trace.evt('Inventory')), [[19,1721,1],[20,1721,1]]);
+      await page.locator('#assistant-tab-tasks').click();
+      await page.getByRole('button',{name:'试运行',exact:true}).click();
+      const search = page.getByRole('searchbox',{name:'搜索任务',exact:true});
+      await search.fill('叠加3个-10格');
+      await page.getByRole('button',{name:'试运行叠加3个-10格',exact:true}).click();
+      const status=page.locator(questStatus), resume=page.getByRole('button',{name:'继续任务',exact:true}), stop=page.getByRole('button',{name:'停止任务',exact:true});
+      await status.filter({hasText:'空出道具栏1-10位'}).waitFor({timeout:8000});
+      await resume.waitFor({state:'visible',timeout:5000});
+      assert.ok(await stop.isEnabled());
+      const msgText=await status.textContent();
+      assert.equal(trace.sent.filter(m=>m.t==='ItemMove').length,0);
+      await resume.click();
+      await delay(1700);
+      assert.ok(await stop.isEnabled(),'Script did not remain running on empty slot 1');
+      assert.equal(trace.sent.filter(m=>m.t==='ItemMove').length,0,'Script moved an item while slot 1 was empty');
+      await search.evaluate(el=>el.blur());
+      await clickGame('tb-item');
+      await page.waitForFunction(()=>window.sa?.screen?.menus?.items?.open===true,null,{timeout:5000});
+      await clickGame('inv-19'); await delay(100); await clickGame('inv-9');
+      await trace.evt('Inventory',exact([[9,1721,1],[20,1721,1]]),8000);
+      await trace.evt('Inventory',exact([[10,1721,1],[20,1721,1]]),8000);
+      await clickGame('inv-20'); await delay(100); await clickGame('inv-9');
+      await trace.evt('Inventory',exact([[9,1721,1],[10,1721,1]]),8000);
+      await trace.evt('Inventory',exact([[10,1721,1],[11,1721,1]]),8000);
+      const moveFrames=trace.sent.filter(m=>m.t==='ItemMove').map(m=>[m.from,m.to]);
+      assert.deepEqual(moveFrames.slice(0,3),[[19,9],[9,10],[20,9]]);
+      assert.ok(moveFrames.slice(3).every(([from,to])=>from===9 && (to===10 || to===11)));
+      assert.deepEqual(moveFrames.at(-1),[9,11]);
+      await stop.click();
+      await waitFor(()=>stop.isDisabled(),'trial stop',5000);
+      const count=trace.sent.filter(m=>m.t==='ItemMove').length;
+      await delay(1100);
+      assert.equal(trace.sent.filter(m=>m.t==='ItemMove').length,count,'Item movement continued after stop');
+      assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+      trial={title:'叠加3个-10格',msgText,waitedEmptyMs:1700,itemId:1721,moveFrames,finalSlots:[[10,1721,1],[11,1721,1]],stopped:true};
+      await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(slots(await trace.evt('Inventory')),[[10,1721,1],[11,1721,1]]);
+    } else if (def.kind === 'trial') {
       trial = await checkTrial(page, trace, def);
       initialMoves = trial.moves;
       if (def.relogFloor !== undefined) {

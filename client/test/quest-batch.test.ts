@@ -146,12 +146,12 @@ test("never promotes an oversized script or unverified STW text to a candidate",
   try {
     const assa = join(root, "assa"), stw = join(root, "stw"), out = join(root, "out");
     mkdirSync(assa); mkdirSync(stw);
-    writeFileSync(join(assa, "long.txt"), "walkpos 1,2\n".repeat(129));
+    writeFileSync(join(assa, "long.txt"), "walkpos 1,2\n".repeat(513));
     writeFileSync(join(stw, "plain.sec"), "walkpos 1,2\n");
     execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
     const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
     assert.equal(report.files[0].status, "blocked");
-    assert.match(report.files[0].reason, /128/);
+    assert.match(report.files[0].reason, /512/);
     assert.equal(report.files[0].candidate, undefined);
     assert.equal(report.files[1].status, "blocked");
     assert.equal(report.files[1].candidate, undefined);
