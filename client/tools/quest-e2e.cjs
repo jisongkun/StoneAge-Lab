@@ -162,9 +162,27 @@ const CASES = {
   'fire-warrior': { title: '运行火灵勇士', alias: '火灵勇士', floor: 7301, x: 38, y: 75, level: 140, kind: 'native-quest',
     warpEvents: [4, 81, 110], rewards: [20176, 20177], consumed: [], quest: 41, guard: {name: '勇士团员', sprite: 101019}, battles: 1,
     gate: {floor: 60336, x: 10, y: 13}, arrival: {floor: 60342, x: 8, y: 11}, relogFloor: 60313, expected: /^火灵勇士已完成，获得/ },
+  'fire-festival': { title: '运行火神祭', alias: '火神祭', floor: 7303, x: 13, y: 11, level: 140, kind: 'native-quest',
+    warpEvents: [4, 81], rewards: [20175], consumed: [20173, 20201, 20202, 20203, 20204], quest: 40, battles: 0, relogFloor: 7303,
+    expected: /^火神祭已完成，获得/,
+    gathering: [
+      {prefix:'842,60338,', rectangle:['8','43','9','43'], group:'995', item:20202},
+      {prefix:'843,60339,', rectangle:['21','6','22','6'], group:'996', item:20201},
+      {prefix:'844,60340,', rectangle:['44','27','45','27'], group:'997', item:20203},
+      {prefix:'845,60341,', rectangle:['27','3','27','4'], group:'998', item:20204},
+    ] },
   'salt-mine': { title: '运行盐矿任务', alias: '盐矿任务', floor: 7109, x: 14, y: 13, level: 91, kind: 'native-quest',
     warpEvents: [81], bag: [[9, 2401, 1]], supplied: [2401], rewards: [20122], consumed: [2401], quest: 36, battles: 0,
     relogFloor: 7109, expected: /^盐矿任务已完成，获得采盐证$/ },
+  john: { title: '运行强恩一族', alias: '强恩一族', floor: 3400, x: 58, y: 66, level: 120, kind: 'native-quest',
+    rewards: [2489], rewardPool: [2490, 2491, 2492, 2493, 2494], consumed: [2486, 2487, 2488], quest: 14,
+    completedEvents: [20, 21, 22], battles: 1, guard: {name: '玛琼拉', sprite: 100230}, arrival: {floor: 20607, x: 36, y: 31},
+    spokenGates: [
+      {word:'红色月亮的光芒', floor:20605, x:4, y:71},
+      {word:'蓝色山脉即力量', floor:20606, x:64, y:3},
+      {word:'白色之风即速度', floor:20607, x:7, y:5},
+    ],
+    relogFloor: 3406, expected: /^强恩一族已完成，获得.*卡娜的木笛$/ },
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
@@ -298,7 +316,7 @@ const CASES = {
 const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
   'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder',
   'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit', 'five-brothers', 'dream-cave',
-  'fire-warrior', 'salt-mine'];
+  'fire-festival', 'fire-warrior', 'salt-mine', 'john'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
@@ -330,7 +348,7 @@ async function runJobs(ids, limit, run) {
   }));
   return results;
 }
-module.exports = { parseArgs, runJobs, battleOverlay, launchGame };
+module.exports = { parseArgs, runJobs, battleOverlay, narrowEncounterRows, launchGame };
 
 const md5 = value => createHash('md5').update(value).digest('hex');
 const password = 'LocalFixture48', secret = 'LocalFixture61';
@@ -365,13 +383,8 @@ function lumberOverlay(data, dir) {
   fields.splice(2, 4, '543', '398', '544', '398');
   return battleOverlay(data, dir, fields.join(','));
 }
-function fishingOverlay(data, dir) {
-  const rows = readFileSync(join(data, 'battle', 'encount.txt'), 'utf8').split(/\r?\n/);
-  const regions = [
-    { prefix:'398,200,', rectangle:['390','273','391','273'], group:'541' },
-    { prefix:'335,31501,', rectangle:['10','99','11','100'], group:'468' },
-  ];
-  const narrowed = regions.map(({ prefix, rectangle, group }) => {
+function narrowEncounterRows(rows, regions) {
+  return regions.map(({ prefix, rectangle, group }) => {
     const original = rows.find(line => line.startsWith(prefix));
     assert.ok(original);
     const fields = original.split(',');
@@ -381,15 +394,22 @@ function fishingOverlay(data, dir) {
     for (let i=0;i<10;i++) if (i !== index) { fields[10+i] = ''; fields[20+i] = ''; }
     return fields.join(',');
   });
-  return battleOverlay(data, dir, narrowed.join('\n'));
 }
+function gatheringOverlay(data, dir, regions) {
+  const rows = readFileSync(join(data, 'battle', 'encount.txt'), 'utf8').split(/\r?\n/);
+  return battleOverlay(data, dir, narrowEncounterRows(rows, regions).join('\n'));
+}
+const fishingRegions = [
+  { prefix:'398,200,', rectangle:['390','273','391','273'], group:'541' },
+  { prefix:'335,31501,', rectangle:['10','99','11','100'], group:'468' },
+];
 async function launchGame(opts, def, dir, port) {
   const lumber = def.kind === 'lumber';
-  const fishing = def.kind === 'fishing';
-  const gather = lumber || fishing;
+  const regions = def.kind === 'fishing' ? fishingRegions : def.gathering;
+  const gather = lumber || !!regions;
   const capture = def.kind === 'assistant-capture-level';
   const encounter = capture || def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
-  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter
+  const data = lumber ? lumberOverlay(opts.data, dir) : regions ? gatheringOverlay(opts.data, dir, regions) : encounter
     ? battleOverlay(opts.data, dir, capture ? `2001,1400,69,91,69,91,120,120,1,200,${def.capture.group},,,,,,,,,,100,,,,,,,,,` : undefined) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
@@ -2145,10 +2165,12 @@ async function waitForPreset(stop, status, expected, limit) {
 }
 
 async function checkNativeQuestRewards(trace, def) {
-  await trace.evt('Inventory', m => def.rewards.every(id => m.items?.some(i => i.id === id)) &&
-    !m.items.some(i => def.consumed.includes(i.id)));
+  const inventory = await trace.evt('Inventory', m => def.rewards.every(id => m.items?.some(i => i.id === id)) &&
+    !m.items.some(i => def.consumed.includes(i.id)) &&
+    (!def.rewardPool || m.items.filter(i => def.rewardPool.includes(i.id)).length === 1));
   await trace.evt('QuestLog', m => m.quests?.some(q => q.id === def.quest && q.state === '已完成'));
   if (def.pet) await trace.evt('Pets', m => m.pets?.some(p => p.ext?.enemyId === def.pet));
+  return inventory.items.find(i => def.rewardPool?.includes(i.id))?.id;
 }
 
 async function beginNativeQuest(page, def) {
@@ -2254,7 +2276,7 @@ async function runCase(id, opts) {
         (def.activeWarpEvent ? `,nowevent='${def.activeWarpEvent}'` : '');
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
-        : def.title === '运行火灵勇士' ? ',hp=6500,vital=1150,str=1200,tgh=850,dex=800'
+        : def.title === '运行火灵勇士' || def.gathering ? ',hp=6500,vital=1150,str=1200,tgh=850,dex=800'
         : def.kind === 'native-quest' ? ',hp=2000,vital=300,str=330,tgh=260,dex=180'
         : def.kind === 'assistant-capture-level' ? ',vital=100,tgh=90,dex=400,charm=100'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
@@ -2273,7 +2295,7 @@ async function runCase(id, opts) {
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext(def.kind === 'assistant-guide-route' ?
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {viewport:{width:1440,height:900}});
-    const gather = def.kind === 'lumber' || def.kind === 'fishing';
+    const gather = def.kind === 'lumber' || def.kind === 'fishing' || !!def.gathering;
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
     if (def.kind === 'chat-color-stw') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"chatColor":4}'));
     if (def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'native-quest') await context.addInitScript(name => {
@@ -3234,10 +3256,16 @@ async function runCase(id, opts) {
         controls = await beginNativeQuest(page, def);
       }
       await waitForPreset(controls.stop, controls.status, def.expected, 540000);
-      await checkNativeQuestRewards(trace, def);
+      const poolReward = await checkNativeQuestRewards(trace, def);
       const battles = trace.received.filter(m => m.t === 'BattleStart' && m.event);
       assert.equal(battles.length, def.battles);
-      assert.equal(trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').length, def.battles);
+      const wins = trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').length;
+      const gathered = def.gathering?.map(region => region.item);
+      if (gathered) {
+        assert.ok(wins >= gathered.length);
+        assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+        await trace.evt('Inventory', m => def.consumed.every(id => m.items?.some(i => i.id === id)));
+      } else assert.equal(wins, def.battles);
       const landed = point => trace.received.filter(m => m.t === 'EnterFloor' && m.floor === point.floor && m.x === point.x && m.y === point.y);
       if (def.battles) {
         assert.ok(battles.every(m => m.fighters.some(f => f.slot >= 10 && f.name === def.guard.name && f.sprite === def.guard.sprite)));
@@ -3249,6 +3277,11 @@ async function runCase(id, opts) {
         assert.equal(entries.length, 1);
         assert.ok(trace.received.indexOf(entries[0]) < trace.received.indexOf(battles[0]));
       }
+      if (def.spokenGates) {
+        const words = trace.sent.filter(m => m.t === 'Chat' && m.channel === 'near').map(m => m.text);
+        assert.deepEqual(words, def.spokenGates.map(gate => gate.word));
+        assert.ok(def.spokenGates.every(gate => landed(gate).length === 1));
+      }
       assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
       assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
       const moves = trace.sent.filter(m => m.t === 'Move').length;
@@ -3258,11 +3291,18 @@ async function runCase(id, opts) {
         assert.ok(trace.received.some(m => m.t === 'Inventory' && m.items?.some(i => i.id === def.resumeAfter)));
       } else initialMoves = moves;
       assert.ok(initialMoves > 0);
-      nativeQuest = { logId:def.quest, rewards:def.rewards, ...(def.pet ? {pet:def.pet} : {}),
-        ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), battles:def.battles, arrival:def.arrival, gate:def.gate };
+      nativeQuest = { logId:def.quest, rewards:poolReward ? [...def.rewards, poolReward] : def.rewards, ...(def.pet ? {pet:def.pet} : {}),
+        ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), ...(gathered ? {gathered, wins} : {}),
+        battles:def.battles, arrival:def.arrival, gate:def.gate };
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
-      await login(page,url,trace,def.relogFloor);
-      await checkNativeQuestRewards(trace, def);
+      await login(page,url,trace,def.relogFloor,user,gather ? 65 : 87);
+      assert.equal(await checkNativeQuestRewards(trace, def), poolReward);
+      if (def.completedEvents) {
+        const saved = execFileSync(opts.sqlite, [join(dir,'fixture.db'),
+          `SELECT endevent FROM characters WHERE id=${Number(charId)}`], {encoding:'utf8'}).trim().split(',').map(Number);
+        assert.ok(def.completedEvents.every(id => saved.includes(id)));
+        nativeQuest.events = def.completedEvents;
+      }
     } else if (def.kind === 'bandit') {
       assert.deepEqual(banditBag(await trace.evt('Inventory')), []);
       assert.ok(!(await trace.evt('QuestLog')).quests?.some(q => q.id === 9));
@@ -3411,7 +3451,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'native-quest' ? (def.battles ? 'native NPC battles with no random encounters' : 'no encounters required')
+        : def.kind === 'native-quest' ? (def.gathering ? 'native encounter groups and drops in narrowed regions' : def.battles ? 'native NPC battles with no random encounters' : 'no encounters required')
         : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'assistant-capture-level' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
         : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),

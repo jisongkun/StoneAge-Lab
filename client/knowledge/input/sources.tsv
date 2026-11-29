@@ -709,29 +709,29 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服配置	龙洞事件出生点与领取条件	repo:/gamedata/npc/jaruga/event/event17.create	quest-mission-v182-021	needs-check	静态出生点和事件配置，不代表全程可达。
 本服配置	龙洞任务守护者	repo:/gamedata/npc/jaruga/event/event17_4	quest-mission-v182-021	needs-check	接取及补领来自静态配置，尚未实测。
 本服配置	三龙兑换配置	repo:/gamedata/npc/jaruga/event/event17_1	quest-mission-v182-021	needs-check	对应龙之衣；另外两名龙见相邻事件文件，未实测。
-本服配置	强恩洞窟事件出生点	repo:/gamedata/npc/jaruga/event/event20.create	quest-mission-v182-023	needs-check	静态出生点与流程未经端到端验证。
-本服配置	强恩报告及随机奖品	repo:/gamedata/npc/jaruga/event/event20_4	quest-mission-v182-023	needs-check	静态事件顺序和奖励未经实测。
-本服配置	沙拉与家书	repo:/gamedata/npc/jaruga/event/event20_6	quest-mission-v182-023	needs-check	静态交付条件未经实测。
-本服配置	强恩洞窟暗号传送	repo:/gamedata/npc/genout/20600npc.create	quest-mission-v182-023	needs-check	具体暗号见三个 wpm 参数文件；网页说话入口及传送尚未实测。
+本服配置	强恩洞窟事件出生点	repo:/gamedata/npc/jaruga/event/event20.create	quest-mission-v182-023	ready	隔离普通角色实测按本服出生点走完全程。
+本服配置	强恩报告及随机奖品	repo:/gamedata/npc/jaruga/event/event20_4	quest-mission-v182-023	ready	隔离普通角色实测交付并获得随机装备。
+本服配置	沙拉与家书	repo:/gamedata/npc/jaruga/event/event20_6	quest-mission-v182-023	ready	隔离普通角色实测从沙拉取得家书。
+本服配置	强恩洞窟暗号传送	repo:/gamedata/npc/genout/20600npc.create	quest-mission-v182-023	ready	隔离普通角色实测客户端发话通过三道守卫。
 本服配置	南岛洞窟换图	repo:/gamedata/map/mapwarp.txt	quest-mission-v182-021,quest-mission-v182-023	needs-check	入口配置不证明完整路线可达。
 本服配置	洞窟任务物品与奖励	repo:/gamedata/item/itemset6.txt	quest-mission-v182-021,quest-mission-v182-023	needs-check	物品属性及等级为静态配置，领取未实测。
 本服配置	刚气龙兑换龙之枪	repo:/gamedata/npc/jaruga/event/event17_2	quest-mission-v182-021	needs-check	兑换条件及奖励尚未实测。
 本服配置	钢格龙兑换龙之铠	repo:/gamedata/npc/jaruga/event/event17_3	quest-mission-v182-021	needs-check	兑换条件及奖励尚未实测。
 本服配置	龙洞敌人与龙玉	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-021	needs-check	掉落配置不能证明实际遭遇及概率。
 本服配置	龙洞敌群与魅笛条件	repo:/gamedata/battle/group1.txt	quest-mission-v182-021	needs-check	敌群配置不能证明实际遭遇及概率。
-本服配置	强恩洞窟第一道暗号	repo:/gamedata/npc/genout/wpm_20604_11_53	quest-mission-v182-023	needs-check	暗号传送尚未实测。
-本服配置	强恩洞窟第二道暗号	repo:/gamedata/npc/genout/wpm_20605_51_4	quest-mission-v182-023	needs-check	暗号传送尚未实测。
-本服配置	强恩洞窟第三道暗号	repo:/gamedata/npc/genout/wpm_20606_9_23	quest-mission-v182-023	needs-check	暗号传送尚未实测。
-本服配置	吉德接信与奖励	repo:/gamedata/npc/jaruga/event/event20_2	quest-mission-v182-023	needs-check	交付与奖励未经实测。
+本服配置	强恩洞窟第一道暗号	repo:/gamedata/npc/genout/wpm_20604_11_53	quest-mission-v182-023	ready	隔离普通角色实测正确暗号触发传送。
+本服配置	强恩洞窟第二道暗号	repo:/gamedata/npc/genout/wpm_20605_51_4	quest-mission-v182-023	ready	隔离普通角色实测正确暗号触发传送。
+本服配置	强恩洞窟第三道暗号	repo:/gamedata/npc/genout/wpm_20606_9_23	quest-mission-v182-023	ready	隔离普通角色实测正确暗号触发传送。
+本服配置	吉德接信与奖励	repo:/gamedata/npc/jaruga/event/event20_2	quest-mission-v182-023	ready	隔离普通角色实测交信获得木笛，重登核对。
 本服配置	水龙洞窟遇敌区域	repo:/gamedata/battle/encount.txt	guide-blue-turtle-water-dragon-cave	needs-check	区域 888 定义一级蓝龟的高优先级遇敌范围。
 本服配置	蓝龟敌群与等级	repo:/gamedata/battle/group1.txt	guide-blue-turtle-water-dragon-cave	needs-check	敌群 1105 引用 2029 和 1577；敌人等级见 enemy1.txt。
 本服配置	蓝龟的等级表	repo:/gamedata/battle/enemy1.txt	guide-blue-turtle-water-dragon-cave	needs-check	等级表来自静态配置，抓获尚未实测。
 本服配置	苍绿二级精工师的位置	repo:/gamedata/npc/add80/sa70/neweq/neweq.create	guide-coral-equipment-refining	needs-check	未实测到达和交付。
 本服配置	苍绿二级精工菜单与材料	repo:/gamedata/npc/add80/sa70/neweq/eqmaker5.arg	guide-coral-equipment-refining	needs-check	配方、数量及石币为静态配置。
 本服配置	多多村 NPC 配置	repo:/gamedata/npc/genout/3200npc_m.create	guide-coral-equipment-refining	needs-check	该原档终点附近有村里的青年，旧配方兑换未核实。
-本服配置	火神祭 NPC 出生点	repo:/gamedata/npc/eden3/offer/offer.create	quest-mission-v40-001	needs-check	位置来自静态配置，普通角色全程尚未验证。
-本服配置	德夫接取、交肉和奖励	repo:/gamedata/npc/eden3/offer/druve	quest-mission-v40-001	needs-check	静态条件与奖励，普通角色交付尚未验证。
-本服配置	拉法特火把与祭品对话	repo:/gamedata/npc/eden3/offer/larfart	quest-mission-v40-001	needs-check	火把时限是 NPC 对话，实际计时与换发尚未验证。
+本服配置	火神祭 NPC 出生点	repo:/gamedata/npc/eden3/offer/offer.create	quest-mission-v40-001	ready	隔离普通角色已实测找到两名 NPC。
+本服配置	德夫接取、交肉和奖励	repo:/gamedata/npc/eden3/offer/druve	quest-mission-v40-001	ready	隔离普通角色已实测交付并重登核对奖励。
+本服配置	拉法特火把与祭品对话	repo:/gamedata/npc/eden3/offer/larfart	quest-mission-v40-001	needs-check	隔离普通角色实测领火把；实际计时与换发尚未实测。
 本服配置	火灵勇士 NPC 出生点	repo:/gamedata/npc/eden3/warrior/warrior.create	quest-mission-v40-002	needs-check	现服普通角色已接取、挑战第 20 队并领取两件奖励。历史第 1 至 19 队仍未验证。
 本服配置	辛克莱尔接取条件	repo:/gamedata/npc/eden3/warrior/zingclear	quest-mission-v40-002	needs-check	静态任务条件未端到端验证。
 本服配置	国王与忠诚之心	repo:/gamedata/npc/eden3/warrior/hokenhow	quest-mission-v40-002	needs-check	奖励与补领来自静态配置。

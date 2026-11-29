@@ -1,6 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseArgs, runJobs } = require('./quest-e2e.cjs');
+const { parseArgs, runJobs, narrowEncounterRows } = require('./quest-e2e.cjs');
+
+test('gathering overlay narrows the region without changing its native group weight', () => {
+  const native = '844,60340,1,1,50,50,1,5,5,1,999,1000,1001,1002,997,,,,,,10,10,10,10,5,,,,,,,,';
+  const [row] = narrowEncounterRows([native], [{prefix:'844,60340,', rectangle:['44','27','45','27'], group:'997'}]);
+  const fields = row.split(',');
+  assert.deepEqual(fields.slice(0,10), ['844','60340','44','27','45','27','1','5','5','1']);
+  assert.deepEqual(fields.slice(10,20).filter(Boolean), ['997']);
+  assert.deepEqual(fields.slice(20,30).filter(Boolean), ['5']);
+  assert.throws(() => narrowEncounterRows([native], [{prefix:'844,60340,', rectangle:['44','27','45','27'], group:'998'}]));
+});
 
 test('STW archive candidates are an explicit batch and require a local scan report', () => {
   assert.ok(!parseArgs([]).cases.includes('stw-candidates'));
@@ -78,7 +88,7 @@ test('invalid concurrency and unknown or duplicate cases are rejected before lau
 
 test('default browser batch includes every currently runnable preset', () => {
   const { cases } = parseArgs([]);
-  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'five-brothers', 'dream-cave', 'fire-warrior', 'salt-mine']) assert.ok(cases.includes(id), id);
+  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'five-brothers', 'dream-cave', 'fire-festival', 'fire-warrior', 'salt-mine', 'john']) assert.ok(cases.includes(id), id);
   assert.deepEqual(parseArgs(['--cases', 'friendship,adult']).cases, ['friendship', 'adult']);
 });
 

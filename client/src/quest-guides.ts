@@ -12,6 +12,8 @@ const verifiedGuides = {
   herb: "quest-mission-v182-024",
   "five-brothers": "guide-five-brothers-answers-rewards",
   "dream-cave": "quest-mission-v182-031",
+  "fire-festival": "quest-mission-v40-001",
+  john: "quest-mission-v182-023",
   "fire-warrior": "quest-mission-v40-002",
   "salt-mine": "quest-mission-v30-008",
 } as const satisfies Partial<Record<QuestPreset, string>>;

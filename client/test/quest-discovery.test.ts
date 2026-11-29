@@ -123,6 +123,26 @@ test("only runnable tasks appear, with an accessible category index", () => {
   } finally { app.restore(); }
 });
 
+test("native quest rewards are searchable and open their offline guides", () => {
+  const opened: string[] = [];
+  const app = setup(undefined, id => opened.push(id));
+  try {
+    for (const [category, reward, title] of [
+      ["伊甸大陆", "熔岩斧", "火神祭"],
+      ["南岛", "卡娜的木笛", "强恩一族"],
+    ]) {
+      app.find(category).dispatch("click");
+      const search = app.find("搜索任务");
+      search.value = reward; search.dispatch("input");
+      assert.ok(app.titles().includes(title));
+      app.find(`运行${title}`);
+      app.find("查看攻略").dispatch("click");
+    }
+    assert.deepEqual(opened, ["quest-mission-v40-001", "quest-mission-v182-023"]);
+    assert.deepEqual(app.calls, []);
+  } finally { app.restore(); }
+});
+
 test("searches aliases, traditional characters, places, rewards and a bounded typo", () => {
   const app = setup();
   try {

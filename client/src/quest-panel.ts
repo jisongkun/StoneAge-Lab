@@ -9,7 +9,9 @@ import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { fiveBrothersChoices, runFiveBrothers } from "./quest-five-brothers.ts";
 import { runDreamCave } from "./quest-dream-cave.ts";
+import { runFireFestival, type FireFestivalHost } from "./quest-fire-festival.ts";
 import { runFireWarrior, type FireWarriorHost } from "./quest-fire-warrior.ts";
+import { runJohn } from "./quest-john.ts";
 import { runSaltMine } from "./quest-salt-mine.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
@@ -57,10 +59,10 @@ const travelGoals = Object.fromEntries(
 
 type CookingPreset = keyof typeof cookingRecipes;
 type ArchivedCookingPreset = keyof typeof marinusCookingRecipes;
-type NativeQuestPreset = "five-brothers" | "dream-cave" | "fire-warrior" | "salt-mine";
+type NativeQuestPreset = "five-brothers" | "dream-cave" | "fire-festival" | "fire-warrior" | "john" | "salt-mine";
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
-const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave", "fire-warrior", "salt-mine"]);
+const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave", "fire-festival", "fire-warrior", "john", "salt-mine"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | ArchivedCookingPreset>
   | `marinus-kitchen-${number}` | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
@@ -145,12 +147,18 @@ export const runnableTasks = [
   { id: "bandit", title: "强盗洞窟", action: "运行强盗洞窟", name: "强盗洞窟", category: "北岛",
     aliases: ["盗贼洞窟", "萨顿", "盗贼的足迹", "三件传家宝"], locations: ["柯奥村", "柯尔克山"], rewards: ["萨顿家的秘药"],
     summary: "单人、16 级起。替萨顿从洞窟一、三、五楼的首领手里取回三件传家宝，换取秘药。已有战利品可继续。" },
+  { id: "john", title: "强恩一族", action: "运行强恩一族", name: "强恩一族", category: "南岛",
+    aliases: ["奇喀喀委托", "发饰", "沙拉的信"], locations: ["奇喀喀村", "强恩洞窟"], rewards: ["卡娜的木笛", "随机装备"],
+    summary: "单人，预留三格背包并准备战斗。从奇喀喀村接委托，经过洞窟暗号和山贼战，再带信回村领取木笛。" },
   { id: "five-brothers", title: "五兄弟任务", action: "运行五兄弟任务", name: "五兄弟任务", category: "吉鲁岛",
     aliases: ["五兄弟之谜", "五色人龙", "智慧的结晶"], locations: ["达那村", "五兄弟洞窟"], rewards: fiveBrothersChoices.map(choice => choice.petName),
     summary: "单人，31 级起，预留五格背包和一格宠物栏。答题换结晶，打赢守卫后领取所选人龙和道具。" },
   { id: "dream-cave", title: "沙姆梦幻洞窟", action: "运行沙姆梦幻洞窟", name: "沙姆梦幻洞窟", category: "沙姆岛",
     aliases: ["梦幻洞窟", "梦见的仙人", "先见之光"], locations: ["奇努伊村", "沙姆岛"], rewards: ["梦幻装备", "空想装备"],
     summary: "单人，先完成成人礼，预留背包空间并准备战斗。领取先见之光，挑战守卫并向仙人交付。" },
+  { id: "fire-festival", title: "火神祭", action: "运行火神祭", name: "火神祭", category: "伊甸大陆",
+    aliases: ["火灵祭", "德夫", "拉法特"], locations: ["弗烈顿", "火山洞窟"], rewards: ["熔岩斧"],
+    summary: "单人，91 级起，先完成成人礼和金飞，预留五格背包并准备战斗。领取火把，收集四种祭品，交给德夫后领取熔岩斧。" },
   { id: "fire-warrior", title: "火灵勇士", action: "运行火灵勇士", name: "火灵勇士", category: "伊甸大陆",
     aliases: ["火城勇士", "弗烈顿勇士", "辛克莱尔"], locations: ["弗烈顿", "火山道场"], rewards: ["忠诚之心", "火魔法戒指3"],
     summary: "单人，101 级起，先完成成人礼、金飞和火神祭。现服入口直达第 20 队，打赢后找国王和火精灵领奖。" },
@@ -757,12 +765,17 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
             }, controller.signal);
             status.textContent = `强盗洞窟已完成，获得${simplified(reward.name)}`;
           } else {
-            const native: FireWarriorHost = {
+            const native: FireWarriorHost & FireFestivalHost = {
               quests: () => host.adultState()?.quests ?? [],
               available: host.availableQuests,
               level: () => host.adultState()?.level ?? null,
               view: () => port.view(), verify, notice, fight: fights.fight,
               async goto(point) { await visit("", [point], checkTravel); return port; },
+              async gather(spot, currentPort, inspect, signal) {
+                fights.target(spot);
+                try { await gatherQuestItems(spot, currentPort, fights.latest, inspect, signal); }
+                finally { fights.target(null); }
+              },
               async warp(enter, destination) {
                 await retryQuestRouteAfterBattle(async () => {
                   checkTravel();
@@ -778,6 +791,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
               status.textContent = `五兄弟任务已完成，获得${simplified(reward.pet.name)}和${simplified(reward.item.name)}`;
             } else {
               const rewards = quest === "fire-warrior" ? await runFireWarrior(native, controller.signal)
+                : quest === "fire-festival" ? [await runFireFestival(native, controller.signal)]
+                : quest === "john" ? await runJohn(native, controller.signal)
                 : quest === "salt-mine" ? [await runSaltMine(native, controller.signal)]
                 : await runDreamCave(native, controller.signal);
               status.textContent = `${names[quest]}已完成，获得${rewards.map(reward => simplified(reward.name)).join("、")}`;
