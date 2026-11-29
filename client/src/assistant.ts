@@ -3,15 +3,18 @@ export { verifiedKnowledgePreset } from "./quest-guides.ts";
 // Web 客户端助手。竖屏上下显示，横屏根据宽度切换侧栏和抽屉。
 export interface AssistantPanes {
   character: HTMLElement;
+  battle: HTMLElement;
   pets: HTMLElement;
+  items: HTMLElement;
   tasks: HTMLElement;
   knowledge: HTMLElement;
   records: HTMLElement;
+  settings: HTMLElement;
 }
 
 type AssistantMode = "loading" | "login" | "map" | "battle";
 type Switch = "encounter" | "autoBattle" | "quickBattle" | "capture" | "sound";
-export type AssistantAction = Switch | "battleSettings" | "gameSettings" | "petWindow" | "mailWindow" | "map" | "pickUp";
+export type AssistantAction = Switch | "battleSettings" | "gameSettings" | "petWindow" | "mailWindow" | "itemsWindow" | "map" | "pickUp";
 export type AssistantState = Record<Switch, boolean> & { mode: AssistantMode; canAct: boolean };
 
 const MODES: Record<AssistantMode, string> = {
@@ -30,10 +33,13 @@ export function mountAssistant(run: (action: AssistantAction) => boolean, openKn
   const scroll = root.querySelector<HTMLElement>(".assistant-scroll")!;
   const panes: AssistantPanes = {
     character: document.getElementById("assistant-character")!,
+    battle: document.getElementById("assistant-battle")!,
     pets: document.getElementById("assistant-pets")!,
+    items: document.getElementById("assistant-items")!,
     tasks: document.getElementById("assistant-tasks")!,
     knowledge: document.getElementById("assistant-knowledge")!,
     records: document.getElementById("assistant-records")!,
+    settings: document.getElementById("assistant-settings")!,
   };
   const tabs = Object.values(panes).map(pane => ({
     pane, button: document.getElementById(pane.getAttribute("aria-labelledby")!)!,
@@ -141,7 +147,7 @@ export function mountAssistant(run: (action: AssistantAction) => boolean, openKn
     const value = button.querySelector(".switch-value");
     button.addEventListener("click", () => {
       if (!run(action)) return;
-      if (action === "battleSettings" || action === "gameSettings" || action === "petWindow" || action === "mailWindow" || action === "map") {
+      if (action === "battleSettings" || action === "gameSettings" || action === "petWindow" || action === "mailWindow" || action === "itemsWindow" || action === "map") {
         closeDrawer(false);
         canvas.focus({ preventScroll: true });
       }

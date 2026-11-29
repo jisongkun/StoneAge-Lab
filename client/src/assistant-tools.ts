@@ -130,7 +130,8 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   const gear = node("details");
   const gearRows = node("ul", "", "assistant-tool-rows");
   gear.append(node("summary", "装备栏"), gearRows);
-  roleMount.append(card("角色概况", role), card("装备与背包", gearSummary, gear), card("多角色", shareLabel, roster));
+  roleMount.append(card("角色概况", role), card("多角色", shareLabel, roster));
+  panes.items.append(card("装备与背包", gearSummary, gear));
 
   const petList = node("div");
   const petMessage = node("p", "", "assistant-tool-message");
@@ -180,7 +181,8 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     updateCookButton();
   });
   cookMaterials.addEventListener("change", updateCookButton);
-  petMount.append(card("宠物料理", cookPet, cookMaterials, cookButton, cookStatus));
+  panes.items.append(card("宠物料理", cookPet, cookMaterials, cookButton, cookStatus));
+  mountAssistantGuide(panes.items);
 
   const encounterRows = node("ul", "", "assistant-tool-rows");
   const progressRows = node("ul", "", "assistant-tool-rows");
@@ -197,7 +199,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     card("一级宠遇敌", encounterRows, exportEncounters),
     card("角色成长记录", currentBattle, progressRows, exportProgress),
   );
-  mountAssistantGuide(panes.records);
 
   function makeOption(value: string, text: string) {
     const option = node("option", text);

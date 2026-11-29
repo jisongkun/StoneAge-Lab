@@ -823,6 +823,9 @@ class FieldScreen implements Screen {
       case "mailWindow":
         if (!this.menus.mail.open) this.menus.toggleMail();
         break;
+      case "itemsWindow":
+        if (!this.menus.items.open) this.menus.toggleItems();
+        break;
     }
     return true;
   }
@@ -1274,7 +1277,7 @@ const assistantTools = mountAssistantTools(assistant.panes, {
   cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
     && screen.menus.items.cook(petSlot, materials),
 });
-const assistantBattle = mountAssistantBattle(assistant.panes.character.querySelector<HTMLElement>("#assistant-character-data") ?? assistant.panes.character);
+const assistantBattle = mountAssistantBattle(assistant.panes.battle);
 let questRevision = 0;
 let questReady = false, inventoryReady = false;
 let floorRevision = 0;

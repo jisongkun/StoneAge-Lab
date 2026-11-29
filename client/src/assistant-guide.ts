@@ -42,7 +42,7 @@ export function mountAssistantGuide(parent: HTMLElement) {
   note.className = "assistant-tool-message";
   note.textContent = "查询本服普通野外遇敌和可能掉落的道具。重叠区域以参考点为准。";
   const form = document.createElement("form");
-  form.className = "assistant-tool-chat-form";
+  form.className = "assistant-guide-form";
   const kind = document.createElement("select");
   kind.setAttribute("aria-label", "来源类型");
   kind.append(new Option("宠物", "pet"), new Option("道具", "item"));

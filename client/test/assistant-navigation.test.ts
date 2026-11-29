@@ -44,7 +44,7 @@ class Media {
   set(matches: boolean) { this.matches = matches; this.update(); }
 }
 
-const paneNames = ["character", "pets", "tasks", "knowledge", "records"];
+const paneNames = ["character", "battle", "pets", "items", "tasks", "knowledge", "records", "settings"];
 function withAssistant(portraitMode: boolean, run: (fixture: {
   nodes: Map<string, Element>; workspace: Element; portrait: Media; dock: Media;
 }) => void) {
@@ -80,9 +80,8 @@ test("knowledge tab mounts once through keyboard or touch and exposes records na
     let mounts = 0;
     const assistant = mountAssistant(() => true, () => { mounts++; });
     assert.equal(mounts, 0);
-    const character = nodes.get("assistant-tab-character")!, pets = nodes.get("assistant-tab-pets")!, tasks = nodes.get("assistant-tab-tasks")!, knowledge = nodes.get("assistant-tab-knowledge")!;
-    character.fire("keydown", {key: "ArrowRight", preventDefault() {}});
-    pets.fire("keydown", {key: "ArrowRight", preventDefault() {}});
+    const tasks = nodes.get("assistant-tab-tasks")!, knowledge = nodes.get("assistant-tab-knowledge")!;
+    for (const name of paneNames.slice(0, 4)) nodes.get(`assistant-tab-${name}`)!.fire("keydown", {key: "ArrowRight", preventDefault() {}});
     assert.equal(focused, tasks);
     assert.equal(mounts, 0);
     tasks.fire("keydown", {key: "ArrowRight", preventDefault() {}});
@@ -98,6 +97,19 @@ test("knowledge tab mounts once through keyboard or touch and exposes records na
     assert.equal(focused, nodes.get("assistant-tab-records"));
     knowledge.fire("click");
     assert.equal(mounts, 1);
+  });
+});
+
+test("battle, inventory and settings can be opened as independent tool pages", () => {
+  withAssistant(true, ({ nodes }) => {
+    const assistant = mountAssistant(() => true);
+    for (const name of ["battle", "items", "settings"] as const) {
+      nodes.get(`assistant-tab-${name}`)!.fire("click");
+      assert.equal(nodes.get(`assistant-tab-${name}`)!.attributes["aria-selected"], "true");
+      assert.deepEqual(paneNames.filter(pane => !nodes.get(`assistant-${pane}`)!.hidden), [name]);
+    }
+    assistant.showPane("items");
+    assert.equal(focused, nodes.get("assistant-tab-items"));
   });
 });
 
