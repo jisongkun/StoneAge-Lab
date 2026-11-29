@@ -413,7 +413,7 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置与验证	物品配置	repo:/gamedata/item/itemset6.txt	guide-feather-shops-nis	ready
 本服配置与验证	普通角色购买使用记录	repo:/docs/legacy-assistant-compatibility.md	guide-feather-shops-nis	ready
 本服商店配置	福尔德羽毛商店	repo:/gamedata/npc/genout/ss_5001_25_12	guide-feather-shops-jilu	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
-本服商店配置	达那羽毛商店	repo:/gamedata/npc/genout/ss_5106_16_12	guide-feather-shops-jilu	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服商店配置	达那羽毛商店	repo:/gamedata/npc/genout/ss_5106_16_12	guide-feather-shops-jilu,guide-blue-fly-dana-cave	ready	隔离普通角色实测实际售价 2000 石币、道具 13067 与重登。
 本服商店配置	柯奥羽毛商店	repo:/gamedata/npc/genout/ss_1102_18_16	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
 本服商店配置	塔姆羽毛商店	repo:/gamedata/npc/genout/ss_3100_83_72	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
 本服商店配置	奇喀喀羽毛商店	repo:/gamedata/npc/genout/ss_3400_63_46	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
@@ -769,3 +769,12 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本地资料	梦幻洞窟战斗守卫	repo:/gamedata/npc/400/sb_mugen.create	quest-mission-v182-031	ready	普通角色实测地图 41 的卡卡金宝战及胜利落点。
 本服配置	火灵勇士有效入口	repo:/gamedata/npc/eden3/warrior/warppoint.arg	quest-mission-v40-002	ready	隔离普通角色实测 (11,8) 直达第 20 队。
 本服配置	国王与火精灵奖励	repo:/gamedata/npc/eden3/warrior/hokenhow	quest-mission-v40-002	ready	实测取得 20176，并在沙拉曼达处获得 20177；重登确认。
+本服试运行	（6.0）抓蓝飞达那采购与路线	repo:/client/src/quest-trial-catalog.ts	guide-blue-fly-dana-cave	ready	旧路线已完整转换，实际验证采购片段。
+本服配置	迪布恩及等级	repo:/gamedata/battle/enemy1.txt	guide-blue-fly-dana-cave	needs-check	一级敌人编号 1639，待实抓。
+本服配置	无名洞窟遇敌区域	repo:/gamedata/battle/encount.txt	guide-blue-fly-dana-cave	needs-check	遇敌区 904，待实跑。
+本服配置	一级迪布恩遇敌组	repo:/gamedata/battle/group1.txt	guide-blue-fly-dana-cave	needs-check	本服组 1120 包含 1639。
+本服配置	龙洞三玉遇敌与四至六楼	repo:/gamedata/battle/encount.txt	quest-mission-v182-021	ready	隔离普通角色实测以原生遭遇战获得三玉。
+本服配置	龙洞七楼领奖区守卫	repo:/gamedata/npc/genout/wpm_20807_11_37	quest-mission-v182-021	ready	隔离普通角色实测携带三玉进入并领奖。
+本服配置	马祖接取与随机武器	repo:/gamedata/npc/extra/event/marju	quest-mission-v182-004	ready	列出接取条件和随机奖池。
+本服配置	卡伊特收邮寄物并给切绳石	repo:/gamedata/npc/extra/event/marju01	quest-mission-v182-004	ready	交付对象与旧攻略顺序有差异。
+本服配置	马祖武器和任务道具	repo:/gamedata/item/itemset6.txt	quest-mission-v182-004	ready	道具属性及结果说明。

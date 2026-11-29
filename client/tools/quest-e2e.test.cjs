@@ -88,7 +88,7 @@ test('invalid concurrency and unknown or duplicate cases are rejected before lau
 
 test('default browser batch includes every currently runnable preset', () => {
   const { cases } = parseArgs([]);
-  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'five-brothers', 'dream-cave', 'fire-festival', 'fire-warrior', 'salt-mine', 'john']) assert.ok(cases.includes(id), id);
+  for (const id of ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'five-brothers', 'dream-cave', 'fire-festival', 'fire-warrior', 'salt-mine', 'john', 'marju', 'dragon-cave']) assert.ok(cases.includes(id), id);
   assert.deepEqual(parseArgs(['--cases', 'friendship,adult']).cases, ['friendship', 'adult']);
 });
 
@@ -220,7 +220,7 @@ test('fixed native WarpMan browser scenarios are opt-in', () => {
 });
 
 test('STW shop and item-count browser scenarios are opt-in', () => {
-  const cases=['stw-buy','stw-buy-poor','stw-count-pile3','stw-count-pile4','stw-count-14','stw-count-15','stw-count-ambiguous'];
+  const cases=['stw-buy','stw-buy-poor','stw-dana-feather-capture','stw-count-pile3','stw-count-pile4','stw-count-14','stw-count-15','stw-count-ambiguous'];
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });

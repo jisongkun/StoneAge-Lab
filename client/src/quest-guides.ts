@@ -12,6 +12,8 @@ const verifiedGuides = {
   herb: "quest-mission-v182-024",
   "five-brothers": "guide-five-brothers-answers-rewards",
   "dream-cave": "quest-mission-v182-031",
+  "dragon-cave": "quest-mission-v182-021",
+  marju: "quest-mission-v182-004",
   "fire-festival": "quest-mission-v40-001",
   john: "quest-mission-v182-023",
   "fire-warrior": "quest-mission-v40-002",
@@ -28,6 +30,7 @@ const otherGuides: Partial<Record<QuestPreset, string>> = {
 };
 const archiveGuidesByFilename = new Map([
   ["蓝龟-水城.txt", "guide-blue-turtle-water-dragon-cave"],
+  ["(6.0)抓蓝飞（达那）.sec", "guide-blue-fly-dana-cave"],
   ["Δ黑乌力→避难洞窟Δ.sec", "quest-mission-v20-001"],
   ["４(散).千里寻猪@风城→伊塔工作室.sec", "quest-mission-v40-005"],
   ["６(散).贪婪林务局长@风城→林务局.sec", "quest-mission-v40-006"],

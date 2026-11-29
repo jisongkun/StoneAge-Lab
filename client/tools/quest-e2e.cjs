@@ -183,6 +183,18 @@ const CASES = {
       {word:'白色之风即速度', floor:20607, x:7, y:5},
     ],
     relogFloor: 3406, expected: /^强恩一族已完成，获得.*卡娜的木笛$/ },
+  marju: { title: '运行马祖送信', alias: '马祖送信', floor: 1300, x: 69, y: 51, level: 50, kind: 'native-quest', fastWalk: true,
+    rewards: [2697], rewardPool: [2688, 2689, 2690], consumed: [2687], quest: 21, completedEvents: [37,38],
+    guardRange: [1,2], guard: {name:'坏心眼的愿藏',sprite:100401}, gate: {floor:122,x:6,y:5},
+    relogFloor: 1300, expected: /^马祖送信已完成，获得/ },
+  'dragon-cave': { title: '运行龙洞任务', alias: '龙洞任务', floor: 20801, x: 12, y: 63, level: 100, kind: 'native-quest',
+    caveReward: 2460, rewards: [2460], consumed: [2505, 2457, 2458, 2459], quest: 12, completedEvents: [17], battles: 0,
+    gate: {floor:20807,x:13,y:35}, relogFloor: 20807, expected: /^龙洞任务已完成，获得龙之枪$/,
+    gathering: [
+      {prefix:'261,20804,', rectangle:['32','5','33','5'], group:'404', item:2457},
+      {prefix:'262,20805,', rectangle:['35','4','36','4'], group:'405', item:2458},
+      {prefix:'263,20806,', rectangle:['45','31','46','31'], group:'406', item:2459},
+    ] },
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
@@ -211,7 +223,10 @@ const CASES = {
   'stw-ford-feather-named': {floor:5001,x:20,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'named'},
   'stw-ford-feather-click': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'click'},
   'stw-ford-feather-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'buy'},
-  'stw-ford-feather-capture': {floor:5001,x:15,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'capture'},
+  'stw-ford-feather-capture': {floor:5001,x:15,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,
+    archivePurchase:{sha:'03f3198137013a1c0f3ca0c8663b3072780382b3d4f424c4edb9104e2238b3ab', first:9,last:22,end:{floor:5001,x:25,y:15}}},
+  'stw-dana-feather-capture': {floor:5106,x:20,y:36,gold:3000,kind:'stw-buy',relogFloor:5106,item:13067,
+    archivePurchase:{sha:'a5ea672e72205baf07188967be6d919c78d4e3b3f8dbd85719b9b9838a90fcaa', first:1,last:17,end:{floor:5106,x:19,y:17}}},
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'warp-item-stw': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000, stwItemSyntax:true },
@@ -316,7 +331,7 @@ const CASES = {
 const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
   'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder',
   'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit', 'five-brothers', 'dream-cave',
-  'fire-festival', 'fire-warrior', 'salt-mine', 'john'];
+  'fire-festival', 'fire-warrior', 'salt-mine', 'john', 'marju', 'dragon-cave'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
@@ -414,7 +429,7 @@ async function launchGame(opts, def, dir, port) {
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
-    '  battleSpeed: 12', `  walkSpeed: ${gather ? 4 : 3}`, '  turnTime: 30',
+    '  battleSpeed: 12', `  walkSpeed: ${gather || def.fastWalk ? 4 : 3}`, '  turnTime: 30',
     `  encounterRate: ${gather ? 120 : encounter || def.nativeEncounter ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
   ].join('\n');
   writeFileSync(join(dir, 'config.yaml'), yaml);
@@ -1459,9 +1474,10 @@ async function checkShopSay(page, trace) {
 }
 
 async function checkStwBuy(page,trace,def,opts) {
+  const itemId = def.item ?? 13065;
   const before=await trace.evt('Inventory');
   assert.equal(before.gold,def.gold);
-  assert.ok(!before.items?.some(item=>item.id===13065));
+  assert.ok(!before.items?.some(item=>item.id===itemId));
   const script='stwbuy(5001,25,13,1,1)\nend';
   if(def.poor) {
     await assert.rejects(executeFixtureScript(page,script),/金钱或背包空间不足/);
@@ -1470,15 +1486,16 @@ async function checkStwBuy(page,trace,def,opts) {
     return {denied:true,goldBefore:def.gold,goldAfter:def.gold,purchases:0};
   }
   let archive;
-  if (def.archiveFeather === 'capture') {
-    const original=opts.archive?.files.find(file=>file.group==='stw' && file.sha256==='03f3198137013a1c0f3ca0c8663b3072780382b3d4f424c4edb9104e2238b3ab');
-    assert.ok(original?.candidate,'Provide the compiled white gorilla archive with --stw-report');
-    const indices=original.candidate.lines.flatMap((line,index)=>line>=9&&line<=22?[index]:[]);
+  if (def.archivePurchase) {
+    const {sha,first,last,end:destination}=def.archivePurchase;
+    const original=opts.archive?.files.find(file=>file.group==='stw' && file.sha256===sha);
+    assert.ok(original?.candidate,'Provide the matching compiled STW archive with --stw-report');
+    const indices=original.candidate.lines.flatMap((line,index)=>line>=first&&line<=last?[index]:[]);
     const fragment={steps:indices.map(index=>original.candidate.steps[index]),lines:indices.map(index=>original.candidate.lines[index])};
     assert.ok(fragment.steps.some(step=>step.kind==='stwBuy'));
     assert.deepEqual(await executeCompiledArchive(page,fragment),fragment.lines);
-    const destination={floor:5001,x:25,y:15};
     assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),destination);
+    assert.ok(trace.sent.some(m=>m.t==='Move'));
     archive={path:original.path,sha256:original.sha256,physicalSourceLines:fragment.lines,destination};
   } else if (def.archiveFeather === 'named') {
     const original=opts.archive?.files.find(f=>f.group==='stw' && f.path.endsWith('/65级（福村--门的洞窟）.sec') &&
@@ -1515,12 +1532,12 @@ async function checkStwBuy(page,trace,def,opts) {
     assert.deepEqual(await executeFixtureScript(page,script),[1,2]);
   }
   const list=await trace.evt('ShopWindow',m=>m.mode==='buy'&&m.title==='巫女');
-  const after=await trace.evt('Inventory',m=>m.items?.some(item=>item.id===13065));
+  const after=await trace.evt('Inventory',m=>m.items?.some(item=>item.id===itemId));
   assert.equal(after.gold,def.gold-2000);
-  assert.deepEqual(after.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
+  assert.deepEqual(after.items.filter(item=>item.id===itemId).map(item=>item.pile),[1]);
   assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===0).map(({id,seq,button,data})=>({id,seq,button,data})),
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
-  return {shop:list.title,item:13065,goldBefore:def.gold,goldAfter:after.gold,purchases:1,...(archive?{archive}:{})};
+  return {shop:list.title,item:itemId,goldBefore:def.gold,goldAfter:after.gold,purchases:1,...(archive?{archive}:{})};
 }
 
 async function checkStwCount(page,trace,def) {
@@ -2178,6 +2195,7 @@ async function beginNativeQuest(page, def) {
   const tasks = page.locator('#assistant-tasks');
   await tasks.getByRole('searchbox',{name:'搜索任务'}).fill(def.alias);
   if (def.dragon) await tasks.getByRole('combobox',{name:'五兄弟奖励'}).selectOption(def.dragon);
+  if (def.caveReward) await tasks.getByRole('combobox',{name:'龙洞奖励'}).selectOption(String(def.caveReward));
   await tasks.getByRole('button',{name:def.title,exact:true}).click();
   return {stop:tasks.getByRole('button',{name:'停止任务',exact:true}), status:page.locator(questStatus)};
 }
@@ -2296,6 +2314,7 @@ async function runCase(id, opts) {
     const context = await browser.newContext(def.kind === 'assistant-guide-route' ?
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {viewport:{width:1440,height:900}});
     const gather = def.kind === 'lumber' || def.kind === 'fishing' || !!def.gathering;
+    const walkMs = gather || def.fastWalk ? 65 : 87;
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
     if (def.kind === 'chat-color-stw') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"chatColor":4}'));
     if (def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'native-quest') await context.addInitScript(name => {
@@ -2310,7 +2329,7 @@ async function runCase(id, opts) {
       await page.waitForFunction(()=>window.sa?.screen.constructor.name==='LoginScreen');
       assert.ok(await page.locator('#assistant-pets [data-assistant-action="mailWindow"]').isDisabled());
     }
-    await login(page,url,trace,def.floor,user,gather ? 65 : 87);
+    await login(page,url,trace,def.floor,user,walkMs);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
@@ -2834,7 +2853,7 @@ async function runCase(id, opts) {
         await login(page,url,trace,def.relogFloor);
         const saved=await trace.evt('Inventory');
         assert.equal(saved.gold,purchase.goldAfter);
-        assert.deepEqual(saved.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
+        assert.deepEqual(saved.items.filter(item=>item.id===purchase.item).map(item=>item.pile),[1]);
         if (purchase.archive?.destination) assert.deepEqual(coordinates(await trace.evt('EnterFloor')),purchase.archive.destination);
         purchase.verifiedRelog=true;
       }
@@ -3258,24 +3277,25 @@ async function runCase(id, opts) {
       await waitForPreset(controls.stop, controls.status, def.expected, 540000);
       const poolReward = await checkNativeQuestRewards(trace, def);
       const battles = trace.received.filter(m => m.t === 'BattleStart' && m.event);
-      assert.equal(battles.length, def.battles);
+      if (def.guardRange) assert.ok(battles.length >= def.guardRange[0] && battles.length <= def.guardRange[1]);
+      else assert.equal(battles.length, def.battles);
       const wins = trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').length;
       const gathered = def.gathering?.map(region => region.item);
       if (gathered) {
         assert.ok(wins >= gathered.length);
         assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
         await trace.evt('Inventory', m => def.consumed.every(id => m.items?.some(i => i.id === id)));
-      } else assert.equal(wins, def.battles);
+      } else assert.equal(wins, battles.length);
       const landed = point => trace.received.filter(m => m.t === 'EnterFloor' && m.floor === point.floor && m.x === point.x && m.y === point.y);
-      if (def.battles) {
+      if (battles.length) {
         assert.ok(battles.every(m => m.fighters.some(f => f.slot >= 10 && f.name === def.guard.name && f.sprite === def.guard.sprite)));
-        assert.equal(landed(def.arrival).length, def.battles);
+        if (def.arrival) assert.equal(landed(def.arrival).length, battles.length);
         assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
       }
       if (def.gate) {
         const entries = landed(def.gate);
         assert.equal(entries.length, 1);
-        assert.ok(trace.received.indexOf(entries[0]) < trace.received.indexOf(battles[0]));
+        if (def.battles) assert.ok(trace.received.indexOf(entries[0]) < trace.received.indexOf(battles[0]));
       }
       if (def.spokenGates) {
         const words = trace.sent.filter(m => m.t === 'Chat' && m.channel === 'near').map(m => m.text);
@@ -3293,9 +3313,9 @@ async function runCase(id, opts) {
       assert.ok(initialMoves > 0);
       nativeQuest = { logId:def.quest, rewards:poolReward ? [...def.rewards, poolReward] : def.rewards, ...(def.pet ? {pet:def.pet} : {}),
         ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), ...(gathered ? {gathered, wins} : {}),
-        battles:def.battles, arrival:def.arrival, gate:def.gate };
+        battles:battles.length, arrival:def.arrival, gate:def.gate };
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
-      await login(page,url,trace,def.relogFloor,user,gather ? 65 : 87);
+      await login(page,url,trace,def.relogFloor,user,walkMs);
       assert.equal(await checkNativeQuestRewards(trace, def), poolReward);
       if (def.completedEvents) {
         const saved = execFileSync(opts.sqlite, [join(dir,'fixture.db'),
@@ -3495,6 +3515,7 @@ async function runCase(id, opts) {
       }),questStatus).catch(() => null);
       writeFileSync(join(dir, 'diagnostic.json'), JSON.stringify({state, errors,
         sentTypes:trace?.sent.slice(-30).map(m => m.t), receivedTypes:trace?.received.slice(-30).map(m => m.t),
+        recentRouteRequests:trace?.sent.filter(m => m.t === 'QuestRouteReq').slice(-3).map(({request,quest,goal}) => ({request,quest,goal})),
         recentMoves:trace?.sent.filter(m => m.t === 'Move').slice(-20).map(({x,y,dir}) => ({x,y,dir})),
         recentBattleStarts:trace?.received.filter(m => m.t === 'BattleStart').slice(-2).map(({event,fighters}) => ({event,fighters})),
         recentBattleCommands:trace?.sent.filter(m => m.t === 'BattleCommand').slice(-4).map(({kind,target}) => ({kind,target})),

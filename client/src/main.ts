@@ -1558,17 +1558,18 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
         net.send({ t: "Ping", seq });
       });
     },
-    interact(x, y) {
+    interact(x, y, npcName) {
       const self = f.self;
-      if (!self || modal) return null;
+      if (!self || modal || npcName !== undefined && !currentQuestScreen()) return null;
       const distance = Math.max(Math.abs(self.x - x), Math.abs(self.y - y));
       // The Dream Cave sage talks across an impassable tile on these floors.
       const dreamSage = (f.floor === 41 || f.floor === 42) && self.x === 34 && self.y === 27 && x === 34 && y === 25;
       if (distance !== 1 && !dreamSage) return null;
-      const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
+      const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y &&
+        (npcName === undefined || a.name === npcName));
       let npc = targets.length === 1 ? targets[0] : undefined;
       const fifth = banditNpcs["bandit-fifth"];
-      if (bandit && f.floor === fifth.floor && x === fifth.x && y === fifth.y &&
+      if (npcName === undefined && bandit && f.floor === fifth.floor && x === fifth.x && y === fifth.y &&
           targets.every(actor => actor.sprite === 100230 && (actor.name === "疾风的咪雅" || actor.name === "后添疾风的咪雅"))) {
         // 现役数据在同一格放置原版和 8.0 补录的首领，两者使用同一场战斗。
         const original = targets.filter(actor => actor.name === "疾风的咪雅");

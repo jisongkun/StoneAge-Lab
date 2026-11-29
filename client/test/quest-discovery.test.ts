@@ -77,9 +77,11 @@ test("links a preset and archived routes to their local guides without starting 
     app.find("查看攻略").dispatch("click");
     search.value = "蓝龟-水城"; search.dispatch("input");
     app.find("查看攻略").dispatch("click");
+    search.value = "抓蓝飞"; search.dispatch("input");
+    app.find("查看攻略").dispatch("click");
     search.value = "叠加3个-10格"; search.dispatch("input");
     assert.ok(!app.root.all().some(element => element.visible() && element.textContent === "查看攻略"));
-    assert.deepEqual(opened, ["quest-mission-v182-001", "guide-tear-sea-underwater", "guide-chinuyi-sea-passage", "guide-blue-turtle-water-dragon-cave"]);
+    assert.deepEqual(opened, ["quest-mission-v182-001", "guide-tear-sea-underwater", "guide-chinuyi-sea-passage", "guide-blue-turtle-water-dragon-cave", "guide-blue-fly-dana-cave"]);
     assert.deepEqual(app.calls, []);
   } finally { app.restore(); }
 });
@@ -143,6 +145,22 @@ test("native quest rewards are searchable and open their offline guides", () => 
   } finally { app.restore(); }
 });
 
+test("finds Dragon Cave by its rewards and asks for an explicit choice", () => {
+  const opened: string[] = [];
+  const app = setup(undefined, id => opened.push(id));
+  try {
+    const search = app.find("搜索任务");
+    search.value = "龙之衣"; search.dispatch("input");
+    assert.ok(app.titles().includes("龙洞任务"));
+    const rewards = app.find("龙洞奖励");
+    assert.deepEqual(rewards.children.map(option => option.textContent), ["选择装备", "龙之衣", "龙之枪", "龙之铠"]);
+    app.find("运行龙洞任务").dispatch("click");
+    assert.equal(rewards.attributes.focused, "true");
+    app.find("查看攻略").dispatch("click");
+    assert.deepEqual(opened, ["quest-mission-v182-021"]);
+  } finally { app.restore(); }
+});
+
 test("searches aliases, traditional characters, places, rewards and a bounded typo", () => {
   const app = setup();
   try {
@@ -169,7 +187,9 @@ test("indexes the seafood cooking presets with their one-click actions", () => {
     const search = app.find("搜索任务");
     for (const [query, title] of [
       ["生魚片", "豪华船生鱼片采购与料理"],
+      ["豪华生鱼片(全体HP500).sec", "豪华船生鱼片采购与料理"],
       ["青魚子", "青鱼子采购与料理"],
+      ["青鱼子(单体异常状态恢复).sec", "青鱼子采购与料理"],
     ]) {
       search.value = query;
       search.dispatch("input");
@@ -184,7 +204,10 @@ test("indexes the archived market recipes under cooking with repeatable single p
   try {
     app.find("料理").dispatch("click");
     const search = app.find("搜索任务");
-    for (const [query, title] of [["水果拼盤", "水果拼盘"], ["海產年菜", "海产年菜"], ["鏡年糕", "镜年糕"]]) {
+    for (const [query, title] of [
+      ["水果拼盤", "水果拼盘"], ["海產年菜", "海产年菜"], ["鏡年糕", "镜年糕"],
+      ["俄式宠物食物2(忠加5).sec", "俄式宠物食物2"],
+    ]) {
       search.value = query;
       search.dispatch("input");
       app.find(`${title}采购与料理`);

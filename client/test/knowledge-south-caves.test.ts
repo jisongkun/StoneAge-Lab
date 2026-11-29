@@ -14,7 +14,7 @@ function rowById(id: string): Record<string, string> {
 
 test("South Island cave guides keep actionable routes and distinguish configured conditions from history", () => {
   for (const [id, clues] of [
-    ["quest-mission-v182-021", ["(433,742)", "13,63", "LV>0", "40 级", "2457", "2458", "2459", "2505", "(7,8)", "(23,6)", "(41,14)", "2460", "2461", "2462", "尚未端到端验证"]],
+    ["quest-mission-v182-021", ["(433,742)", "13,63", "LV>0", "40 级", "2457", "2458", "2459", "2505", "(7,8)", "(23,6)", "(41,14)", "2460", "2461", "2462", "重登"]],
     ["quest-mission-v182-023", ["(285,926)", "2486", "2487", "红色月亮的光芒", "蓝色山脉即力量", "白色之风即速度", "沙拉", "再找强恩", "2488", "2489", "吉德收信", "20,21,22"]],
   ] as const) {
     const text = Object.values(rowById(id)).join(" ");

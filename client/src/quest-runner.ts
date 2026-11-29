@@ -30,7 +30,7 @@ export interface QuestView {
 export interface QuestPort {
   view(): QuestView | null;
   walk(x: number, y: number, direct?: boolean): "loading" | "started" | "blocked";
-  interact(x: number, y: number): number | null;
+  interact(x: number, y: number, npcName?: string): number | null;
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
   setAutoCapture?(enabled: boolean): boolean;
@@ -822,7 +822,7 @@ export async function runQuestSteps(
           if (before.dialog || before.shop) throw new Error("请先关闭当前对话或商店");
           npcAnchor = anchor(before);
           observation = { dialog: before.dialog, shop: before.shop ?? null, npc: null, anchor: npcAnchor };
-          npc = port.interact(step.x, step.y);
+          npc = port.interact(step.x, step.y, step.npcName);
           observation.npc = npc;
           matched = null;
           if (npc === null) throw new Error("指定坐标没有唯一可对话的相邻 NPC");

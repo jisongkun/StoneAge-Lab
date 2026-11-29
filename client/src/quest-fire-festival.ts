@@ -1,12 +1,8 @@
 import { EQUIP_SLOTS } from './items.ts';
 import type { InvItem, QuestEntry, RoutePoint } from './proto.gen.ts';
 import { runQuestSteps, type QuestPort, type QuestView } from './quest-runner.ts';
-import type { GatheringSpot, NativeQuestHost } from './quest-farm.ts';
+import type { GatheringSpot, NativeGatheringQuestHost } from './quest-farm.ts';
 import { parseQuestProgram } from './quest-script.ts';
-
-export type FireFestivalHost = NativeQuestHost & {
-  gather(spot: GatheringSpot, port: QuestPort, inspect: (view: QuestView) => boolean, signal: AbortSignal): Promise<void>;
-};
 
 const torch = 20173;
 const extinguished = 20174;
@@ -41,7 +37,7 @@ function inventory(view: QuestView | null): InvItem[] {
   return items.filter(i => (i.slot ?? 0) >= EQUIP_SLOTS);
 }
 
-function state(host: FireFestivalHost, view: QuestView | null = host.view()) {
+function state(host: NativeGatheringQuestHost, view: QuestView | null = host.view()) {
   const level = host.level();
   const quests = host.quests();
   const items = inventory(view);
@@ -57,7 +53,7 @@ async function program(port: QuestPort, source: string, signal: AbortSignal): Pr
   await runQuestSteps(steps, port, signal, undefined, lines);
 }
 
-async function confirm(host: FireFestivalHost, predicate: () => boolean, signal: AbortSignal): Promise<void> {
+async function confirm(host: NativeGatheringQuestHost, predicate: () => boolean, signal: AbortSignal): Promise<void> {
   const ok = await host.verify(() => {
     try { return predicate(); }
     catch { return false; }
@@ -66,7 +62,7 @@ async function confirm(host: FireFestivalHost, predicate: () => boolean, signal:
   if (!ok) throw new Error('服务器尚未确认任务进度和道具变化');
 }
 
-function check(host: FireFestivalHost, minMeats: readonly number[], requireTorch: boolean, view: QuestView | null = host.view()) {
+function check(host: NativeGatheringQuestHost, minMeats: readonly number[], requireTorch: boolean, view: QuestView | null = host.view()) {
   const s = state(host, view);
   if (s.progress !== '进行中' || s.reward || s.meats.some((n, i) => n < minMeats[i]) ||
       (requireTorch && (s.torch !== 1 || s.extinguished !== 0))) {
@@ -86,7 +82,7 @@ const outbound: readonly RoutePoint[] = [
   {floor:707,x:390,y:367},{floor:707,x:385,y:156},{floor:60314,x:34,y:6},
   {floor:60314,x:35,y:53},{floor:7301,x:48,y:28},{floor:7302,x:22,y:22},
 ];
-async function toPriest(host: FireFestivalHost, signal: AbortSignal): Promise<QuestPort> {
+async function toPriest(host: NativeGatheringQuestHost, signal: AbortSignal): Promise<QuestPort> {
   const start = state(host);
   const floor = host.view()?.floor;
   const firstWaypoint = outbound.findIndex(point => point.floor === floor);
@@ -102,7 +98,7 @@ async function toPriest(host: FireFestivalHost, signal: AbortSignal): Promise<Qu
 }
 
 /** Native event 110: collect the four drops and verify the server reward. */
-export async function runFireFestival(host: FireFestivalHost, signal: AbortSignal): Promise<InvItem> {
+export async function runFireFestival(host: NativeGatheringQuestHost, signal: AbortSignal): Promise<InvItem> {
   signal.throwIfAborted();
   let s = state(host);
   if (s.reward || s.torch > 1 || s.extinguished > 1 || (s.torch && s.extinguished) ||

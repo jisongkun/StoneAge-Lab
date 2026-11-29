@@ -22,6 +22,9 @@ export interface GatheringSpot {
   enemies: readonly { sprite: number; name: string }[];
   label: string;
 }
+export interface NativeGatheringQuestHost extends NativeQuestHost {
+  gather(spot: GatheringSpot, port: QuestPort, inspect: (view: QuestView) => boolean, signal: AbortSignal): Promise<void>;
+}
 
 const sameTile = (a: RoutePoint, b: RoutePoint) => a.floor === b.floor && a.x === b.x && a.y === b.y;
 

@@ -9,9 +9,11 @@ import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { fiveBrothersChoices, runFiveBrothers } from "./quest-five-brothers.ts";
 import { runDreamCave } from "./quest-dream-cave.ts";
-import { runFireFestival, type FireFestivalHost } from "./quest-fire-festival.ts";
+import { dragonCaveRewards, runDragonCave } from "./quest-dragon-cave.ts";
+import { runFireFestival } from "./quest-fire-festival.ts";
 import { runFireWarrior, type FireWarriorHost } from "./quest-fire-warrior.ts";
 import { runJohn } from "./quest-john.ts";
+import { runMarju } from "./quest-marju.ts";
 import { runSaltMine } from "./quest-salt-mine.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
@@ -24,7 +26,7 @@ import { runGeyaShell, runGeyaCollectShells } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { runLumber, type LumberRoute } from "./quest-lumber.ts";
 import { farmLumber, lumberGatheringSpot } from "./quest-lumber-farm.ts";
-import { battleCanContinue, gatherQuestItems, type GatheringSpot, type NativeQuestHost, type QuestBattleOutcome, type QuestFight } from "./quest-farm.ts";
+import { battleCanContinue, gatherQuestItems, type GatheringSpot, type NativeGatheringQuestHost, type NativeQuestHost, type QuestBattleOutcome, type QuestFight } from "./quest-farm.ts";
 import { hasFishingStock, runFishing, type FishingRoute } from "./quest-fishing.ts";
 import { banditRouteGoals, runBandit, type BanditRoute } from "./quest-bandit.ts";
 import { EQUIP_SLOTS } from "./items.ts";
@@ -59,10 +61,10 @@ const travelGoals = Object.fromEntries(
 
 type CookingPreset = keyof typeof cookingRecipes;
 type ArchivedCookingPreset = keyof typeof marinusCookingRecipes;
-type NativeQuestPreset = "five-brothers" | "dream-cave" | "fire-festival" | "fire-warrior" | "john" | "salt-mine";
+type NativeQuestPreset = "dragon-cave" | "five-brothers" | "dream-cave" | "fire-festival" | "fire-warrior" | "john" | "marju" | "salt-mine";
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
-const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave", "fire-festival", "fire-warrior", "john", "salt-mine"]);
+const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "dragon-cave", "five-brothers", "dream-cave", "fire-festival", "fire-warrior", "john", "marju", "salt-mine"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | ArchivedCookingPreset>
   | `marinus-kitchen-${number}` | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
@@ -84,7 +86,7 @@ const archiveCookingTasks = (Object.keys(marinusCookingRecipes) as ArchivedCooki
   const title = `${recipe.title}采购与料理`;
   const cost = recipe.ingredients.reduce((total, ingredient) => total + ingredient.price, 0);
   const shops = [...new Set(recipe.ingredients.map(ingredient => marinusCookingShops[ingredient.shop].title))];
-  return {id, title, action:`运行${title}`, name:title, category:"料理", aliases:[recipe.title],
+  return {id, title, action:`运行${title}`, name:title, category:"料理", aliases:[recipe.title, recipe.sourceSuffix],
     locations:["玛丽娜丝渔村", "渔村便利商店", ...shops], rewards:[recipe.title],
     summary:`需要会料理的宠物。缺料时按单份购买，最多花 ${cost} 石币。每份完成后可继续，产物以本服为准。`};
 });
@@ -125,10 +127,10 @@ export const runnableTasks = [
     aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
     summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
   { id: "marinus-sashimi", title: "豪华船生鱼片采购与料理", action: "运行豪华船生鱼片采购与料理", name: "豪华船生鱼片采购与料理", category: "料理",
-    aliases: ["豪华船生鱼片", "生鱼片", "渔村海鲜"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店"], rewards: ["豪华船生鱼片"],
+    aliases: ["豪华船生鱼片", "生鱼片", "渔村海鲜", "豪华生鱼片(全体HP500).sec"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店"], rewards: ["豪华船生鱼片"],
     summary: "需要会料理的宠物。缺料时去渔村鱼店按单份采购五种海产，最多花 690 石币。完成后显示实际产物。" },
   { id: "marinus-roe", title: "青鱼子采购与料理", action: "运行青鱼子采购与料理", name: "青鱼子采购与料理", category: "料理",
-    aliases: ["青鱼子", "鱼和蛋"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店", "肉店"], rewards: ["青鱼子"],
+    aliases: ["青鱼子", "鱼和蛋", "青鱼子(单体异常状态恢复).sec"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店", "肉店"], rewards: ["青鱼子"],
     summary: "需要会料理的宠物。缺料时去渔村鱼店和肉店，按单份采购高级鱼和高级的蛋，最多花 175 石币。完成后显示实际产物。" },
   ...archiveCookingTasks,
   { id: "geya-collect-shells", title: "卡鲁它那领贝壳", action: "运行卡鲁它那领贝壳", name: "卡鲁它那领贝壳", category: "南岛",
@@ -150,6 +152,12 @@ export const runnableTasks = [
   { id: "john", title: "强恩一族", action: "运行强恩一族", name: "强恩一族", category: "南岛",
     aliases: ["奇喀喀委托", "发饰", "沙拉的信"], locations: ["奇喀喀村", "强恩洞窟"], rewards: ["卡娜的木笛", "随机装备"],
     summary: "单人，预留三格背包并准备战斗。从奇喀喀村接委托，经过洞窟暗号和山贼战，再带信回村领取木笛。" },
+  { id: "marju", title: "马祖送信", action: "运行马祖送信", name: "马祖送信", category: "北岛",
+    aliases: ["马祖任务", "马祖的信", "水田洞"], locations: ["霍特尔村", "水田洞窟"], rewards: ["马祖的斧头", "马祖的矛", "马祖的棍棒"],
+    summary: "单人，50 级起，从尚未接取的角色开始。预留两格背包并准备守卫战，送信后返回霍特尔村领取随机武器。" },
+  { id: "dragon-cave", title: "龙洞任务", action: "运行龙洞任务", name: "龙洞任务", category: "南岛",
+    aliases: ["三匹龙", "龙之魅笛", "三种龙玉"], locations: ["加鲁卡", "龙洞"], rewards: dragonCaveRewards.map(reward => reward.name),
+    summary: "单人，首次启动预留四格背包并准备战斗。领取龙之魅笛、打齐三种龙玉，到七楼兑换所选装备。" },
   { id: "five-brothers", title: "五兄弟任务", action: "运行五兄弟任务", name: "五兄弟任务", category: "吉鲁岛",
     aliases: ["五兄弟之谜", "五色人龙", "智慧的结晶"], locations: ["达那村", "五兄弟洞窟"], rewards: fiveBrothersChoices.map(choice => choice.petName),
     summary: "单人，31 级起，预留五格背包和一格宠物栏。答题换结晶，打赢守卫后领取所选人龙和道具。" },
@@ -398,18 +406,20 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let activeTrial: QuestTrial | null = null;
   let bagInput = false;
   let activePort: QuestPort | null = null;
-  const dragonChoice = document.createElement("select");
-  dragonChoice.setAttribute("aria-label", "五兄弟奖励");
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "选择人龙";
-  dragonChoice.append(placeholder);
-  for (const choice of fiveBrothersChoices) {
-    const option = document.createElement("option");
-    option.value = choice.name;
-    option.textContent = `${choice.petName}（${choice.name}）`;
-    dragonChoice.append(option);
+  function rewardPicker(label: string, placeholder: string, choices: readonly {value: string; label: string}[]) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", label);
+    for (const choice of [{value:"",label:placeholder}, ...choices]) {
+      const option = document.createElement("option");
+      option.value = choice.value;
+      option.textContent = choice.label;
+      select.append(option);
+    }
+    return select;
   }
+  const dragonChoice = rewardPicker("五兄弟奖励", "选择人龙",
+    fiveBrothersChoices.map(choice => ({value:choice.name,label:`${choice.petName}（${choice.name}）`})));
+  const caveReward = rewardPicker("龙洞奖励", "选择装备", dragonCaveRewards.map(reward => ({value:String(reward.id),label:reward.name})));
 
   function button(text: string, click: () => void) {
     const element = document.createElement("button");
@@ -501,7 +511,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     const captureNote = "trial" in task && task.trial.steps.some(step => step.kind === "assaAutoCapture" && step.enabled)
       ? " 开跑前请在战斗设置里选好捕捉目标。"
       : "";
-    const entry = card(task.title, task.summary + captureNote, starts[i], task.id === "five-brothers" ? dragonChoice : undefined);
+    const choice = task.id === "five-brothers" ? dragonChoice : task.id === "dragon-cave" ? caveReward : undefined;
+    const entry = card(task.title, task.summary + captureNote, starts[i], choice);
     const guide = "trial" in task ? archiveGuide(task.trial) : presetGuide(task.id);
     if (guide && host.openGuide) entry.append(button("查看攻略", () => host.openGuide!(guide)));
     wrapper.append(entry);
@@ -565,13 +576,14 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   async function run(selection: QuestPreset | QuestTrial) {
     if (active) return;
     const dragon = selection === "five-brothers" ? fiveBrothersChoices.find(choice => choice.name === dragonChoice.value) : undefined;
-    if (selection === "five-brothers" && !dragon) {
-      status.textContent = "请先选择要领取的人龙";
+    const caveChoice = selection === "dragon-cave" ? dragonCaveRewards.find(reward => String(reward.id) === caveReward.value) : undefined;
+    if ((selection === "five-brothers" && !dragon) || (selection === "dragon-cave" && !caveChoice)) {
+      status.textContent = selection === "five-brothers" ? "请先选择要领取的人龙" : "请先选择要领取的装备";
       wanted = "";
       search.value = names[selection];
       page = 0;
       render();
-      dragonChoice.focus();
+      (selection === "five-brothers" ? dragonChoice : caveReward).focus();
       return;
     }
     const controller = new AbortController();
@@ -765,7 +777,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
             }, controller.signal);
             status.textContent = `强盗洞窟已完成，获得${simplified(reward.name)}`;
           } else {
-            const native: FireWarriorHost & FireFestivalHost = {
+            const native: FireWarriorHost & NativeGatheringQuestHost = {
               quests: () => host.adultState()?.quests ?? [],
               available: host.availableQuests,
               level: () => host.adultState()?.level ?? null,
@@ -793,6 +805,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
               const rewards = quest === "fire-warrior" ? await runFireWarrior(native, controller.signal)
                 : quest === "fire-festival" ? [await runFireFestival(native, controller.signal)]
                 : quest === "john" ? await runJohn(native, controller.signal)
+                : quest === "marju" ? [await runMarju(native, controller.signal)]
+                : caveChoice ? [await runDragonCave(native, caveChoice.id, controller.signal)]
                 : quest === "salt-mine" ? [await runSaltMine(native, controller.signal)]
                 : await runDreamCave(native, controller.signal);
               status.textContent = `${names[quest]}已完成，获得${rewards.map(reward => simplified(reward.name)).join("、")}`;

@@ -34,6 +34,16 @@ const ok = game();
 await runQuestSteps(steps, ok.port, ok.controller.signal);
 assert.deepEqual(ok.replies, [[30, 510, 4, ""], "stop"]);
 
+const named = game();
+const openDialog = named.port.interact;
+named.port.interact = (x, y, npcName) => {
+  assert.equal(npcName, "日美子");
+  return openDialog(x, y);
+};
+await runQuestSteps(steps.map(step => step.kind === "dir" ? {...step, npcName:"日美子"} : step),
+  named.port, named.controller.signal);
+assert.deepEqual(named.replies, ok.replies);
+
 const capture = game();
 capture.port.setAutoCapture = enabled => { capture.replies.push(enabled); return true; };
 capture.port.setCaptureTarget = target => { capture.replies.push(target); return true; };

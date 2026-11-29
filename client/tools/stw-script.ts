@@ -489,17 +489,18 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       gateLines.set(index,"stwbuy(5001,25,13,1,1)");
     }
   }
-  // Original Ford routes express the same first-item, one-piece purchase as
-  // either three old window clicks or an explicit 购买 1,1. The capture
-  // routes use shorter shop prompts and their own exact click coordinates.
-  // Match the entire interaction and keep all surrounding movement/delays.
+  // Original Ford and Dana routes buy one local feather using verified
+  // shop positions and exact old window sequences. Ford also has an explicit
+  // 购买 1,1 form. Keep the surrounding movement and delays.
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || !["小姐我想买精灵的羽毛 9", "buy", "买"].includes(match[2] ?? "")) continue;
     const turn = previousAction(index), position = previousAction(turn);
-    if (!isAction(turn, "人物方向", "北") || !isAction(position, "坐标", "25 13") || priorFloor(position) !== "5001") continue;
+    const ford = isAction(position, "坐标", "25 13") && priorFloor(position) === "5001";
+    const dana = isAction(position, "坐标", "16 13") && priorFloor(position) === "5106";
+    if (!isAction(turn, "人物方向", "北") || (!ford && !dana)) continue;
     const first = nextAction(index), action = nextAction(first);
     let consumed: number[] = [];
-    if (match[2] === "小姐我想买精灵的羽毛 9" && isAction(first, "对话框", ",1") && isAction(action, "购买", "1,1")) {
+    if (ford && match[2] === "小姐我想买精灵的羽毛 9" && isAction(first, "对话框", ",1") && isAction(action, "购买", "1,1")) {
       consumed = [first, action];
     } else {
       const secondDialog = nextAction(action), secondClick = nextAction(secondDialog);
@@ -512,13 +513,14 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
         ["buy", "巫", "195 139", "要", "170 266", "确定", "265 255"],
         ["买", "巫", "189 140", "要", "178 265", "确定", "245 248"],
       ];
-      if (known.some(pattern => pattern.every((value, i) => value === sequence[i])) &&
+      if (((ford && known.some(pattern => pattern.every((value, i) => value === sequence[i]))) ||
+          (dana && ["买", "巫", "184 139", "要", "167 266", "确定", "251 252"].every((value, i) => value === sequence[i]))) &&
           [first,secondDialog,thirdDialog].every(line => commands[line]?.[1] === "对话框") &&
           [action,secondClick,thirdClick].every(line => commands[line]?.[1] === "左按")) {
         consumed = [first, action, secondDialog, secondClick, thirdDialog, thirdClick];
       }
     }
-    if (!consumed.length || !isAction(nextAction(consumed.at(-1)!), "坐标", "25 15") || flagBranchAfter(consumed.at(-1)!)) continue;
+    if (!consumed.length || !isAction(nextAction(consumed.at(-1)!), "坐标", ford ? "25 15" : "19 17") || flagBranchAfter(consumed.at(-1)!)) continue;
     // A later branch must not observe the original dialogue's result flag.
     let safe = true;
     for (let cursor = nextAction(consumed.at(-1)!); cursor < commands.length; cursor = nextAction(cursor)) {
@@ -527,7 +529,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       if (["对话框", "道具有", "道具空", "道具数", "人物状态", "游戏状态", "宠物数", "宠物有", "地图"].includes(command)) break;
     }
     if (!safe) continue;
-    gateLines.set(index, "stwbuy(5001,25,13,1,1)");
+    gateLines.set(index, ford ? "stwbuy(5001,25,13,1,1)" : "stwbuy(5106,16,13,1,1)");
     for (const line of consumed) combinedLines.add(line);
   }
   for (const [index, match] of commands.entries()) {

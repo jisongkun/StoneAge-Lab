@@ -9,7 +9,7 @@ type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
 export type QuestStep =
   | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "walk"; x: number; y: number; timeout: number }
-  | { kind: "dir"; x: number; y: number }
+  | { kind: "dir"; x: number; y: number; npcName?: string }
   | { kind: "assaTurn"; direction: number; x?: number; y?: number }
   | { kind: "assaNearPos" }
   | { kind: "assaQuickBattle"; enabled: boolean }
