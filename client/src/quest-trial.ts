@@ -1,5 +1,5 @@
 import type { RoutePoint, S2CQuestRouteResult } from "./proto.gen.ts";
-import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
+import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort, type QuestResume } from "./quest-runner.ts";
 import type { QuestStep } from "./quest-script.ts";
 
 export interface QuestTrial {
@@ -15,7 +15,7 @@ export interface QuestTrial {
 
 export async function runQuestTrial(
   trial: QuestTrial, port: QuestPort, signal: AbortSignal, plan: () => Promise<S2CQuestRouteResult>,
-  notice?: (text: string) => void, requestResume?: (signal: AbortSignal) => Promise<void>,
+  notice?: (text: string) => void, requestResume?: QuestResume,
 ) {
   const start = trial.start;
   if (start) {

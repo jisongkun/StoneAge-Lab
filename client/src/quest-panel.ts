@@ -269,7 +269,8 @@ const scenicScript = [
 export function questStepLabel(step: QuestStep): string {
   if (step.kind === "stwAutoEscape") return step.enabled ? "开启跑图自动逃跑" : "关闭跑图自动逃跑";
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
-    delay: "等待", pause: "等待继续", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
+    delay: "等待", pause: "等待继续", stwNotice: "显示提示", stwClearChat: "清屏", stwMapWait: "设置地图等待", stwRestBattlePet: "收回战宠",
+    end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
 }
 
@@ -358,8 +359,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let resumePending: (() => void) | undefined;
   const resume = button("继续任务", () => resumePending?.());
   resume.hidden = true;
-  function requestResume(signal: AbortSignal): Promise<void> {
-    status.textContent = "脚本已暂停，请完成当前操作后继续。";
+  function requestResume(signal: AbortSignal, message?: string): Promise<void> {
+    status.textContent = message ? simplified(message) : "脚本已暂停，请完成当前操作后继续。";
     resume.hidden = false;
     return new Promise((resolve, reject) => {
       const cleanup = () => { resume.hidden = true; resumePending = undefined; signal.removeEventListener("abort", abort); };
@@ -640,7 +641,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     } catch (error) {
       const problem = error instanceof Error ? error.message : String(error);
       const at = activeTrial && activePort?.view();
-      status.textContent = at ? `${problem} · 地图 ${at.floor}（${at.x},${at.y}）` : problem;
+      status.textContent = activeTrial ?
+        `${simplified(activeTrial.title)} · ${problem}${at ? ` · 地图 ${at.floor}（${at.x},${at.y}）` : ""}` : problem;
     } finally {
       active = null;
       activeQuest = null;

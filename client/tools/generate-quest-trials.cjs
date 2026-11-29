@@ -21,6 +21,7 @@ const publicity = new Set([
 ]);
 const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 const digest = value => createHash('sha256').update(value).digest('hex');
+const entranceSetup = new Set(['label','delay','stwClearChat','stwMapWait','stwAutoEscape','assaQuickBattle']);
 // Object member order is not part of a compiled step's behavior.
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key,canonical(value[key])])) : value;
 
@@ -46,8 +47,17 @@ function buildCatalog(reports) {
     if (unique.has(key)) { const item = unique.get(key); if (!item.sourcePaths.includes(file.path)) item.sourcePaths.push(file.path); continue; }
     let start = null;
     if (file.group === 'stw') start = planStwProbes({files:[file]})[0].start || null;
-    const firstMap = steps.find(step => step.kind === 'waitmap');
-    const floor = Number.isSafeInteger(firstMap?.floor) && firstMap.floor >= 1 && firstMap.floor <= 65535 ? firstMap.floor : null;
+    const firstWalk = steps.findIndex(step => step.kind === 'walk');
+    if (start && steps.slice(0,firstWalk).some(step => step.kind === 'pause' || step.kind === 'stwNotice')) start = null;
+    const firstAction = steps.findIndex(step => !entranceSetup.has(step.kind));
+    const firstMap = steps[firstAction];
+    const floor = firstMap?.kind === 'waitmap' && Number.isSafeInteger(firstMap.floor) && firstMap.floor >= 1 && firstMap.floor <= 65535 ? firstMap.floor : null;
+    if (!start && floor !== null) {
+      const firstStep = steps.slice(firstAction+1).find(step => !entranceSetup.has(step.kind));
+      if (firstStep?.kind === 'walk' && [firstStep.x,firstStep.y].every(n => Number.isInteger(n) && n >= 0 && n <= 1499)) {
+        start = {floor,x:firstStep.x,y:firstStep.y};
+      }
+    }
     const cleaned = steps.map((step,i) => step.kind === 'say' && publicity.has(step.text) ? {kind:'label',name:`trial_publicity_${i}`} : step);
     unique.set(key,{id:`trial-${digest(key).slice(0,24)}`,title:posix.basename(file.path).replace(/\.[^.]+$/, ''),sourcePaths:[file.path],group:file.group,start,floor,steps:cleaned,lines});
   }

@@ -23,14 +23,35 @@ test('deduplicates identical executable programs with stable IDs and source line
   assert.match(output.ts,/export const trialScripts: readonly QuestTrial\[\]/);
   assert.match(output.go,new RegExp(one[0].id));
 });
-test('keeps floor even without an eligible initial start and preserves branch indexes', () => {
+test('preserves branch indexes without mistaking a later map for the starting floor', () => {
   const steps=[{kind:'say',text:'欢迎使用广四人王制作的Assa外挂脚本'},{kind:'waitmap',floor:42,timeout:5000},{kind:'ifmap',floor:42,target:0},{kind:'end'}];
   const [entry]=buildCatalog([{files:[file('a.txt',steps,'assa')]}]);
-  assert.equal(entry.floor,42);
+  assert.equal(entry.floor,null);
   assert.equal(entry.start,null);
   assert.deepEqual(entry.steps[0],{kind:'label',name:'trial_publicity_0'});
   assert.equal(entry.steps[2].target,0);
   assert.deepEqual(entry.lines,[1,2,3,4]);
+});
+test('plans an explicit opening walk even when a later action prevents a travel probe', () => {
+  const steps = [
+    {kind:'stwMapWait',milliseconds:5000}, {kind:'waitmap',floor:42,timeout:10000},
+    {kind:'stwClearChat'}, {kind:'walk',x:10,y:12,timeout:5000}, {kind:'stwRestBattlePet'}, {kind:'end'},
+  ];
+  const [entry] = buildCatalog([{files:[file('a.sec',steps)]}]);
+  assert.deepEqual(entry.start,{floor:42,x:10,y:12});
+  const [conditionFirst] = buildCatalog([{files:[file('b.sec', [steps[1],{kind:'ifmap',floor:42,target:3},...steps.slice(3)])]}]);
+  assert.equal(conditionFirst.floor,42);
+  assert.equal(conditionFirst.start,null);
+});
+test('does not move the player before a legacy notice or pause', () => {
+  const notice = {kind:'stwNotice',text:'请先准备'};
+  const [beforeMap, beforeWalk] = buildCatalog([{files:[
+    file('a.sec',[notice,...route]), file('b.sec',[route[0],{kind:'pause'},...route.slice(1)]),
+  ]}]);
+  assert.equal(beforeMap.floor,null);
+  assert.equal(beforeMap.start,null);
+  assert.equal(beforeWalk.floor,1000);
+  assert.equal(beforeWalk.start,null);
 });
 test('rejects missing identity and mismatched line provenance', () => {
   const a=file('a'); a.sha256='x';

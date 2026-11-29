@@ -32,6 +32,6 @@ test('long linear routes permit escape settings but keep other side effects boun
 });
 
 test('program errors after a combined setting report the original source line', () => {
-  const scan = scanStwScript(['设定 自动逃跑|快速战斗', '地图 1000', ...Array(128).fill('坐标 1 2'), '暂停', '结束'].join('\n'));
-  assert.match(scan.reason ?? '', /第 128 行/);
+  const scan = scanStwScript(['设定 自动逃跑|快速战斗', '地图 1000', ...Array(510).fill('坐标 1 2'), '结束'].join('\n'));
+  assert.match(scan.reason ?? '', /第 512 行.*512 步/);
 });

@@ -29,6 +29,7 @@ export interface QuestPort {
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
   setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
+  clearChat?(): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string, color?: number): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
@@ -36,7 +37,7 @@ export interface QuestPort {
   useConsumableItem?(inventory: S2CInventory, item: InvItem): boolean;
   closeShop?(window: S2CShopWindow): boolean;
   renamePet?(pets: S2CPets, slot: number, name: string): boolean;
-  setBattlePet?(pets: S2CPets, slot: number): boolean;
+  setBattlePet?(pets: S2CPets, slot: number, state?: "battle" | "rest"): boolean;
   moveItem?(inventory: S2CInventory, from: number, to: number): boolean;
   mix?(inventory: S2CInventory, pets: S2CPets, petSlot: number, skillSlot: number, slots: readonly number[], signal: AbortSignal): Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>;
   stop(): void;
@@ -166,13 +167,15 @@ function dialogReply(dialog: S2CNpcWindow, choice: Extract<QuestStep, { kind: "b
   return [button, ""] as const;
 }
 
+export type QuestResume = (signal: AbortSignal, message?: string) => Promise<void>;
+
 export async function runQuestSteps(
   steps: readonly QuestStep[],
   port: QuestPort,
   signal: AbortSignal,
   progress?: (index: number, step: QuestStep) => void,
   lines?: readonly number[],
-  requestResume?: (signal: AbortSignal) => Promise<void>,
+  requestResume?: QuestResume,
 ): Promise<void> {
   let npc: number | null = null;
   let matched: S2CNpcWindow | null = null;
@@ -184,6 +187,7 @@ export async function runQuestSteps(
   const stable = (v: QuestView, a: Anchor) => !v.moving && !v.fighting && v.floor === a.floor && v.x === a.x && v.y === a.y && v.corrected === a.corrected && v.floorRevision === a.floorRevision;
   let observation: { dialog: S2CNpcWindow | null; shop: S2CShopWindow | null; npc: number | null; anchor: Anchor } | null = null;
   let assaAnchor: Anchor | null = null;
+  let mapWaitTimeout: number | undefined;
   function view() {
     const current = port.view();
     if (!current) throw new Error("当前角色已离开游戏");
@@ -198,7 +202,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "stwItem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -216,12 +220,20 @@ export async function runQuestSteps(
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
           break;
-        case "pause": {
+        case "stwMapWait":
+          mapWaitTimeout = step.milliseconds;
+          break;
+        case "stwClearChat":
+          if (!port.clearChat?.()) throw new Error("当前角色无法清屏");
+          break;
+        case "pause":
+        case "stwNotice": {
           if (!requestResume) throw new Error("脚本暂停功能不可用");
+          const message = step.kind === "stwNotice" ? step.text : undefined;
           await new Promise<void>((resolve, reject) => {
             const abort = () => { signal.removeEventListener("abort", abort); reject(signal.reason); };
             signal.addEventListener("abort", abort, {once: true});
-            Promise.resolve().then(() => { signal.throwIfAborted(); return requestResume(signal); }).then(
+            Promise.resolve().then(() => { signal.throwIfAborted(); return requestResume(signal, message); }).then(
               () => { signal.removeEventListener("abort", abort); resolve(); },
               error => { signal.removeEventListener("abort", abort); reject(error); },
             );
@@ -259,6 +271,21 @@ export async function runQuestSteps(
           if (!Object.hasOwn(comparisons, step.operator)) throw new Error("ifstone 条件无效");
           const matches = comparisons[step.operator];
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "stwItem": {
+          if (!Number.isInteger(step.first) || !Number.isInteger(step.last) || step.first > step.last ||
+              !((step.first >= 0 && step.last <= 4) || (step.first >= 9 && step.last <= 23)) || typeof step.expected !== "boolean" ||
+              (step.text !== undefined && (typeof step.text !== "string" || !step.text || step.text.length > 256 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(step.text)))) throw new Error("STW 道具条件无效");
+          const inventory = view().inventory;
+          if (!inventory || (inventory.items !== undefined && !Array.isArray(inventory.items))) throw new Error("背包数据不可用");
+          // Protocol JSON omits a zero-valued slot (the head equipment slot).
+          const items = (inventory.items ?? []).filter(item => (item.slot ?? 0) >= step.first && (item.slot ?? 0) <= step.last);
+          if (items.some(item => !Number.isInteger(item.slot ?? 0)) || new Set(items.map(item => item.slot ?? 0)).size !== items.length) throw new Error("背包数据无效");
+          const text = step.text === undefined ? undefined : simplifyCharacters(step.text);
+          const result = text === undefined ? items.length < step.last - step.first + 1 : items.some(item =>
+            simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text));
+          if (result === step.expected) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "ifitem": {
@@ -320,6 +347,27 @@ export async function runQuestSteps(
           }, 5000, "等待战宠切换结果超时", signal);
           break;
         }
+        case "stwRestBattlePet": {
+          const current = view(), before = current.pets;
+          if (!idleForPet(current) || !before) throw new Error("收回战宠需要宠物资料和空闲角色");
+          const slot = before.battle ?? 0;
+          if (slot === -1) break;
+          const pet = petAt(before, slot);
+          if (!pet || pet.state !== "battle" || (before.ride ?? 0) === slot || !port.setBattlePet?.(before, slot, "rest")) {
+            throw new Error("当前战宠无法收回");
+          }
+          await wait(() => {
+            const next = view();
+            if (!idleForPet(next)) throw new Error("收回战宠期间角色状态已变化");
+            if (!next.pets || next.pets === before) return undefined;
+            const result = petAt(next.pets, slot);
+            if (!result || result.name !== pet.name || result.sprite !== pet.sprite || next.pets.battle !== -1 || result.state !== "rest") {
+              throw new Error("收回战宠结果不符");
+            }
+            return true;
+          }, 5000, "等待收回战宠结果超时", signal);
+          break;
+        }
         case "assaMoveItem": {
           if (!Number.isInteger(step.from) || step.from < 9 || step.from > 23 || !Number.isInteger(step.to) || step.to < 9 || step.to > 23) throw new Error("moveitem 槽位无效");
           const current = view(), before = current.inventory;
@@ -346,7 +394,8 @@ export async function runQuestSteps(
           const pet = petAt(pets, step.petSlot);
           if (!pet || !(pet.hp > 0) || pet.state === "mail" || pet.state === "ride" || (pets.ride ?? 0) === step.petSlot || !Array.isArray(pet.skills)) throw new Error("加工宠物不可用");
           const skills = pet.skills.filter(skill => (skill.slot ?? 0) === step.skillSlot);
-          if (skills.length !== 1 || (skills[0].id !== 200 && skills[0].id !== 201)) throw new Error("指定技能不是加工或料理");
+          if (skills.length !== 1 || (skills[0].id !== 200 && skills[0].id !== 201) ||
+              (step.expectedSkill !== undefined && step.expectedSkill !== skills[0].id)) throw new Error("指定技能不是脚本要求的加工或料理");
           const cooking = skills[0].id === 201;
           if (before.items.filter(item => item.slot >= 9 && item.slot < 54).length >= 45) throw new Error("加工需要空背包格");
           for (const slot of slots) {
@@ -401,7 +450,7 @@ export async function runQuestSteps(
         case "waitmap":
           try {
             await wait(() => view().floor === step.floor && !view().fighting ? true : undefined,
-              step.timeout, "未到达地图 " + step.floor, signal);
+              mapWaitTimeout ?? step.timeout, "未到达地图 " + step.floor, signal);
           } catch (error) {
             if (!(error instanceof QuestTimeout) || step.onTimeout === undefined) throw error;
             checkJump(step.onTimeout, step.relative);

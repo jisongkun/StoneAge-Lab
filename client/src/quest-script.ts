@@ -10,6 +10,10 @@ export type QuestStep =
   | { kind: "assaTurn"; direction: number }
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
+  | { kind: "stwNotice"; text: string }
+  | { kind: "stwClearChat" }
+  | { kind: "stwMapWait"; milliseconds: number }
+  | { kind: "stwRestBattlePet" }
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
@@ -18,7 +22,7 @@ export type QuestStep =
   | { kind: "assaUseItem"; text: string }
   | { kind: "assaRenamePet"; slot: number; name: string }
   | { kind: "assaBattlePet"; slot: number }
-  | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[] }
+  | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[]; expectedSkill?: 200 | 201 }
   | { kind: "assaMoveItem"; from: number; to: number }
   | { kind: "delay"; milliseconds: number }
   | { kind: "pause" }
@@ -29,14 +33,15 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
+  | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; target: number; relative?: true }
   | { kind: "ifstone"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "stwItem" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
-  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifstone"; operator: StoneOperator; amount: number } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
+  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string } | { kind: "ifstone"; operator: StoneOperator; amount: number } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; failureLabel?: string; offset?: number };
 
@@ -90,6 +95,14 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
   if (/^pause[ \t]*$/i.test(line.slice(pos))) return { kind: "pause" };
+  if (/^stwclearchat[ \t]*$/i.test(line.slice(pos))) return { kind: "stwClearChat" };
+  if (/^stwrestpet[ \t]*$/i.test(line.slice(pos))) return { kind: "stwRestBattlePet" };
+  const mapWait = /^stwmapwait[ \t]+(\d+)[ \t]*$/i.exec(line.slice(pos));
+  if (mapWait) {
+    const milliseconds = Number(mapWait[1]);
+    if (!Number.isSafeInteger(milliseconds) || milliseconds < 1 || milliseconds > 180000) fail("地图等待需要 1 至 180000 毫秒");
+    return { kind: "stwMapWait", milliseconds };
+  }
   const turn = /^w[ \t]+0[ \t]*,[ \t]*0[ \t]*,[ \t]*(北|東北|东北|東|东|東南|东南|南|西南|西|西北)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (turn) {
     // Native direction labels are 南、西南、西、西北、北、东北、东、东南.
@@ -137,11 +150,12 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     if (!Number.isSafeInteger(from) || from < 1 || from > 15 || !Number.isSafeInteger(to) || to < 1 || to > 15) fail("moveitem 需要 1 至 15 的背包格");
     return { kind: "assaMoveItem", from: from + 8, to: to + 8 };
   }
-  const mix = /^ll[ \t]+([1-5])[ \t]*,[ \t]*([1-7])[ \t]*,[ \t]*(\d+(?:[ \t]*\|[ \t]*\d+)+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  const mix = /^(?:ll[ \t]+|stwmix[ \t]+(200|201)[ \t]*,[ \t]*)([1-5])[ \t]*,[ \t]*([1-7])[ \t]*,[ \t]*(\d+(?:[ \t]*\|[ \t]*\d+)+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (mix) {
-    const slots = mix[3].split("|").map(value => Number(value.trim()));
+    const slots = mix[4].split("|").map(value => Number(value.trim()));
     if (slots.some(slot => !Number.isInteger(slot) || slot < 1 || slot > 15) || new Set(slots).size !== slots.length) fail("LL 需要至少两个不重复的 1 至 15 背包格");
-    return { kind: "assaMix", petSlot: Number(mix[1]) - 1, skillSlot: Number(mix[2]) - 1, slots: slots.map(slot => slot + 8).sort((a, b) => a - b) };
+    return { kind: "assaMix", petSlot: Number(mix[2]) - 1, skillSlot: Number(mix[3]) - 1, slots: slots.map(slot => slot + 8).sort((a, b) => a - b),
+      ...(mix[1] ? {expectedSkill: mix[1] === "201" ? 201 as const : 200 as const} : {}) };
   }
   const ifstone = /^ifstone[ \t]+(!=|<=|>=|=|<|>)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (ifstone) {
@@ -150,6 +164,20 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "ifstone", operator: ifstone[1] as StoneOperator, amount, ...branch };
+  }
+  const stwItem = /^(stwitem|stwempty)[ \t]+(\d+),(\d+),([01]),(?:("(?:[^"\\]|\\.)*"),)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (stwItem) {
+    const first = Number(stwItem[2]), last = Number(stwItem[3]);
+    if (!(first <= last && ((first >= 0 && last <= 4) || (first >= 9 && last <= 23)))) fail("STW 道具位置无效");
+    let text: string | undefined;
+    if (stwItem[1].toLowerCase() === "stwitem") {
+      try { text = JSON.parse(stwItem[5]); } catch { fail("STW 道具文字无效"); }
+      if (typeof text !== "string" || !text || text.length > 256 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text)) fail("STW 道具文字无效");
+    } else if (stwItem[5] !== undefined) fail("STW 空位条件无效");
+    const target = stwItem[6];
+    const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "stwItem", first, last, expected: stwItem[4] === "1", ...(text === undefined ? {} : {text}), ...branch };
   }
   const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (ifitem && isPlainAssaItemText(ifitem[1])) {
@@ -250,6 +278,10 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     return args[i] == null ? fallback : integer(i, 1, 180000);
   }
   switch (name) {
+    case "stwnotice":
+      count(1);
+      if (typeof args[0] !== "string" || !args[0].trim() || args[0].length > 2000 || /[\p{Cc}\p{Cf}]/u.test(args[0])) fail("脚本提示需要文字");
+      return { kind: "stwNotice", text: args[0] };
     case "say": {
       count(2);
       if (typeof args[0] !== "string" || !isPlainAssaSay(args[0])) fail("say 需要普通文字");
@@ -297,9 +329,9 @@ export function parseQuestScript(source: string): QuestStep[] {
 export function validateQuestLineSyntax(source: string): void { parseLine(source, 1); }
 
 /** Retain physical source lines for progress and runtime errors. */
-export function parseQuestProgram(source: string, { archiveTravel = false } = {}): { steps: QuestStep[]; lines: number[] } {
+export function parseQuestProgram(source: string, { archiveTravel = false, archiveStw = false } = {}): { steps: QuestStep[]; lines: number[] } {
   if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
-  const limit = archiveTravel ? maxArchiveTravelSteps : maxSteps;
+  const limit = archiveTravel || archiveStw ? maxArchiveTravelSteps : maxSteps;
   const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
@@ -309,7 +341,7 @@ export function parseQuestProgram(source: string, { archiveTravel = false } = {}
     parsed.push(step);
     lines.push(index + 1);
   }
-  if (parsed.length > maxSteps) {
+  if (!archiveStw && parsed.length > maxSteps) {
     const route = parsed.slice(0, -1);
     const firstTravel = route.find(step => step.kind !== "stwAutoEscape");
     const linearTravel = firstTravel?.kind === "waitmap" && parsed.at(-1)?.kind === "end" &&
@@ -351,8 +383,8 @@ export function parseQuestProgram(source: string, { archiveTravel = false } = {}
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
-    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
-      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "ifstone" ? { kind: step.kind, operator: step.operator, amount: step.amount } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
+    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "stwItem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
+      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "stwItem" ? { kind: step.kind, first: step.first, last: step.last, expected: step.expected, ...(step.text === undefined ? {} : {text: step.text}) } : step.kind === "ifstone" ? { kind: step.kind, operator: step.operator, amount: step.amount } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
       return "offset" in step
         ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
         : { ...condition, target: resolveLabel(step.label, index) };

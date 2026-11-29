@@ -24,6 +24,27 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       break;
     case "人物方向":
       return `W 0,0,${args}`;
+    case "信息":
+      if (args) return `stwnotice(${JSON.stringify(args)})`;
+      break;
+    case "清屏":
+      if (!args) return "stwclearchat";
+      break;
+    case "设定等待": {
+      const map = /^地图[ \t]*,[ \t]*(\d+)$/u.exec(args);
+      if (map) return `stwmapwait ${map[1]}`;
+      break;
+    }
+    case "战宠":
+      if (args === "0") return "stwrestpet";
+      if (/^[1-5]$/u.test(args)) return `chpet ${args}`;
+      break;
+    case "料理":
+    case "合成": {
+      const slots = /^(\d+)(?:[ \t]*,[ \t]*|[ \t]+)(\d+)(?:[ \t]*,[ \t]*|[ \t]+)(\d+(?:[ \t]*\|[ \t]*\d+)+)$/u.exec(args);
+      if (slots) return `stwmix ${command === "料理" ? 201 : 200},${slots[1]},${slots[2]},${slots[3]}`;
+      break;
+    }
     case "移动道具":
       if (/^\d+\s*,\s*\d+$/.test(args)) return `moveitem ${args}`;
       break;
@@ -95,17 +116,35 @@ export function scanStwScript(text: string): {
       if (point && warp && point[1] === warp[1] && point[2] === warp[2] &&
           destination?.[1] === "地图" && /^\d+$/.test(destination[2] ?? "")) combinedLines.add(switchIndex);
     }
-    if (match?.[1] !== "人物状态" || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
-    const condition = /^石币\s*,\s*(<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "");
-    if (!condition) continue;
+    if (!match || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
+    const condition = match[1] === "人物状态" ? /^石币\s*,\s*(<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    const item = match[1] === "道具有" ? /^([^,]+),\s*([^,]+)$/u.exec(match[2] ?? "") : null;
+    const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
+    if (!condition && !item && !empty) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
     if (next && /^(?:正确|错误)(?:跳转|调用)$/u.test(next[1])) continue;
     const label = labels.get(branch[2] ?? "");
     if (!label) continue;
-    const operator = branch[1] === "错误跳转" ? inverse[condition[1]] : condition[1];
-    const content = `ifstone ${operator},${condition[2]},${label}`;
+    let content: string;
+    if (condition) {
+      const operator = branch[1] === "错误跳转" ? inverse[condition[1]] : condition[1];
+      content = `ifstone ${operator},${condition[2]},${label}`;
+    } else {
+      const scope = (item?.[1] ?? empty![1]).trim();
+      const range = /^(\d+)(?:\s*-\s*(\d+))?$/u.exec(scope);
+      let first: number, last: number;
+      if (scope === "*" || scope === "?") { first = 9; last = 23; }
+      else if (range) {
+        const a = Number(range[1]), b = Number(range[2] ?? range[1]);
+        if (a <= b && a >= 1 && b <= 15) { first = a + 8; last = b + 8; }
+        else if (a <= b && a >= 101 && b <= 105) { first = a - 101; last = b - 101; }
+        else continue;
+      } else continue;
+      const expected = branch[1] === "正确跳转" ? 1 : 0;
+      content = item ? `stwitem ${first},${last},${expected},${JSON.stringify(item[2].trim())},${label}` : `stwempty ${first},${last},${expected},${label}`;
+    }
     try { validateQuestLineSyntax(content); } catch { continue; }
     combinedLines.add(index);
     fusedBranches.set(branchIndex, content);
@@ -132,7 +171,7 @@ export function scanStwScript(text: string): {
   if (lines.some(line => line.status === "blocked")) return { lines };
   const physicalLines = native.flatMap((content, index) => content.split("\n").map(() => index + 1));
   try {
-    const candidate = parseQuestProgram(native.join("\n"), { archiveTravel: true });
+    const candidate = parseQuestProgram(native.join("\n"), { archiveStw: true });
     candidate.lines = candidate.lines.map(line => physicalLines[line - 1]);
     return { lines, candidate };
   } catch (error) {

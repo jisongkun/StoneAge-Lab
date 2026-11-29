@@ -1321,6 +1321,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       else if (stwAutoEscape === escapeOwner) stwAutoEscape = null;
       return true;
     },
+    clearChat() {
+      if (field !== f || app.net !== net || f.self?.id !== selfId) return false;
+      chatLog.length = 0;
+      return true;
+    },
     say(text, color) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
@@ -1359,10 +1364,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       sendPetRename(slot, name);
       return true;
     },
-    setBattlePet(expected, slot) {
+    setBattlePet(expected, slot, state = "battle") {
       const pet = currentQuestPet(expected, slot);
-      if (!pet || pet.hp <= 0 || pet.state === "ride" || expected.ride === slot) return false;
-      net.send({ t: "PetState", slot, state: "battle" });
+      if (!pet || pet.state === "ride" || (expected.ride ?? 0) === slot ||
+          (state === "battle" ? pet.hp <= 0 : (expected.battle ?? 0) !== slot)) return false;
+      net.send({ t: "PetState", slot, state });
       return true;
     },
     async mix(expectedInventory, expectedPets, petSlot, skillSlot, slots, signal) {

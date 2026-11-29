@@ -483,10 +483,16 @@ async function checkShopBuy(page, trace, gold, stoneBranch) {
   assert.equal(before.gold,gold);
   assert.ok(!before.items?.some(item => item.id === 13065));
   await checkItemBranch(page, '飞行至福尔德村', false);
+  const {scanStwScript} = require('./stw-script.ts');
+  const stwBagCheck = scanStwScript([
+    '设定等待 地图,100', '地图 5001', '道具有 *,飞行至福尔德村', '正确跳转 找到',
+    '清屏', '结束', '标记 找到', '清屏', '结束',
+  ].join('\n')).candidate;
+  assert.ok(stwBagCheck);
+  assert.deepEqual(await executeCompiledArchive(page,stwBagCheck),[1,2,4,5,6]);
   const stoneCheck = 'ifstone >=,100000,+4\nend\nend\nend\nend';
   let stwStoneCheck;
   if (stoneBranch) {
-    const {scanStwScript} = require('./stw-script.ts');
     stwStoneCheck = scanStwScript('人物状态 石币,>=,100000\n正确跳转 余额够\n结束\n标记 余额够\n结束').candidate;
     assert.ok(stwStoneCheck);
     assert.deepEqual(await executeFixtureScript(page,stoneCheck),[1,5]);
@@ -504,6 +510,7 @@ async function checkShopBuy(page, trace, gold, stoneBranch) {
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
   await page.waitForFunction(() => !window.sa.shop.open && window.sa.field.self.x === 22 && window.sa.field.self.y === 15);
   await checkItemBranch(page, '飛行至福爾德村', true);
+  assert.deepEqual(await executeCompiledArchive(page,stwBagCheck),[1,2,4,7,8,9]);
   if (stoneBranch) {
     assert.deepEqual(await executeFixtureScript(page,stoneCheck),[1,2]);
     assert.deepEqual(await executeCompiledArchive(page,stwStoneCheck),[2,3]);
