@@ -5,6 +5,7 @@ import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from ".
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { mountAssistantAutoStats } from "./assistant-auto-stats.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
+import { mountAssistantRefine } from "./assistant-refine.ts";
 import { mountAssistantRoleRefresh } from "./assistant-role-refresh.ts";
 import { mountAssistantRoutes } from "./assistant-routes.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
@@ -12,7 +13,7 @@ import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
-import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
+import { confirmedMixProduct, retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
 import type { RoutePoint, S2CPetSkillResult, S2CQuestRouteResult } from "./proto.gen.ts";
@@ -1598,6 +1599,7 @@ async function requestRoute(quest: string, port: QuestPort, signal: AbortSignal,
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open: (friendship, bandit) => {
     if (mapRoutes.running) throw new Error("请先停止地图寻路");
+    if (refine.running) throw new Error("请先等待宠物精炼结果");
     return openQuestPort(friendship, { bandit });
   },
   openGuide: id => {
@@ -1664,6 +1666,7 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
   async go(target, signal, progress) {
     if (questPanel.companionSnapshot().running) throw new Error("请先停止正在运行的任务");
     if (lootSale.running) throw new Error("请等待批量出售完成");
+    if (refine.running) throw new Error("请先等待宠物精炼结果");
     const port = openQuestPort(false);
     const atTarget = (point: RoutePoint) => point.floor === target.floor && point.x === target.x && point.y === target.y;
     await retryQuestRouteAfterBattle(async () => {
@@ -1677,6 +1680,24 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
       const confirmed = await requestRoute("", port, signal, target);
       if (!confirmed.ok || confirmed.segments.length || !atTarget(confirmed.origin)) throw new Error("服务器未确认抵达目标");
     }, port, signal, () => progress("战斗中，战斗结束后重新规划路线…"));
+  },
+});
+const refine = mountAssistantRefine(document.getElementById("assistant-items") ?? assistant.panes.character, {
+  view() {
+    if (!app.net || !field?.self || !inventoryReady || !pets || !(screen instanceof FieldScreen || battle)) return null;
+    return {
+      net: app.net, role: field.self.id, inventory, pets,
+      available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower && !field.locked
+        && !field.questMoving(performance.now()) && questReady && !mapRoutes.running && !questPanel.companionSnapshot().running,
+    };
+  },
+  async run(before, pet, skill, slots, signal) {
+    if (app.net !== before.net || field?.self?.id !== before.role || inventory !== before.inventory || pets !== before.pets) {
+      throw new Error("宠物或背包已变化，请重新选择材料");
+    }
+    const port = openQuestPort(false, {manageMovement:false});
+    const response = await port.mix!(before.inventory,before.pets,pet,skill,slots,signal);
+    return response.result.ok ? confirmedMixProduct(before.inventory,response.inventory,slots) : undefined;
   },
 });
 const roleRefresh = mountAssistantRoleRefresh(assistant.panes.character, () => {
@@ -1742,6 +1763,7 @@ function updateAssistant() {
   });
   lootSale.refresh();
   mapRoutes.refresh();
+  refine.refresh();
   roleRefresh.refresh();
   autoStats.refresh();
 }

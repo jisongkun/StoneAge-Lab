@@ -69,6 +69,16 @@ test('rejects missing identity and mismatched line provenance', () => {
   assert.throws(()=>buildCatalog([{files:[b]}]),/program/);
 });
 
+test('keeps purchase and mixing programs without a shop-closing walk out of the one-click index', () => {
+  const buy = {kind:'assaBuy',index:1,quantity:1};
+  const delay = {kind:'delay',milliseconds:500};
+  const mix = {kind:'assaMix',petSlot:0,skillSlot:0,slots:[9,10]};
+  const index = buildCatalog([{files:[file('open.txt',[buy,delay,mix,{kind:'end'}],'assa'),
+    file('jump.txt',[buy,{kind:'goto',target:2},{kind:'label',name:'startMix'},mix,{kind:'end'}],'assa'),
+    file('walk.txt',[buy,delay,{kind:'walk',x:10,y:11,timeout:1000},mix,{kind:'end'}],'assa')]}]);
+  assert.deepEqual(index.map(entry=>entry.title),['walk']);
+});
+
 test('nearpos checkpoints require explicit map anchors and do not skip actions', () => {
   const steps=[{kind:'assaQuickBattle',enabled:true},{kind:'assaNearPos'},
     {kind:'walk',x:90,y:90,timeout:5000}, {kind:'waitmap',floor:200,timeout:5000,onTimeout:2},

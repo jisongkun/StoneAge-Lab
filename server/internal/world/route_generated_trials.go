@@ -132,6 +132,7 @@ var generatedTrialGoals = map[string]data.RoutePoint{
 	"trial-9fca1cbd468f49332383f91e": {Floor: 1302, X: 15, Y: 19},
 	"trial-6bbac6a24b82fd243edc78a7": {Floor: 2000, X: 61, Y: 58},
 	"trial-444b93d4ad1b573a58d13de7": {Floor: 1000, X: 92, Y: 99},
+	"trial-b8b96e72aa9777ad1a574e91": {Floor: 1302, X: 15, Y: 19},
 	"trial-0c3ababf26b7ede036d7ab42": {Floor: 1000, X: 92, Y: 99},
 	"trial-81ac0cddef7a608db542ce42": {Floor: 1400, X: 72, Y: 108},
 	"trial-4f50cd0a2321d3a16051a8d5": {Floor: 2000, X: 67, Y: 63},

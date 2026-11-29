@@ -132832,6 +132832,422 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-b8b96e72aa9777ad1a574e91",
+    "title": "⑼找里奥（霍村）",
+    "sourcePaths": [
+      "脚本/【任务脚本】/【尼斯大陆任务】/北岛任务/找里奥系列/⑼找里奥（霍村）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 1302,
+      "x": 15,
+      "y": 19
+    },
+    "floor": 1302,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 1302,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 15,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 15,
+        "y": 21,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 1300,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 31,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_7"
+      },
+      {
+        "kind": "say",
+        "text": "多谢魔鬼之吻提供宝贵意见"
+      },
+      {
+        "kind": "say",
+        "text": "换到第八次，里奥会给你“后羿之弓”喜欢的就留着，别再去换哦",
+        "color": 3
+      },
+      {
+        "kind": "walk",
+        "x": 29,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 48,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 27,
+        "y": 53,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 23,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 194,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 612,
+        "y": 195,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 608,
+        "y": 197,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 604,
+        "y": 199,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 600,
+        "y": 202,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 597,
+        "y": 206,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 594,
+        "y": 210,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 591,
+        "y": 214,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 588,
+        "y": 218,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 585,
+        "y": 222,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 582,
+        "y": 226,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 580,
+        "y": 230,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 578,
+        "y": 234,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 576,
+        "y": 238,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 573,
+        "y": 241,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 243,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 250,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 257,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 264,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 272,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 280,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 288,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 295,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 302,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 569,
+        "y": 309,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 568,
+        "y": 314,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 566,
+        "y": 317,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 565,
+        "y": 318,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 321,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 328,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 333,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 338,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 343,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 566,
+        "y": 347,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 567,
+        "y": 352,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 566,
+        "y": 355,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 565,
+        "y": 358,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 562,
+        "y": 358,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "找到里奥了吗？"
+      },
+      {
+        "kind": "say",
+        "text": "请运行下一站的脚本继续寻找"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58
+    ]
+  },
+  {
     "id": "trial-0c3ababf26b7ede036d7ab42",
     "title": "⑽找里奥（萨村）",
     "sourcePaths": [

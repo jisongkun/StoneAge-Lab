@@ -498,9 +498,18 @@ export function parseQuestProgram(source: string, { archiveTravel = false, archi
   };
   const resolveOffset = (offset: number, index: number) => {
     const target = index + offset;
-    if (!Number.isSafeInteger(target) || target < 0 || target >= parsed.length ||
-        lines[target] !== lines[index] + offset) {
+    if (!Number.isSafeInteger(target) || target < 0 || target >= parsed.length) {
       throw new Error(`第 ${lines[index]} 行：相对跳转目标无效或行号含糊`);
+    }
+    if (lines[target] !== lines[index] + offset) {
+      // Archived cooking scripts branch to a blank line immediately before a
+      // label. Both physical-line and parsed-row counting reach that label;
+      // require every preceding row in the branch span to be contiguous.
+      const physical = lines[index] + offset;
+      const blankBeforeLabel = archiveAssa && offset > 0 && parsed[target].kind === "label" &&
+        lines[target] === physical + 1 && lines[target - 1] === physical - 1 &&
+        !source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/)[physical - 1].trim();
+      if (!blankBeforeLabel) throw new Error(`第 ${lines[index]} 行：相对跳转目标无效或行号含糊`);
     }
     return target;
   };

@@ -52,3 +52,29 @@ test('original adult quest fragment preserves empty-bag and occupied-bag physica
     assert.deepEqual(notices, expectedNotices);
   }
 });
+
+test('archived cooking empty-count branch reaches the same label across a blank line', async () => {
+  // 杰哥南瓜汤料理.txt lines 10–14: +3 lands on the blank physical line;
+  // counting parsed rows lands on the following label, with the same effect.
+  const source = 'ifitem 空位,>=,12,+3\nprint 清空道具栏1-12格,4\nend\n\nlabel 做南瓜汤\nprint 已进入料理\nend';
+  const program = parseQuestProgram(source, {archiveAssa:true});
+  assert.deepEqual(program.lines, [1,2,3,5,6,7]);
+  for (const [items, expectedLines, expectedNotices] of [
+    [[],[1,5,6,7],['已进入料理']],
+    [Array.from({length:4},(_,i)=>item(i+9)),[1,2,3],['清空道具栏1-12格']],
+  ] as const) {
+    const view = {floor:2009,x:25,y:32,moving:false,fighting:false,corrected:0,dialog:null,inventory:{t:'Inventory',gold:0,items}} as unknown as QuestView;
+    const notices: string[] = [], lines: number[] = [];
+    const port: QuestPort = {view:()=>view,walk:()=> 'blocked',interact:()=>null,reply:()=>false,stop:()=>{},printNotice:text=>{notices.push(text); return true;}};
+    await runQuestSteps(program.steps, port, new AbortController().signal, i=>lines.push(program.lines[i]), program.lines);
+    assert.deepEqual(lines, expectedLines);
+    assert.deepEqual(notices, expectedNotices);
+  }
+  assert.throws(()=>parseQuestProgram(source), /第 1 行/);
+  for (const unsafe of [
+    'ifitem 空位,>=,12,+3\nend\nend\n\nend',
+    'ifitem 空位,>=,12,+3\nend\nend\n\' comment\nlabel 做南瓜汤\nend',
+    'ifitem 空位,>=,12,+3\nend\nend\n\n\nlabel 做南瓜汤\nend',
+    'ifitem 空位,>=,12,+3\nend\n\nend\nlabel 做南瓜汤\nend',
+  ]) assert.throws(()=>parseQuestProgram(unsafe,{archiveAssa:true}), /第 1 行/, unsafe);
+});

@@ -34,6 +34,15 @@ export function cookingSkill(pet: PetInfo): PetSkill | undefined {
   return pet.skills.find(skill => MIX_SKILL[skill.id] === MIX.COOK);
 }
 
+export function isRefiningMaterial(item: InvItem): boolean {
+  const other = ITEM_FLAG.COOKING | ITEM_FLAG.METAL | ITEM_FLAG.JEWEL | ITEM_FLAG.FIX;
+  return item.slot >= EQUIP_SLOTS && !!(item.flags & ITEM_FLAG.MIX) && !(item.flags & other) && !!item.alch && item.alch !== "杂";
+}
+
+export function refiningSkill(pet: PetInfo): PetSkill | undefined {
+  return pet.skills.find(skill => MIX_SKILL[skill.id] === MIX.ALCHEMIST);
+}
+
 // 拼图（_ITEM_JIGSAW，menu.cpp SetJigsaw / CheckJigsaw，原版是状态窗口的第 4 页）：双击底板打开（没拼满的小底板或大底板），
 // 再双击拼图就送 lssproto_ID_send(拼图, 底板的格位)；没打开底板时说"请先开启大 / 小拼图底版"。
 // 画面：框 25251 在 (190, 220)、底图在 (189, 219)、放进去的块按 3×3 画在 x {103, 189, 275} × y {138, 219, 300}。

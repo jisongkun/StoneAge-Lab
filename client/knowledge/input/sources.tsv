@@ -586,3 +586,11 @@ STW 历史情报	STW 8.0 精炼、强化与凿孔摘记	repo:/client/knowledge/i
 本服数据	素材工具及技能书物品记录	repo:/gamedata/item/itemset6.txt	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	物品和成分记录不证明实际合成、获取或技能可用。
 本服数据	宠物技能配置	repo:/gamedata/battle/petskill2.txt	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	技能记录不证明当前服务器实现全部技能。
 本服实现	宠物地图技能与材料加工	repo:/server/internal/world/merge.go	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	按当前静态代码描述；普通角色全流程未验证。
+本服数据	精炼书与恒冰结晶记录	repo:/gamedata/item/itemset6.txt	guide-refining-book-learning,guide-refining-ice-crystal	needs-check	静态物品记录；取得及实际操作尚未端到端验证。
+本服数据	精炼宠物技能	repo:/gamedata/battle/petskill2.txt	guide-refining-book-learning	needs-check	技能记录不证明学习书可取得。
+本服实现	技能书使用与栏位替换	repo:/server/internal/world/itemuse.go	guide-refining-book-learning	needs-check	按通用宠技书逻辑，精炼书全流程未端到端验证。
+本服实现	宠物加工候选与材料	repo:/server/internal/world/merge.go	guide-refining-book-learning,guide-refining-ice-crystal	needs-check	候选结果需匹配成分与随机条件，不能保证指定产物。
+STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/input/stw-v80-routes-notes.md	guide-refining-book-learning,guide-refining-ice-crystal	needs-check	历史路径及掉落不代表本服可用。
+本服数据	庄董对话和随机奖励	repo:/gamedata/npc/eden3/gan/wuwan	guide-refining-ice-crystal	needs-check	任务条件、交宠和随机奖励为配置，未端到端验证。
+本服数据	庄董地点配置	repo:/gamedata/npc/eden3/gan/gan.create	guide-refining-ice-crystal	needs-check	NPC 位置为配置，入口和交付尚未端到端验证。
+本服浏览器抽查	宠物精炼材料与重登	repo:/client/tools/quest-e2e.cjs	guide-v80-refining-materials	ready	独立普通角色核对原生精炼、返还和未选中的材料。

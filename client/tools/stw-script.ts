@@ -109,7 +109,20 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
   // Keep one entry per physical source line while treating full-line comments
   // exactly like blank lines for both parsing and adjacency checks.
   const normalized = source.map(line => /^\s*[;；]/u.test(line) ? "" : line);
-  const commands = normalized.map(line => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(line.trim()));
+  // Some archives lost a newline between a numeric map check and the first
+  // waypoint. Only recover the unambiguous transition/waypoint sequence.
+  const joinedMaps = new Map<number, RegExpExecArray>();
+  for (const [index, line] of normalized.entries()) {
+    const joined = /^地图[ \t]+(\d+)坐标[ \t]+(\d+)[ \t]+(\d+)[ \t]*$/u.exec(line.trim());
+    if (!joined) continue;
+    let before = index - 1, after = index + 1;
+    while (before >= 0 && !normalized[before].trim()) before--;
+    while (after < normalized.length && !normalized[after].trim()) after++;
+    if (/^切换地图[ \t]+\d+[ \t]+\d+$/u.test(normalized[before]?.trim() ?? "") &&
+        /^坐标[ \t]+\d+[ \t]+\d+$/u.test(normalized[after]?.trim() ?? "")) joinedMaps.set(index, joined);
+  }
+  const commands = normalized.map((line, index) => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(
+    joinedMaps.has(index) ? `地图 ${joinedMaps.get(index)![1]}` : line.trim()));
   const labels = new Map<string, string | null>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "标记" || !match[2]) continue;
@@ -621,7 +634,9 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
-      const content = gateLines.get(index) ?? fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
+      let content = gateLines.get(index) ?? fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
+      const joinedMap = joinedMaps.get(index);
+      if (joinedMap) content += `\nfindpath(${joinedMap[2]},${joinedMap[3]})`;
       for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine, {archiveStw:true});
       native[index] = content;
       return { line, source: raw, status: "supported", command };

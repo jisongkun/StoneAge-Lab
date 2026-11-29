@@ -23,6 +23,8 @@ const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entranceSetup = new Set(['label','delay','stwClearChat','stwMapWait','stwAutoEscape','assaQuickBattle']);
 const nearposPrefix = new Set(['label','delay','say','assaPrint','stwNotice','stwAutoEscape','assaQuickBattle']);
+const passiveAtShop = new Set(['label','delay','assaPrint','stwClearChat']);
+const purchaseContinuation = new Set(['assaBuy','walk','end']);
 function indexWarps(warps) {
   if (!Array.isArray(warps)) throw Error('Invalid native warp export.');
   const byPoint = new Map(), byOrigin = new Map();
@@ -92,6 +94,13 @@ function buildCatalog(reports, warps = []) {
     if (!Array.isArray(steps) || !steps.length || !Array.isArray(lines) || steps.length !== lines.length ||
         lines.some((line,i) => !Number.isSafeInteger(line) || line < 1 || i > 0 && line < lines[i-1]) ||
         steps.some(step => !step || typeof step.kind !== 'string')) throw Error(`Invalid candidate program: ${file.path}`);
+    if (file.group === 'assa') {
+      // The purchase leaves the original shop open. Mixing at that window
+      // would stop after the script has already spent the player's money.
+      const actions = steps.filter(step => !passiveAtShop.has(step.kind));
+      if (actions.some(step=>step.kind==='assaMix') && actions.some((step,index) =>
+        step.kind === 'assaBuy' && !purchaseContinuation.has(actions[index+1]?.kind ?? 'end'))) continue;
+    }
     const nearpos = nearposCheckpoints(steps,warpIndex);
     if (nearpos === null || (nearpos && file.group !== 'assa')) continue;
     const key = JSON.stringify([file.group,canonical(steps)]);

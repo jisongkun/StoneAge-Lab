@@ -154,6 +154,9 @@ const CASES = {
   'npc-lines-assa': { floor: 3000, x: 84, y: 93, kind: 'npc-lines-assa' },
   'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
+  'assistant-refine': {floor:1400,x:70,y:92,kind:'assistant-refine',mix:{pet:1,skill:2,skillId:202,materials:[[9,12000],[10,12001],[11,11900]]}},
+  'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
+  'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
   'cucumber-juice-partial': { title: '运行小黄瓜汁采购与料理', floor: 2009, x: 25, y: 36, gold: 120, stockedCucumber: true, kind: 'cucumber-juice', relogFloor: 2009 },
   geya: { title: '运行哥亚山小猪传情', floor: 20401, x: 11, y: 14, kind: 'geya', relogFloor: 20401 },
@@ -1984,6 +1987,60 @@ async function runCase(id, opts) {
       assert.ok(trace.sent.some(m => m.t === 'Move'));
       assert.ok(trace.sent.some(m => m.t === 'Chat' && m.text.includes('练魔法抗性')));
       npc = {destination,sha256,sourcePaths:opts.archive.files.filter(f=>f.group==='stw'&&f.sha256===sha256).map(f=>f.path),wrongPointRejected:true};
+    } else if (def.kind === 'stw-glued-map-coordinate') {
+      const original = opts.archive?.files.find(f=>f.group==='stw'&&f.path.endsWith('⑼找里奥（霍村）.sec'));
+      assert.equal(original?.sha256,'def4d576aa6acb1c582440a4bc430a2f72b7b195b5c9525e0ebf77dd0ae88209');
+      const selected = original.candidate.lines.flatMap((line,index)=>line>=17&&line<=19?[index]:[]);
+      const program = {steps:[...selected.map(i=>original.candidate.steps[i]),{kind:'end'}],lines:[...selected.map(i=>original.candidate.lines[i]),20]};
+      assert.deepEqual(program.lines,[17,18,18,19,20]);
+      const visited = await executeCompiledArchive(page,program);
+      assert.deepEqual(visited,program.lines);
+      const landing = coordinates(await trace.evt('EnterFloor',m=>m.floor===100));
+      assert.deepEqual(landing,{floor:100,x:621,y:192});
+      const destination = {floor:100,x:612,y:195};
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,destination.floor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),destination);
+      npc = {source:original.path,sha256:original.sha256,visited,landing,destination,verifiedRelog:true};
+    } else if (def.kind === 'assa-convergent-offset') {
+      const original = opts.archive?.files.find(f=>f.group==='assa'&&f.path==='『料理』脚本/杰哥南瓜汤料理.txt');
+      assert.equal(original?.sha256,'6b88395d360f4b11292c3f501c9ee14b1d35c7e8c7871f3a260975d445ec2a49');
+      const opening = original.lines.filter(l=>l.line>=10&&l.line<=14).map(l=>l.source);
+      assert.deepEqual(opening,['ifitem 空位,>=,12,+3','print 清空道具栏1-12格,4','end','','label 做南瓜汤']);
+      const fragment = [...opening,'delay 1','end'].join('\n');
+      const visitedWith11 = await executeFixtureScript(page,fragment,{archiveAssa:true});
+      assert.deepEqual(visitedWith11,[1,2,3]);
+      await page.evaluate(()=>window.sa.app.net.send({t:'ItemMove',from:12,to:24}));
+      await trace.evt('Inventory',m=>m.items?.some(i=>i.slot===24&&i.id===11807));
+      const visitedWith12 = await executeFixtureScript(page,fragment,{archiveAssa:true});
+      assert.deepEqual(visitedWith12,[1,5,6,7]);
+      assert.ok(!trace.sent.some(m=>m.t==='NpcWindowReply'||m.t==='PetSkillUse'));
+      npc = {source:original.path,sha256:original.sha256,visitedWith11,visitedWith12};
+    } else if (def.kind === 'assistant-refine') {
+      const tab = page.locator('#assistant-tab-items');
+      await (await tab.count() ? tab : page.locator('#assistant-tab-character')).click();
+      const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'宠物精炼',exact:true})});
+      await card.getByLabel('材料成分').selectOption('水晶');
+      assert.equal(await card.getByRole('checkbox').count(),2);
+      await card.getByRole('checkbox').nth(0).check();
+      const begin = card.getByRole('button',{name:'消耗选中材料并精炼',exact:true});
+      assert.ok(await begin.isDisabled());
+      await card.getByRole('checkbox').nth(1).check();
+      assert.ok(!trace.sent.some(m=>m.t==='PetSkillUse'));
+      await begin.click();
+      await card.getByRole('status').filter({hasText:'本服返回'}).waitFor();
+      const request = trace.sent.filter(m=>m.t==='PetSkillUse');
+      assert.deepEqual(request.map(m=>[m.pet,m.skill,m.data]),[[1,2,'9|10']]);
+      const result = await trace.evt('PetSkillResult',m=>m.pet===1&&m.skill===2);
+      assert.equal(result.ok,true);
+      const after = await trace.evt('Inventory',m=>m.items?.length===2&&m.items.some(i=>i.merged));
+      assert.equal(after.items.find(i=>i.slot===11)?.id,11900);
+      const product = after.items.find(i=>i.merged);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.floor);
+      const saved = await trace.evt('Inventory');
+      assert.deepEqual(saved.items?.map(i=>[i.slot,i.id,i.pile??1,!!i.merged]),after.items.map(i=>[i.slot,i.id,i.pile??1,!!i.merged]));
+      npc = {materials:[12000,12001],product:{id:product.id,slot:product.slot},kept:11900,verifiedRelog:true};
     } else if (def.kind === 'archive-shared-commands') {
       npc = await checkArchiveSharedCommands(page,trace,opts.archive);
     } else if (def.kind === 'assistant-auto-stats-timeout') {
