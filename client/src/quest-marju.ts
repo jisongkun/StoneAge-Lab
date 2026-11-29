@@ -116,7 +116,9 @@ function phase(host: NativeQuestHost, stage: number): boolean {
     ? a.length === 1 && a[0].state === "可接"
     : stage === 1
       ? a.length === 0 && b.length === 1 && b[0].state === "可接"
-      : a.length === 0 && b.length === 0;
+      : stage === 2
+        ? a.length === 0 && b.length === 1 && b[0].state === "未满足"
+        : a.length === 0 && b.length === 0;
 }
 async function confirm(
   host: NativeQuestHost,

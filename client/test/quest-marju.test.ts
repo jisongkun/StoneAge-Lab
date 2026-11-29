@@ -143,7 +143,9 @@ function game(fault = "") {
         ? [{ id: 37, state: "可接" }]
         : stage === 1
           ? [{ id: 38, state: "可接" }]
-          : [],
+          : stage === 2
+            ? [{ id: 38, state: "未满足" }]
+            : [],
     notice: (_s: string) => {},
     verify: async (p: () => boolean) => p(),
     goto: async (p: RoutePoint) => {
