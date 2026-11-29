@@ -582,3 +582,7 @@ STW 历史资料	STW 7.5 支线摘记	repo:/client/knowledge/input/stw-v75-sideq
 本服配置	皮尔克位置	repo:/gamedata/npc/add80/sa70/closed/closed.create	quest-mission-v70-005	needs-check	配置位置与完整路线尚未端到端验证。
 本服配置	加洛事件配置	repo:/gamedata/npc/giiru/event/garunaev6	guide-v75-wuli-king	needs-check	静态手环分支不能证明后续委托可用。
 本服数据	道具静态记录	repo:/gamedata/item/itemset6.txt	guide-v75-newbie-delivery,guide-v75-wuli-king,quest-mission-v70-005	needs-check	静态物品记录不证明获取或实际效果。
+STW 历史情报	STW 8.0 精炼、强化与凿孔摘记	repo:/client/knowledge/input/stw-v80-routes-notes.md	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	历史配方、装备限制及材料获取不代表本服实测。
+本服数据	素材工具及技能书物品记录	repo:/gamedata/item/itemset6.txt	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	物品和成分记录不证明实际合成、获取或技能可用。
+本服数据	宠物技能配置	repo:/gamedata/battle/petskill2.txt	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	技能记录不证明当前服务器实现全部技能。
+本服实现	宠物地图技能与材料加工	repo:/server/internal/world/merge.go	guide-v80-refining-materials,guide-v80-intensify-toolkit,guide-v80-gem-drilling	needs-check	按当前静态代码描述；普通角色全流程未验证。

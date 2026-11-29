@@ -4,17 +4,34 @@ import test from "node:test";
 import * as quests from "../src/quest-panel.ts";
 
 class Element {
-  textContent = ""; className = ""; type = ""; value = ""; disabled = false; hidden = false;
+  private text = "";
+  className = ""; type = ""; value = ""; disabled = false; hidden = false;
   parent: Element | null = null; children: Element[] = []; attributes: Record<string, string> = {};
+  style: Record<string, string> = {};
   listeners: Record<string, () => void> = {};
   readonly tag: string;
   constructor(tag: string) { this.tag = tag; }
+  get textContent(): string { return this.text + this.children.map(child => child.textContent).join(""); }
+  set textContent(value: string) {
+    this.text = value;
+    for (const child of this.children) child.parent = null;
+    this.children = [];
+  }
   setAttribute(key: string, value: string) { this.attributes[key] = value; }
   append(...children: Element[]) { for (const child of children) {
     if (child.parent) child.parent.children = child.parent.children.filter(item => item !== child);
     child.parent = this; this.children.push(child);
   } }
   prepend(child: Element) { child.parent = this; this.children.unshift(child); }
+  replaceChildren(...children: (Element | string)[]) {
+    this.textContent = "";
+    this.append(...children.map(child => {
+      if (typeof child !== "string") return child;
+      const textNode = new Element("#text");
+      textNode.textContent = child;
+      return textNode;
+    }));
+  }
   addEventListener(event: string, fn: () => void) { this.listeners[event] = fn; }
   dispatch(event: string) { if (!this.disabled) this.listeners[event]?.(); }
   visible(): boolean { return !this.hidden && (!this.parent || this.parent.visible()); }
@@ -257,13 +274,15 @@ test("manor traffic routes are searchable by their original names and start inde
 test("trial keeps printed text visible while msg waits for continuation", async () => {
   const original = trialScripts[0];
   const saved = {steps: original.steps, lines: original.lines, start: original.start, floor: original.floor};
-  Object.assign(original, {steps:[{kind:"assaPrint",text:"先带羽毛"},{kind:"stwNotice",text:"确认起点\n然后继续"},{kind:"end"}], lines:[1,2,3], start:null, floor:null});
+  Object.assign(original, {steps:[{kind:"assaPrint",text:"先带羽毛",color:10},{kind:"stwNotice",text:"确认起点\n然后继续"},{kind:"end"}], lines:[1,2,3], start:null, floor:null});
   const app = setup();
   try {
     app.find("试运行").dispatch("click");
     app.find(`试运行${original.title}`).dispatch("click");
     await new Promise(resolve => setImmediate(resolve));
-    assert.ok(app.root.all().some(e => e.textContent.includes("先带羽毛")));
+    const notice = app.root.all().find(e => e.tag === "span" && e.textContent === "先带羽毛")!;
+    assert.equal(notice.style.color,"#000000");
+    assert.equal(notice.style.backgroundColor,"#ffffff");
     assert.match(app.root.all().find(e => e.className === "assistant-tool-message")!.textContent, /确认起点\n然后继续/);
     app.find("继续任务").dispatch("click");
     await new Promise(resolve => setImmediate(resolve));

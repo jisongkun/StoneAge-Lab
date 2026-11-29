@@ -104,6 +104,9 @@ const CASES = {
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
   'assistant-role-refresh': {floor:1006,x:15,y:22,kind:'assistant-role-refresh'},
+  'assistant-auto-stats': {floor:1006,x:15,y:22,points:4,kind:'assistant-auto-stats'},
+  'assistant-auto-stats-timeout': {floor:1006,x:15,y:22,points:2,kind:'assistant-auto-stats-timeout'},
+  'archive-shared-commands': {floor:1006,x:15,y:22,bag:[[24,13071,1]],kind:'archive-shared-commands'},
   'stw-explicit-start': {floor:30619,x:18,y:21,kind:'stw-explicit-start'},
   'stw-call': {floor:1000,x:56,y:123,kind:'stw-call'},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
@@ -506,6 +509,40 @@ async function checkAssaFightRound(page, trace) {
   assert.equal(trace.sent.filter(message => message.t === 'Move').length, 1);
   assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
   return {rounds:[0,1,2,0], battleEnd:'escape'};
+}
+
+async function checkArchiveSharedCommands(page, trace, archive) {
+  const stw = archive?.files.find(file => file.group === 'stw' && file.path.endsWith('/抓培罗多(乌鲁).sec'));
+  const assa = archive?.files.find(file => file.group === 'assa' && file.path === '『任务』脚本/6.0泪之石.txt');
+  assert.equal(stw?.sha256,'524bfe6db326f9cc0c16e93cdb5ffdda193fddf5de90737769be40ee82c8f6b6');
+  assert.equal(assa?.sha256,'fad0b213d55080a647a05eb80e3230a535e366cdb4f66b64de732aed6e06daf6');
+  const stwLine = index => stw.lines.find(line=>line.line===index)?.source;
+  const {scanStwScript} = require('./stw-script.ts');
+  const {candidate} = scanStwScript([stwLine(3),stwLine(4),'延迟 1','结束',stwLine(782),'延迟 1',stwLine(790)].join('\n'));
+  assert.ok(candidate);
+  const absent = await executeCompiledArchive(page,candidate);
+  assert.ok(absent.includes(6) && absent.indexOf(6) < absent.indexOf(3));
+  await page.evaluate(() => window.sa.app.net.send({t:'ItemMove',from:24,to:9}));
+  await trace.evt('Inventory',m=>m.items?.some(item=>item.slot===9&&item.id===13071));
+  const present = await executeCompiledArchive(page,candidate);
+  assert.ok(!present.includes(6) && present.includes(3));
+
+  const prints = [2,76].map(number=>assa.lines.find(line=>line.line===number)?.source);
+  assert.deepEqual(prints,['print 请带上不可思议的贝壳,4','print 你已经过这任务了,10']);
+  await page.evaluate(texts => {
+    window.archivePrintColors = {};
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text,...args) {
+      if (texts.includes(text)) window.archivePrintColors[text] = this.fillStyle;
+      return fill.call(this,text,...args);
+    };
+  },['请带上不可思议的贝壳','你已经过这任务了']);
+  assert.deepEqual(await executeFixtureScript(page,[...prints,'end'].join('\n'),{archiveAssa:true}),[1,2,3]);
+  await page.waitForFunction(()=>Object.keys(window.archivePrintColors).length===2);
+  const colors = await page.evaluate(()=>window.archivePrintColors);
+  assert.deepEqual(colors,{'请带上不可思议的贝壳':'#ffea39','你已经过这任务了':'#000000'});
+  assert.ok(!trace.sent.some(m=>m.t==='Chat'));
+  return {conditionalCall:{archive:stw.path,sha256:stw.sha256,absent,present},print:{archive:assa.path,sha256:assa.sha256,colors}};
 }
 
 async function executeCompiledArchive(page, program, pauses = 0, trace) {
@@ -1817,7 +1854,7 @@ async function runCase(id, opts) {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
-    if (def.kind === 'assistant-loot-sale') {
+    if (def.bag) {
       const bag = Array(54).fill(null);
       for (const [slot,id,n] of def.bag) bag[slot] = {id,n};
       itemSql = `,items='${JSON.stringify(bag)}'`;
@@ -1886,7 +1923,8 @@ async function runCase(id, opts) {
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
-      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${geyaEventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
+      const pointsSql = def.points === undefined ? '' : `,points=${def.points}`;
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${geyaEventSql}${petSql}${itemSql}${statsSql}${pointsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
       const observerId = await seedCharacter(url,observer);
@@ -1946,6 +1984,68 @@ async function runCase(id, opts) {
       assert.ok(trace.sent.some(m => m.t === 'Move'));
       assert.ok(trace.sent.some(m => m.t === 'Chat' && m.text.includes('练魔法抗性')));
       npc = {destination,sha256,sourcePaths:opts.archive.files.filter(f=>f.group==='stw'&&f.sha256===sha256).map(f=>f.path),wrongPointRejected:true};
+    } else if (def.kind === 'archive-shared-commands') {
+      npc = await checkArchiveSharedCommands(page,trace,opts.archive);
+    } else if (def.kind === 'assistant-auto-stats-timeout') {
+      await page.locator('#assistant-tab-character').click();
+      const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'自动加点',exact:true})});
+      const enabled = card.getByRole('button',{name:'启用自动加点',exact:true});
+      await card.getByLabel('体力目标').fill(String(initial.vital+1));
+      await page.evaluate(() => {
+        const net = window.sa.app.net;
+        const send = net.send.bind(net);
+        let pending;
+        net.send = message => { if (message.t === 'StatUp') pending = message; else send(message); };
+        window.deliverDelayedStat = () => { net.send = send; send(pending); };
+      });
+      await enabled.click();
+      await card.getByRole('status').filter({hasText:'未收到加点回执，请先刷新角色资料。'}).waitFor();
+      await page.evaluate(() => window.sa.app.net.send({t:'RoleRefreshReq',request:5001}));
+      assert.ok((await trace.evt('RoleRefreshResult',m=>m.request===5001)).ok);
+      await page.evaluate(() => window.deliverDelayedStat());
+      await trace.evt('Status',m=>m.points===1&&m.vital===initial.vital+1);
+      assert.ok(await enabled.isDisabled());
+      await delay(1100);
+      await page.getByRole('button',{name:'刷新角色资料',exact:true}).click();
+      await page.getByText('角色、背包、宠物和任务记录已更新。',{exact:true}).waitFor();
+      await enabled.click();
+      await card.getByRole('status').filter({hasText:'已达到加点目标。'}).waitFor();
+      assert.equal(trace.sent.filter(m=>m.t==='StatUp').length,1);
+      npc = {delayedReceipt:true,correlatedRefresh:true,spent:1};
+    } else if (def.kind === 'assistant-auto-stats') {
+      const open = async () => {
+        await page.locator('#assistant-tab-character').click();
+        return page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'自动加点',exact:true})});
+      };
+      const attributes = ['vital','str','tgh','dex'];
+      const labels = ['体力目标','腕力目标','耐力目标','敏捷目标'];
+      const first = await trace.evt('Status');
+      assert.equal(first.points,4);
+      const target = attributes.map(key => (first[key] ?? 0) + 1);
+      const card = await open();
+      for (const [i,label] of labels.entries()) await card.getByLabel(label).fill(String(target[i]));
+      await card.getByRole('button',{name:'保存目标',exact:true}).click();
+      assert.ok(!trace.sent.some(m => m.t === 'StatUp'));
+      await card.getByRole('button',{name:'启用自动加点',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'已达到加点目标。'}).waitFor();
+      const spent = trace.sent.filter(m => m.t === 'StatUp').map(m => m.stat ?? 0);
+      assert.deepEqual(spent,[0,1,2,3]);
+      const replies = trace.received.filter(m => m.t === 'Status').slice(1);
+      assert.deepEqual(replies.map(m => m.points ?? 0),[3,2,1,0]);
+      assert.deepEqual(attributes.map(key => replies.at(-1)[key] ?? 0),target);
+      await card.getByLabel(labels[3]).fill(String(target[3]+1));
+      await card.getByRole('button',{name:'启用自动加点',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'等待可用的升级点数。'}).waitFor();
+      assert.deepEqual(trace.sent.filter(m=>m.t==='StatUp').map(m=>m.stat??0),spent);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.floor);
+      const saved = await trace.evt('Status');
+      assert.deepEqual(attributes.map(key => saved[key] ?? 0),target);
+      const reopened = await open();
+      for (const [i,label] of labels.entries()) assert.equal(await reopened.getByLabel(label).inputValue(),String(target[i]+Number(i===3)));
+      assert.ok(await reopened.getByRole('button',{name:'启用自动加点',exact:true}).isEnabled());
+      assert.ok(!trace.sent.some(m => m.t === 'StatUp'));
+      npc = {spent,target,waitedWithNoPoints:true,verifiedRelog:true};
     } else if (def.kind === 'assistant-role-refresh') {
       await page.locator('#assistant-tab-character').click();
       const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'角色同步',exact:true})});

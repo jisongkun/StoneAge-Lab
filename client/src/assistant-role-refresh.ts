@@ -2,7 +2,8 @@ import type { Connection } from "./net.ts";
 
 interface RoleRefreshView { net: Connection; role: number; available: boolean }
 
-export function mountAssistantRoleRefresh(parent: HTMLElement, view: () => RoleRefreshView | null) {
+export function mountAssistantRoleRefresh(parent: HTMLElement, view: () => RoleRefreshView | null,
+  onConfirmed?: (net: Connection, role: number) => void) {
   const doc = parent.ownerDocument;
   const card = doc.createElement("section");
   card.className = "assistant-tool";
@@ -45,6 +46,8 @@ export function mountAssistantRoleRefresh(parent: HTMLElement, view: () => RoleR
     };
     const off = net.on("RoleRefreshResult", result => {
       if (result.request !== id) return;
+      const current = view();
+      if (result.ok && current?.net === net && current.role === role) onConfirmed?.(net,role);
       finish(result.ok ? "角色、背包、宠物和任务记录已更新。" : result.message || "角色资料刷新失败。");
     });
     const timer = setTimeout(() => finish("未收到刷新结果，请重试。"), 8000);

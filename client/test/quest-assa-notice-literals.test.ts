@@ -16,7 +16,7 @@ test('print keeps word apostrophes and literal parenthesized coordinates', () =>
 
 test('print still rejects ambiguous punctuation and msg remains unchanged', () => {
   for (const line of ["print 'hello'", "print a'3", "print 1'a", "print a'中", "print a' b",
-    'print (1,2),4', 'print (1,2,3)', 'print (1,)', 'print (x,2)', 'print 1,2',
+    'print (1,2),11', 'print (1,2,3)', 'print (1,)', 'print (x,2)', 'print 1,2', 'print 1,2,3',
     'print (1,2)|note', 'print (1,2);end', 'print (1,2)$x', 'msg Let\'go', 'msg (1,2)$x']) {
     assert.equal(parseAssaNoticeLine(line), null, line);
   }
@@ -30,14 +30,17 @@ test('batch compiles the full print literal and still blocks options', () => {
     mkdirSync(input);
     writeFileSync(join(input, 'a.txt'), "print 偶伍轉了，Let'go！\nend\n");
     writeFileSync(join(input, 'b.txt'), 'print 脚本起点在【加加村】之坐标(94,97)\nend\n');
-    writeFileSync(join(input, 'c.txt'), 'print 坐标(94,97),4\nend\n');
+    writeFileSync(join(input, 'c.txt'), 'print 坐标(94,97),11\nend\n');
+    writeFileSync(join(input, 'd.txt'), 'print 请带上不可思议的贝壳,4\nend\n');
     execFileSync(process.execPath, [resolve('client/tools/quest-batch.ts'), '--assa', input, '--out', output]);
-    const [a, b, c] = JSON.parse(readFileSync(join(output, 'report.json'), 'utf8')).files;
+    const [a, b, c, d] = JSON.parse(readFileSync(join(output, 'report.json'), 'utf8')).files;
     assert.equal(a.status, 'candidate');
     assert.deepEqual(a.candidate.steps[0], {kind: 'assaPrint', text: "偶伍轉了，Let'go！"});
     assert.equal(b.status, 'candidate');
     assert.deepEqual(b.candidate.steps[0], {kind: 'assaPrint', text: '脚本起点在【加加村】之坐标(94,97)'});
     assert.equal(c.status, 'blocked');
+    assert.equal(d.status, 'candidate');
+    assert.deepEqual(d.candidate.steps[0], {kind: 'assaPrint', text: '请带上不可思议的贝壳', color: 4});
   } finally {
     rmSync(root, {recursive: true, force: true});
   }

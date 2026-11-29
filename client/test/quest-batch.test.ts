@@ -381,7 +381,7 @@ test("batch accepts literal ASSA notices while blocking variables and command pr
   try {
     const assa = join(root, "assa"), out = join(root, "out"); mkdirSync(assa);
     writeFileSync(join(assa, "a.txt"), "msg 先带羽毛|然后继续\nprint 脚本起点在火城\nend\n");
-    writeFileSync(join(assa, "b.txt"), "msg $name\nprint 当前$map\nprintx 提示\nmessage 提示\nprint 文字,4\n");
+    writeFileSync(join(assa, "b.txt"), "msg $name\nprint 当前$map\nprintx 提示\nmessage 提示\nprint 文字,11\n");
     execFileSync(process.execPath, [cli, "--assa", assa, "--out", out]);
     const [ok, blocked] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
     assert.equal(ok.status, "candidate");

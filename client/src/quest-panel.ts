@@ -23,6 +23,7 @@ import { hasFishingStock, runFishing, type FishingRoute } from "./quest-fishing.
 import { banditRouteGoals, runBandit, type BanditFight, type BanditRoute } from "./quest-bandit.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
+import { scriptPrintColor } from "./ui.ts";
 
 const travelPresets = {
   "eden-manor": {...generatedTravelRoutes["eden-manor"],label:"伊甸庄"},
@@ -348,7 +349,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   scriptNotices.setAttribute("style", "white-space: pre-wrap; overflow-wrap: anywhere");
   scriptNotices.setAttribute("aria-label", "脚本提示");
   scriptNotices.hidden = true;
-  let printed: string[] = [];
+  let printed: HTMLSpanElement[] = [];
   let active: AbortController | null = null;
   let activeQuest: QuestPreset | null = null;
   let activeTrial: QuestTrial | null = null;
@@ -500,12 +501,17 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     scriptNotices.textContent = "";
     stop.disabled = false;
     try {
-      const withNotices = (port: QuestPort): QuestPort => ({ ...port, printNotice(text) {
-        if (!port.view() || (port.printNotice && !port.printNotice(text))) return false;
-        printed.push(simplified(text));
+      const withNotices = (port: QuestPort): QuestPort => ({ ...port, printNotice(text, color) {
+        if (!port.view() || (port.printNotice && !port.printNotice(text, color))) return false;
+        const line = document.createElement("span");
+        line.textContent = simplified(text);
+        const foreground = scriptPrintColor(color);
+        if (foreground) line.style.color = foreground;
+        if (color === 10) line.style.backgroundColor = "#ffffff";
+        printed.push(line);
         if (printed.length > 20) printed.shift();
         scriptNotices.hidden = false;
-        scriptNotices.textContent = printed.join("\n");
+        scriptNotices.replaceChildren(...printed.flatMap((node, i) => i ? ["\n", node] : [node]));
         return true;
       }, clearChat() {
         if (!port.clearChat?.()) return false;

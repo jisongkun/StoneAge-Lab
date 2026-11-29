@@ -150,7 +150,7 @@ test("imports literal ASSA notices without treating display options as text", as
     steps: [{kind:"stwNotice", text:"请确认起点\n然后继续"}, {kind:"assaPrint", text:"脚本起点在【火城】附近"}, {kind:"end"}],
     lines: [2, 3, 4],
   });
-  for (const line of ["msg", "msg $name", "msg 文字'注释", "print", "print hello,4", "print $name", "print x;end", "print x\t y"]) {
+  for (const line of ["msg", "msg $name", "msg 文字'注释", "print", "print hello,11", "print $name", "print x;end", "print x\t y"]) {
     assert.throws(() => parseQuestProgram("'heading\n" + line), /第 2 行/);
   }
 });

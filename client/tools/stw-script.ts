@@ -562,12 +562,16 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const itemCount = match[1] === "道具数" ? /^(\*|\d+(?:\s*-\s*\d+)?)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     if (!condition && !item && !empty && !petCount && !petHas && !itemCount) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
-    if (!branch || !["正确跳转", "错误跳转"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
+    if (!branch || !["正确跳转", "错误跳转", "正确调用", "错误调用"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
     if (next && /^(?:正确|错误)(?:跳转|调用)$/u.test(next[1])) continue;
-    const label = labels.get(branch[2] ?? "");
-    if (!label) continue;
-    const isTrue = branch[1] === "正确跳转";
+    const destination = labels.get(branch[2] ?? "");
+    if (!destination) continue;
+    // The native conditional jumps, while a legacy conditional call must
+    // return to its caller. Jump over the call on the opposite condition.
+    const isCall = branch[1].endsWith("调用");
+    const label = isCall ? `stw_skip_${String(branchIndex).padStart(8, "0")}` : destination;
+    const isTrue = branch[1].startsWith("正确") !== isCall;
     const compare = (operator: string) => {
       const symbol = operator === "==" ? "=" : operator;
       return isTrue ? symbol : inverse[symbol];
@@ -600,7 +604,8 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       const expected = isTrue ? 1 : 0;
       content = item ? `stwitem ${first},${last},${expected},${JSON.stringify(item[2].trim())},${label}` : `stwempty ${first},${last},${expected},${label}`;
     }
-    try { validateQuestLineSyntax(content); } catch { continue; }
+    if (isCall) content += `\ncall ${destination}\nlabel ${label}`;
+    try { for (const line of content.split("\n")) validateQuestLineSyntax(line, {archiveStw:true}); } catch { continue; }
     combinedLines.add(index);
     fusedBranches.set(branchIndex, content);
   }

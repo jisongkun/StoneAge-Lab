@@ -36,7 +36,7 @@ export interface QuestPort {
   stwGuardActor?(target: StwBattleGuard): number | null | undefined;
   fightStwGuard?(target: StwBattleGuard, start: () => Promise<void>, signal: AbortSignal): Promise<void>;
   clearChat?(): boolean;
-  printNotice?(text: string): boolean;
+  printNotice?(text: string, color?: number): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string, color?: number): boolean;
   openStwShop?(x: number, y: number, title: string): number | null;
@@ -331,7 +331,8 @@ export async function runQuestSteps(
           if (!port.clearChat?.()) throw new Error("当前角色无法清屏");
           break;
         case "assaPrint":
-          if (!port.printNotice?.(step.text)) throw new Error("当前角色无法显示脚本提示");
+          if (step.color !== undefined && (!Number.isInteger(step.color) || step.color < 0 || step.color > 10)) throw new Error("脚本提示颜色无效");
+          if (!port.printNotice?.(step.text, step.color)) throw new Error("当前角色无法显示脚本提示");
           break;
         case "pause":
         case "stwNotice": {

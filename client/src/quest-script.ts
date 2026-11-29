@@ -21,7 +21,7 @@ export type QuestStep =
   | { kind: "stwBuy"; floor: number; x: number; y: number; index: number; quantity: number }
   | { kind: "stwNotice"; text: string }
   | { kind: "stwStart"; floor: number; x: number; y: number; message: string }
-  | { kind: "assaPrint"; text: string }
+  | { kind: "assaPrint"; text: string; color?: number }
   | { kind: "stwClearChat" }
   | { kind: "stwMapWait"; milliseconds: number }
   | { kind: "stwRestBattlePet" }
@@ -121,8 +121,9 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   if (/^stwrestpet[ \t]*$/i.test(line.slice(pos))) return { kind: "stwRestBattlePet" };
   if (/^(?:msg|print)(?:[ \t]|$)/i.test(line.slice(pos))) {
     const notice = parseAssaNoticeLine(line.slice(pos));
-    if (!notice) fail("msg 或 print 需要无变量的普通文字；print 颜色和坐标参数暂不支持");
-    return {kind: notice.kind === "msg" ? "stwNotice" : "assaPrint", text: notice.text};
+    if (!notice) fail("msg 或 print 需要无变量的普通文字；print 仅支持 0 至 10 的颜色，暂不支持坐标");
+    return notice.kind === "msg" ? {kind: "stwNotice", text: notice.text}
+      : {kind: "assaPrint", text: notice.text, ...(notice.color === undefined ? {} : {color: notice.color})};
   }
   const mapWait = /^stwmapwait[ \t]+(\d+)[ \t]*$/i.exec(line.slice(pos));
   if (mapWait) {

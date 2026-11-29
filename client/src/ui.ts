@@ -16,6 +16,9 @@ export const FONT = {
 // 原版系统色（directdraw.h SYSTEM_PAL_*，属性条等用）
 export const SYS = { GREEN: "#00ff00", GREEN2: "#008000", AQUA: "#00ffff", AQUA2: "#008080", RED: "#ff0000", RED2: "#800000", YELLOW: "#ffff00", YELLOW2: "#808000", BLACK: "#000000" };
 
+export const FONT_PAL = [FONT.WHITE, FONT.AQUA, FONT.PURPLE, FONT.BLUE, FONT.YELLOW, FONT.GREEN, FONT.RED, FONT.GRAY, FONT.BLUE2, FONT.GREEN2];
+export const scriptPrintColor = (index?: number) => index === 10 ? SYS.BLACK : index === undefined ? undefined : FONT_PAL[index];
+
 export const FONT_SIZE = 14; // FONT_SIZE1
 
 // 原版悬停框的颜色（mouse.cpp BoxColorTbl，每帧换一格、60 帧一轮）：

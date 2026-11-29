@@ -104,18 +104,21 @@ export function parseAssaColoredSayLine(line: string): {text: string; color: num
   return isPlainAssaSay(text) ? {text, color: Number(match[2])} : null;
 }
 
-/** The same-package help defines msg's | as newline; print options remain unsupported. */
-export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text: string } | null {
+/** Same-package D3 defines print's optional color 0–10; coordinates remain unsupported. */
+export function parseAssaNoticeLine(line: string): { kind: "msg"; text: string } | { kind: "print"; text: string; color?: number } | null {
   const match = /^(msg|print)[ \t]+(.+?)[ \t]*$/iu.exec(line);
   if (!match) return null;
-  const kind = match[1].toLowerCase() as "msg" | "print", text = match[2];
+  const kind = match[1].toLowerCase() as "msg" | "print";
+  const colored = kind === "print" ? /^(.*?)[ \t]*,[ \t]*(10|[0-9])$/.exec(match[2]) : null;
+  const text = colored ? colored[1] : match[2];
   // Archived print forms and bracketed Chinese names in msg are literal text.
   // Keep the original for display and check all other punctuation as before.
   const checked = kind === "print" ? text.replace(/(?<=[A-Za-z])'(?=[A-Za-z])/g, "").replace(/\(\d+,\d+\)/g, "")
     : text.replace(/\[[\p{Script=Han}|]+\]/gu, "");
-  if (!text.trim() || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(checked) ||
+  if (!text.trim() || (colored && /^\d+$/.test(text)) || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(checked) ||
       (kind === "print" && /[,|]/u.test(checked))) return null;
-  return { kind, text: kind === "msg" ? text.replaceAll("|", "\n") : text };
+  if (kind === "msg") return { kind, text: text.replaceAll("|", "\n") };
+  return {kind, text, ...(colored ? {color: Number(colored[2])} : {})};
 }
 
 /** Decode using the selected browser TextDecoder encoding. UTF-8 is the default;
@@ -202,7 +205,7 @@ export function scanAssaScript(text: string): AssaScanResult {
       continue;
     }
     const notice = parseAssaNoticeLine(content);
-    const args = notice?.kind === "print" ? [notice.text] : columns(match[2] ?? "");
+    const args = notice?.kind === "print" ? [notice.text, ...(notice.color === undefined ? [] : [String(notice.color)])] : columns(match[2] ?? "");
     if (!args) {
       diagnostics.push({ line, code: "malformed-syntax", message: "Malformed quoted column or unexpected syntax." });
       continue;

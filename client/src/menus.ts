@@ -34,8 +34,7 @@ const CG = {
   TASK_BAR_MAIL: 26158, TASK_BAR_ALBUM: 26160, TASK_BAR_SYSTEM: 26162,
 };
 
-/** 原版文字调色 FONT_PAL_0..9 的顺序（聊天文字颜色用下标） */
-export const FONT_PAL = [FONT.WHITE, FONT.AQUA, FONT.PURPLE, FONT.BLUE, FONT.YELLOW, FONT.GREEN, FONT.RED, FONT.GRAY, FONT.BLUE2, FONT.GREEN2];
+export { FONT_PAL } from "./ui.ts";
 
 // 原版 menu.cpp TransmigrationStr（_TRANS_6 未定义时的 6 项版本）
 const TRANS_STR = ["零", "壹", "贰", "参", "肆", "伍"];

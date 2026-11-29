@@ -3,6 +3,7 @@
 import { Assets } from "./assets.ts";
 import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from "./assistant.ts";
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
+import { mountAssistantAutoStats } from "./assistant-auto-stats.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
 import { mountAssistantRoleRefresh } from "./assistant-role-refresh.ts";
 import { mountAssistantRoutes } from "./assistant-routes.ts";
@@ -24,7 +25,7 @@ import { Connection, trafficRates } from "./net.ts";
 import { Field, MIND_KEEP, MOVE, dirTo, type Label } from "./field.ts";
 import { Renderer } from "./renderer.ts";
 import { LineScreen, CharSelectScreen, LoginScreen, type App, type Screen, CG } from "./screens.ts";
-import { FONT, FONT_FAMILY, FONT_SIZE, InputBox, Mouse, Ui, drawOverlay, fitOverlay, fitView, measure } from "./ui.ts";
+import { FONT, FONT_FAMILY, FONT_SIZE, InputBox, Mouse, Ui, drawOverlay, fitOverlay, fitView, measure, scriptPrintColor } from "./ui.ts";
 import { FONT_PAL, Menus, saveSettings, settings } from "./menus.ts";
 import { ACTION_KEYS } from "./actions.ts";
 import { GamepadShortcuts, MIND_SHORTCUTS } from "./gamepad.ts";
@@ -1415,9 +1416,9 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       chatLog.length = 0;
       return true;
     },
-    printNotice(text) {
+    printNotice(text, color) {
       if (field !== f || app.net !== net || f.self?.id !== selfId) return false;
-      chat(simplified(text));
+      chat(simplified(text), scriptPrintColor(color));
       return true;
     },
     say(text, color) {
@@ -1685,6 +1686,14 @@ const roleRefresh = mountAssistantRoleRefresh(assistant.panes.character, () => {
     available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.questMoving(performance.now())
       && !mapRoutes.running && !questPanel.companionSnapshot().running,
   };
+}, (net, role) => autoStats.confirmRefresh(net, role));
+const autoStats = mountAssistantAutoStats(assistant.panes.character, () => {
+  if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
+  return {
+    net: app.net, role: field.self.id, stats: selfStatus,
+    available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.questMoving(performance.now())
+      && selfStatus.name === field.self.name && !screen.menus.statusOpen && !mapRoutes.running && !questPanel.companionSnapshot().running,
+  };
 });
 mountCompanionOwner(assistant.panes.tasks, () => {
   if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
@@ -1734,6 +1743,7 @@ function updateAssistant() {
   lootSale.refresh();
   mapRoutes.refresh();
   roleRefresh.refresh();
+  autoStats.refresh();
 }
 updateAssistant();
 
