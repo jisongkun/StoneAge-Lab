@@ -64,6 +64,7 @@ ASSA 有 43 份唯一文件的逐行阻塞集中在 `nearpos` 和 `set`。其中
 
 ```sh
 node client/tools/quest-batch.ts --assa "$ASSA_INPUT" --stw "$STW_INPUT" --out "$SCAN_DIR"
-node client/tools/generate-quest-trials.cjs --stw-report "$SCAN_DIR/report.json" --assa-report "$SCAN_DIR/report.json"
+(cd server && go run ./cmd/quest-warp-export ../gamedata) > "$SCAN_DIR/warps.json"
+node client/tools/generate-quest-trials.cjs --stw-report "$SCAN_DIR/report.json" --assa-report "$SCAN_DIR/report.json" --warps "$SCAN_DIR/warps.json"
 node --test client/test/quest-batch.test.ts client/tools/generate-quest-trials.test.cjs
 ```

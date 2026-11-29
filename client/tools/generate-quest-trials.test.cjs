@@ -80,3 +80,61 @@ test('nearpos without provable checkpoints, or with unsafe prefix control flow, 
   const unsafe=[{kind:'goto',target:1},{kind:'assaNearPos'},{kind:'waitmap',floor:200,timeout:5000},{kind:'walk',x:1,y:2,timeout:5000},{kind:'end'}];
   assert.deepEqual(buildCatalog([{files:[file('a',unanchored,'assa'),file('b',unsafe,'assa')]}]),[]);
 });
+
+test('native unique warp anchors the first floor without making the warp tile a checkpoint', () => {
+  const steps=[{kind:'assaNearPos'}, {kind:'walk',x:5,y:5,timeout:5000},
+    {kind:'walk',x:6,y:5,timeout:5000},{kind:'waitmap',floor:200,timeout:5000},
+    {kind:'walk',x:7,y:7,timeout:5000},{kind:'end'}];
+  const warp={Floor:1000,X:6,Y:5,ToFloor:200,ToX:8,ToY:8,Free:'',Source:'a'};
+  const [entry]=buildCatalog([{files:[file('a.txt',steps,'assa')]}],[warp,{...warp,Source:'b'}]);
+  assert.deepEqual(entry.nearpos.checkpoints,[{floor:200,x:7,y:7,index:4},{floor:1000,x:5,y:5,index:1}]);
+  assert.deepEqual(entry.steps,steps);
+});
+
+test('first-floor inference rejects ambiguous, shadowed, conditional and earlier warps', () => {
+  const steps=[{kind:'assaNearPos'},{kind:'walk',x:5,y:5,timeout:5000},{kind:'walk',x:6,y:5,timeout:5000},
+    {kind:'waitmap',floor:200,timeout:5000},{kind:'walk',x:7,y:7,timeout:5000},{kind:'end'}];
+  const w={Floor:1000,X:6,Y:5,ToFloor:200,ToX:8,ToY:8,Free:'',Source:'a'};
+  for (const warps of [[w,{...w,Floor:1001}], [w,{...w,ToFloor:201}], [w,{...w,Free:'quest'}], [w,{...w,X:5}]]) {
+    const [entry]=buildCatalog([{files:[file('a.txt',steps,'assa')]}],warps);
+    assert.deepEqual(entry.nearpos.checkpoints,[{floor:200,x:7,y:7,index:4}]);
+  }
+});
+
+test('first-floor inference never jumps past a delay or print', () => {
+  const steps=[{kind:'assaNearPos'},{kind:'walk',x:5,y:5,timeout:5000},
+    {kind:'assaPrint',text:'read this'}, {kind:'walk',x:6,y:5,timeout:5000},
+    {kind:'walk',x:7,y:5,timeout:5000},{kind:'waitmap',floor:200,timeout:5000},
+    {kind:'walk',x:7,y:7,timeout:5000},{kind:'end'}];
+  const w={Floor:1000,X:7,Y:5,ToFloor:200,ToX:8,ToY:8,Free:'',Source:'a'};
+  const [entry]=buildCatalog([{files:[file('a.txt',steps,'assa')]}],[w]);
+  assert.deepEqual(entry.nearpos.checkpoints,[{floor:1000,x:5,y:5,index:1}]);
+  assert.deepEqual(entry.steps,steps);
+});
+
+test('a repeated inferred floor does not gain ambiguous first-segment checkpoints', () => {
+  const steps=[{kind:'assaNearPos'}, {kind:'walk',x:5,y:5,timeout:5000},
+    {kind:'walk',x:6,y:5,timeout:5000}, {kind:'waitmap',floor:200,timeout:5000},
+    {kind:'walk',x:7,y:7,timeout:5000},{kind:'waitmap',floor:1000,timeout:5000},
+    {kind:'walk',x:8,y:8,timeout:5000},{kind:'end'}];
+  const warp={Floor:1000,X:6,Y:5,ToFloor:200,ToX:8,ToY:8,Free:'',Source:'a'};
+  const [entry]=buildCatalog([{files:[file('a.txt',steps,'assa')]}],[warp]);
+  assert.deepEqual(entry.nearpos.checkpoints,[{floor:200,x:7,y:7,index:4},{floor:1000,x:8,y:8,index:6}]);
+});
+
+test('generation requires the native warp export rather than silently changing the catalog', () => {
+  const {spawnSync}=require('node:child_process');
+  const path=require('node:path');
+  const r=spawnSync(process.execPath,[path.join(__dirname,'generate-quest-trials.cjs'),'--stw-report','stw.json','--assa-report','assa.json'],{encoding:'utf8'});
+  assert.notEqual(r.status,0);
+  assert.match(r.stderr,/native warp export/);
+});
+
+test('warp definition order does not affect inferred catalog and malformed exports fail closed', () => {
+  const steps=[{kind:'assaNearPos'},{kind:'walk',x:5,y:5,timeout:5000},{kind:'walk',x:6,y:5,timeout:5000},
+    {kind:'waitmap',floor:200,timeout:5000},{kind:'walk',x:7,y:7,timeout:5000},{kind:'end'}];
+  const w={Floor:1000,X:6,Y:5,ToFloor:200,ToX:8,ToY:8,Free:'',Source:'a'};
+  const reports=[{files:[file('a.txt',steps,'assa')]}];
+  assert.deepEqual(buildCatalog(reports,[w,{...w,Source:'b'}]),buildCatalog(reports,[{...w,Source:'b'},w]));
+  assert.throws(()=>buildCatalog(reports,[{...w,Free:null}]),/Invalid native warp row/);
+});

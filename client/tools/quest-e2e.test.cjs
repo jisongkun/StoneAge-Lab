@@ -178,3 +178,9 @@ test('missing server executable becomes a reported case failure', async () => {
   await assert.rejects(launchGame({server:path.join(temp,'missing'), data:temp, assets:temp, client:temp}, {kind:'complete'}, temp, port), /failed to start/);
   fs.rmSync(temp,{recursive:true});
 });
+
+test('nearpos first-floor fixture is explicitly selectable alongside existing checkpoints', () => {
+  assert.deepEqual(parseArgs(['--cases','nearpos-fish-start,nearpos-fish-main,nearpos-fish-manor']).cases,
+    ['nearpos-fish-start','nearpos-fish-main','nearpos-fish-manor']);
+  assert.ok(!parseArgs([]).cases.includes('nearpos-fish-start'));
+});

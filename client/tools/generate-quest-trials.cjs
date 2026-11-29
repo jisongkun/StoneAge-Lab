@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Convert complete candidates from offline quest-batch reports, without shipping archive text.
-// node client/tools/generate-quest-trials.cjs --stw-report REPORT --assa-report REPORT [--check]
+// node client/tools/generate-quest-trials.cjs --stw-report REPORT --assa-report REPORT --warps WARP_EXPORT [--check]
 const {createHash} = require('node:crypto');
 const {readFileSync, writeFileSync} = require('node:fs');
 const {posix} = require('node:path');
@@ -23,14 +23,43 @@ const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entranceSetup = new Set(['label','delay','stwClearChat','stwMapWait','stwAutoEscape','assaQuickBattle']);
 const nearposPrefix = new Set(['label','delay','say','assaPrint','stwNotice','stwAutoEscape','assaQuickBattle']);
-function nearposCheckpoints(steps) {
+function indexWarps(warps) {
+  if (!Array.isArray(warps)) throw Error('Invalid native warp export.');
+  const byPoint = new Map(), byOrigin = new Map();
+  for (const w of warps) {
+    if (!w || !['Floor','X','Y','ToFloor','ToX','ToY'].every(k => Number.isSafeInteger(w[k]) && w[k] >= 0) || typeof w.Free !== 'string') throw Error('Invalid native warp row.');
+    const point = `${w.X},${w.Y}`, origin = `${w.Floor},${point}`;
+    if (!byPoint.has(point)) byPoint.set(point,[]);
+    if (!byOrigin.has(origin)) byOrigin.set(origin,[]);
+    byPoint.get(point).push(w); byOrigin.get(origin).push(w);
+  }
+  return {byPoint,byOrigin};
+}
+function inferredFirstFloor(steps, index, warps) {
+  const wait = steps.findIndex((step,i) => i > index && step.kind === 'waitmap');
+  if (wait <= index+1 || steps[wait-1].kind !== 'walk' ||
+      steps.slice(index+1,wait).some(step => !['walk','delay','assaPrint','label'].includes(step.kind))) return null;
+  const last = steps[wait-1], map = steps[wait].floor;
+  if (![last.x,last.y,map].every(Number.isSafeInteger) || map < 1 || map > 65535) return null;
+  const rows = warps.byPoint.get(`${last.x},${last.y}`) || [];
+  const matchingOrigins = [...new Set(rows.filter(w => w.ToFloor === map).map(w => `${w.Floor},${w.X},${w.Y}`))];
+  if (matchingOrigins.length !== 1) return null;
+  const matching = warps.byOrigin.get(matchingOrigins[0]);
+  if (matching.some(w => w.Free !== '') || new Set(matching.map(w => `${w.ToFloor},${w.ToX},${w.ToY}`)).size !== 1) return null;
+  const floor = matching[0].Floor;
+  if (floor < 1 || floor > 65535 || steps.slice(wait).some(step => step.kind === 'waitmap' && step.floor === floor) ||
+      steps.slice(index+1,wait-1).some(step => step.kind === 'walk' && warps.byOrigin.has(`${floor},${step.x},${step.y}`))) return null;
+  return {floor,warpIndex:wait-1};
+}
+function nearposCheckpoints(steps, warps) {
   const index = steps.findIndex(step => step.kind === 'assaNearPos');
   if (index < 0) return undefined;
   if (steps.slice(0,index).some(step => !nearposPrefix.has(step.kind)) ||
       steps.slice(index+1).some(step => step.kind === 'assaNearPos' ||
         (Number.isInteger(step.target) && step.target <= index) ||
         (Number.isInteger(step.onTimeout) && step.onTimeout <= index))) return null;
-  const checkpoints = []; let floor = null;
+  const first = inferredFirstFloor(steps,index,warps);
+  const checkpoints = [], firstCheckpoints = []; let floor = first?.floor ?? null;
   for (let i=index+1; i<steps.length; i++) {
     const step=steps[i];
     if (step.kind === 'waitmap') {
@@ -38,15 +67,17 @@ function nearposCheckpoints(steps) {
       floor=step.floor;
     } else if (step.kind === 'walk') {
       if (![step.x,step.y].every(n => Number.isInteger(n) && n >= 0 && n <= 1499)) break;
-      if (floor !== null) checkpoints.push({floor,x:step.x,y:step.y,index:i});
+      if (floor !== null && i !== first?.warpIndex) (first && i < first.warpIndex ? firstCheckpoints : checkpoints).push({floor,x:step.x,y:step.y,index:i});
     } else break;
   }
+  checkpoints.push(...firstCheckpoints);
   return checkpoints.length ? {index,checkpoints} : null;
 }
 // Object member order is not part of a compiled step's behavior.
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key,canonical(value[key])])) : value;
 
-function buildCatalog(reports) {
+function buildCatalog(reports, warps = []) {
+  const warpIndex = indexWarps(warps);
   const files = [];
   for (const entry of reports) {
     const report = entry.report || entry, group = entry.group;
@@ -61,7 +92,7 @@ function buildCatalog(reports) {
     if (!Array.isArray(steps) || !steps.length || !Array.isArray(lines) || steps.length !== lines.length ||
         lines.some((line,i) => !Number.isSafeInteger(line) || line < 1 || i > 0 && line < lines[i-1]) ||
         steps.some(step => !step || typeof step.kind !== 'string')) throw Error(`Invalid candidate program: ${file.path}`);
-    const nearpos = nearposCheckpoints(steps);
+    const nearpos = nearposCheckpoints(steps,warpIndex);
     if (nearpos === null || (nearpos && file.group !== 'assa')) continue;
     const key = JSON.stringify([file.group,canonical(steps)]);
     const pathKey = JSON.stringify([file.group,file.path]);
@@ -102,13 +133,13 @@ function main(args) {
   while (args.length) {
     const arg=args.shift();
     if (arg === '--check' && !check) { check=true; continue; }
-    if (!['--stw-report','--assa-report'].includes(arg) || paths[arg] || !args[0] || args[0].startsWith('--')) throw Error('Usage: generate-quest-trials.cjs --stw-report REPORT --assa-report REPORT [--check]');
+    if (!['--stw-report','--assa-report','--warps'].includes(arg) || paths[arg] || !args[0] || args[0].startsWith('--')) throw Error('Usage: generate-quest-trials.cjs --stw-report REPORT --assa-report REPORT --warps WARP_EXPORT [--check]');
     paths[arg]=args.shift();
   }
-  if (!paths['--stw-report'] || !paths['--assa-report']) throw Error('Both reports are required.');
+  if (!paths['--stw-report'] || !paths['--assa-report'] || !paths['--warps']) throw Error('Both reports and the native warp export are required.');
   const reports=['stw','assa'].map(group => ({group,report:JSON.parse(readFileSync(paths[`--${group}-report`],'utf8'))}));
   for (const {group,report} of reports) if (!report.files?.some(f => f.group === group && f.status === 'candidate')) throw Error(`No ${group} candidates.`);
-  const catalog=buildCatalog(reports), output=render(catalog);
+  const catalog=buildCatalog(reports,JSON.parse(readFileSync(paths['--warps'],'utf8'))), output=render(catalog);
   for (const [path,content] of [['client/src/quest-trial-catalog.ts',output.ts],['server/internal/world/route_generated_trials.go',output.go]]) {
     if (check) assert.equal(readFileSync(path,'utf8'),content,`${path} is stale`);
     else writeFileSync(path,content);

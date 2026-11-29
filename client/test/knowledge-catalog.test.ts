@@ -116,6 +116,21 @@ test("poison cleansing guide distinguishes single and group spells and states lo
   assert.equal(sources.find(source => source.url === "repo:/gamedata/npc/genout/ss_1101_12_18" && source.entryIds.includes(guide.id))?.status, "needs-check");
 });
 
+test("cooking guide connects skill learning, materials and variable results", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  const guide = entries.find(entry => entry.id === "guide-cooking-first-meal");
+  assert.ok(guide);
+  assert.equal(guide.category, "料理");
+  const content = guide.sections.map(section => section.text).join(" ");
+  for (const clue of ["2003", "18,14", "1000", "201", "2009", "12141", "12209", "12871", "随机", "消耗", "实测"]) assert.ok(content.includes(clue), clue);
+  for (const path of ["repo:/gamedata/npc/genout/psks_2003_18_14", "repo:/gamedata/npc/genout/ss_2009_27_37", "repo:/server/internal/world/merge.go", "repo:/docs/legacy-assistant-compatibility.md"]) {
+    assert.ok(guide.sources.some(source => source.url === path), path);
+    assert.ok(sources.some(source => source.url === path && source.entryIds.includes(guide.id)), path);
+  }
+  assert.ok(sources.some(source => source.entryIds.includes(guide.id) && source.status === "needs-check" && source.reason));
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

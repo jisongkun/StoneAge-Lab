@@ -375,3 +375,12 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服实现	战斗状态编号	repo:/server/internal/battle/battle.go	guide-magic-cure-poison	ready
 本服实现	装备咒术与耗气	repo:/server/internal/world/magic.go	guide-magic-cure-poison	ready
 本服配置	柯奥防具店商品清单	repo:/gamedata/npc/genout/ss_1101_12_18	guide-magic-cure-poison	needs-check	静态商品清单；购买和施法尚未端到端实测。
+本服配置	渔村饲育员教学	repo:/gamedata/npc/genout/psks_2003_18_14	guide-cooking-first-meal	ready
+本服配置	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-cooking-first-meal	ready
+本服配置	特产店商品清单	repo:/gamedata/npc/genout/ss_2009_27_37	guide-cooking-first-meal	needs-check	清单和价格需以实际游戏窗口为准，指定产物并非每次保证。
+本服配置	料理及素材数据	repo:/gamedata/item/itemset6.txt	guide-cooking-first-meal	ready
+本服实现	料理与材料消耗	repo:/server/internal/world/merge.go	guide-cooking-first-meal	ready
+本服实现	道具窗口料理标记	repo:/client/src/items.ts	guide-cooking-first-meal	ready
+本服实现	料理任务材料核对	repo:/client/src/quest-cucumber-juice.ts	guide-cooking-first-meal	ready
+本服验证记录	独立角色学习及料理验证	repo:/docs/legacy-assistant-compatibility.md	guide-cooking-first-meal	ready
+本服自动化测试	料理任务行为	repo:/client/test/quest-cucumber-juice.test.ts	guide-cooking-first-meal	needs-check	使用受控测试数据，不表示每次实机料理都会获得目标产物。
