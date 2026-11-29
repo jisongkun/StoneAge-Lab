@@ -22,6 +22,8 @@ test('original shop command can be selected for isolated browser verification', 
 test('legacy NPC confirmation is opt-in as an isolated command fixture', () => {
   assert.deepEqual(parseArgs(['--cases', 'npc-assa']).cases, ['npc-assa']);
   assert.ok(!parseArgs([]).cases.includes('npc-assa'));
+  assert.deepEqual(parseArgs(['--cases', 'npc-pages-assa,npc-board-assa,npc-yam-assa']).cases, ['npc-pages-assa','npc-board-assa','npc-yam-assa']);
+  assert.ok(!parseArgs([]).cases.includes('npc-pages-assa'));
 });
 
 test('legacy shop purchases are opt-in as an isolated command fixture', () => {

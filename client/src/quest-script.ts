@@ -11,7 +11,7 @@ export type QuestStep =
   | { kind: "waitdlg"; match: string | number; timeout: number }
   | { kind: "assaWaitdlg"; title?: string; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "button"; choice: number | ButtonName }
-  | { kind: "assaButton"; choice: "confirm" }
+  | { kind: "assaButton"; choice: "confirm" | "OK" | "CANCEL" | "NEXT" | "PREVIOUS" }
   | { kind: "assaBuy"; index: number; quantity: number }
   | { kind: "assaUseItem"; text: string }
   | { kind: "assaRenamePet"; slot: number; name: string }
@@ -144,7 +144,11 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return kind === "ifmap" ? { kind: "ifmap", floor: first, ...branch } : { kind: "ifpos", x: first, y: second!, ...branch };
   }
-  if (/^button[ \t]+(?:确定|確定)[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return { kind: "assaButton", choice: "confirm" };
+  const assaButton = /^button[ \t]+(确定|確定|OK|CANCEL|取消|下一页|下一頁|上一页|上一頁)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (assaButton) {
+    const choices: Record<string, "confirm" | "OK" | "CANCEL" | "NEXT" | "PREVIOUS"> = {确定: "confirm", 確定: "confirm", OK: "OK", CANCEL: "CANCEL", 取消: "CANCEL", 下一页: "NEXT", 下一頁: "NEXT", 上一页: "PREVIOUS", 上一頁: "PREVIOUS"};
+    return { kind: "assaButton", choice: choices[assaButton[1].toUpperCase()] };
+  }
   const useItem = /^useitem[ \t]+\?([^\s,]+)[ \t]*$/iu.exec(line.slice(pos));
   if (useItem && isPlainAssaItemText(useItem[1])) return { kind: "assaUseItem", text: useItem[1] };
   const buy = /^buy[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
@@ -153,12 +157,12 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     if (!Number.isSafeInteger(index) || index < 1 || index > 65535 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 45) fail("buy 需要有效的商品序号和 1 至 45 的数量");
     return { kind: "assaBuy", index, quantity };
   }
-  // Only the evidenced wildcard and literal shop-title forms are understood.
+  // Type 1 matches the first NPC line or the exact title of a shop window.
   if (/^waitdlg[ \t]+(?![ \t]*\()/i.test(line.slice(pos))) {
     const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([01])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
-    if (!match) fail("waitdlg 仅支持 ?,0 或商店标题,1、秒数及可选跳转目标");
+    if (!match) fail("waitdlg 仅支持 ?,0 或文字,1、秒数及可选跳转目标");
     const title = match[1].trim(), seconds = Number(match[3]), target = match[4];
-    if ((match[2] === "0" && title !== "?") || (match[2] === "1" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的商店标题");
+    if ((match[2] === "0" && title !== "?") || (match[2] === "1" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的文字");
     if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 180) fail("waitdlg 超时需要 1 至 180 秒");
     const offset = target && /^[+-]/.test(target) ? Number(target) : undefined;
     if (offset !== undefined && (!Number.isSafeInteger(offset) || offset === 0)) fail("相对跳转需要非零且有效的偏移量");

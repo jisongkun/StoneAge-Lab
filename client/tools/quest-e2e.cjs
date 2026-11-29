@@ -28,6 +28,9 @@ const CASES = {
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
+  'npc-pages-assa': { floor: 10408, x: 33, y: 25, kind: 'npc-pages-assa' },
+  'npc-board-assa': { floor: 1000, x: 93, y: 93, kind: 'npc-board-assa' },
+  'npc-yam-assa': { floor: 1400, x: 70, y: 90, kind: 'npc-yam-assa' },
   'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -262,6 +265,69 @@ async function checkNpcAssa(page, trace) {
   const talk = trace.sent.find(m => m.t === 'Talk');
   assert.ok(talk && replies.every(reply => reply.id === talk.id));
   return {quest:2, receivedItem:2415, replies:replies.map(reply => reply.button)};
+}
+
+async function checkNpcPagesAssa(page, trace) {
+  const pages = [
+    '你是完全没有迷路直接走到这里的吗？', '我们是专门研究生长在那里的迷幻花。', '在很久很久以前，在卡坦周围的砂漠中发生',
+    '有的人会将砂漠中的砂子，误以为是绿洲中的', '整个调查的过程是非常的困难。没错就像你所',
+    '然后有一次，前去调查的人之中，有一个人', '被带回村里的那朵花，因为不论是药师或者是',
+    '可是因为危险性实在太高了，即使是要调查', '因此，负责研究那朵花的人就借用精灵的力', '就是因为这个原因，今天这个研究还是一直',
+  ];
+  await page.waitForFunction(() => [...window.sa.field.actors.values()]
+    .some(actor => actor.kind === 'npc' && actor.x === 34 && actor.y === 24));
+  const script = ['waitmap 10408,2', 'dir(34,24)', ...pages.flatMap((line, index) => [
+    `waitdlg ${line},1,5`, `button ${index === 0 ? '确定' : index === pages.length - 1 ? 'OK' : '下一页'}`,
+  ]), 'end'];
+  assert.deepEqual(await executeFixtureScript(page, script.join('\n')), script.map((_, i) => i + 1));
+  await waitFor(() => trace.sent.filter(m => m.t === 'NpcWindowReply').length >= pages.length, 'last dialog reply');
+  const talk = trace.sent.find(m => m.t === 'Talk');
+  const windows = trace.received.filter(m => m.t === 'NpcWindow' && m.id === talk.id);
+  const sends = trace.sent.filter(m => m.t === 'NpcWindowReply');
+  assert.equal(windows.length, pages.length);
+  assert.equal(new Set(windows.map(m => m.seq)).size, pages.length);
+  assert.deepEqual(sends.map(m => [m.id,m.seq,m.button]), windows.map((m,i) => [m.id,m.seq,i === 0 ? 4 : i === pages.length - 1 ? 1 : 32]));
+  await assert.rejects(executeFixtureScript(page, `dir(34,24)\nwaitdlg ${pages[0]},1,5\nbutton 上一页`), /按钮|不可用/);
+  assert.equal(trace.sent.filter(m => m.t === 'NpcWindowReply').length, pages.length);
+  return {pages:windows.length, replies:sends.map(reply => reply.button), rejectedUnavailablePrevious:true};
+}
+
+async function checkNpcBoardAssa(page, trace) {
+  await page.waitForFunction(() => [...window.sa.field.actors.values()]
+    .some(actor => actor.kind === 'npc' && actor.x === 94 && actor.y === 93));
+  const script = ['dir(94,93)', 'waitdlg 传言板,1,5', 'delay 600', 'button 上一页',
+    'waitdlg 传言板,1,5', 'button CANCEL', 'end'];
+  assert.deepEqual(await executeFixtureScript(page, script.join('\n')), script.map((_,i) => i+1));
+  await waitFor(() => trace.sent.filter(m => m.t === 'NpcWindowReply').length >= 2, 'board cancel reply');
+  const talk = trace.sent.find(m => m.t === 'Talk');
+  const windows = trace.received.filter(m => m.t === 'NpcWindow' && m.id === talk.id);
+  assert.equal(windows.length,2);
+  assert.equal(windows[0].seq,windows[1].seq);
+  assert.equal(windows[0].text,windows[1].text);
+  assert.ok(windows[0].buttons & 16);
+  assert.ok(windows[1].buttons & 2 && windows[1].buttons & 32);
+  const sends = trace.sent.filter(m => m.t === 'NpcWindowReply');
+  assert.deepEqual(sends.map(m => [m.id,m.seq,m.button,m.data ?? '']), [[talk.id,windows[0].seq,16,''],[talk.id,windows[1].seq,2,'']]);
+  return {pages:windows.length, replies:[16,2], sameSequence:true};
+}
+
+async function checkNpcYamAssa(page, trace) {
+  await page.waitForFunction(() => [...window.sa.field.actors.values()]
+    .some(actor => actor.kind === 'npc' && actor.x === 69 && actor.y === 89));
+  const script = [
+    'waitmap 1400,2', 'dir(69,89)', 'waitdlg 你能不能听听我的请求呢？,1,5', 'button 确定',
+    'waitdlg 这把我所做的一松手就消失，不可思议的斧头,1,5', 'button OK', 'end',
+  ];
+  assert.deepEqual(await executeFixtureScript(page, script.join('\n')), script.map((_,i) => i+1));
+  await trace.evt('Inventory', m => m.items?.some(item => item.id === 2416));
+  await page.evaluate(() => window.sa.app.net.send({t:'QuestReq'}));
+  await trace.evt('QuestLog', m => m.quests?.some(q => q.id === 3 && q.state === '进行中'));
+  const talk = trace.sent.find(m => m.t === 'Talk');
+  const windows = trace.received.filter(m => m.t === 'NpcWindow' && m.id === talk.id);
+  const sends = trace.sent.filter(m => m.t === 'NpcWindowReply');
+  assert.equal(windows.length,2);
+  assert.deepEqual(sends.map(m => [m.id,m.seq,m.button]), [[talk.id,windows[0].seq,4], [talk.id,windows[1].seq,1]]);
+  return {quest:3, receivedItem:2416, replies:sends.map(reply => reply.button)};
 }
 
 async function checkPetAssa(page, trace) {
@@ -554,6 +620,12 @@ async function runCase(id, opts) {
       }
     } else if (def.kind === 'npc-assa') {
       npc = await checkNpcAssa(page, trace);
+    } else if (def.kind === 'npc-pages-assa') {
+      npc = await checkNpcPagesAssa(page, trace);
+    } else if (def.kind === 'npc-board-assa') {
+      npc = await checkNpcBoardAssa(page, trace);
+    } else if (def.kind === 'npc-yam-assa') {
+      npc = await checkNpcYamAssa(page, trace);
     } else if (def.kind === 'pet-assa') {
       petScript = await checkPetAssa(page, trace);
       assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
@@ -763,7 +835,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,lumber]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,npc-pages-assa,npc-board-assa,npc-yam-assa,lumber]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

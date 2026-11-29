@@ -333,3 +333,5 @@ STW 历史情报	STW 2.0 与 2.5 任务情报摘记	repo:/client/knowledge/input
 本地资料	本服伐木敌人与掉落	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-018	needs-check	静态掉落记录不证明实际收集和兑换。
 本服事件脚本	制竿专家	repo:/gamedata/npc/sainasu/event/nevent01_2	quest-mission-v182-011	ready
 本服事件脚本	名人钓竿兑换	repo:/gamedata/npc/sainasu/event/nevent01_1	quest-mission-v182-011	ready
+STW 历史情报	STW 6.0 货物、装备与爱情任务摘记	repo:/client/knowledge/input/stw-v60-notes.md	quest-mission-v60-002,quest-mission-v60-003,quest-mission-v60-004,quest-mission-v60-006,quest-mission-v60-007,quest-mission-v60-010,quest-mission-v70-010	needs-check	历史资料在建议等级及人龙交付条件上有差异；本服路线、配方和奖励未端到端验证。
+本地资料	本服 6.0 任务相关物品	repo:/gamedata/item/itemset6.txt	quest-mission-v60-002,quest-mission-v60-004,quest-mission-v60-006,quest-mission-v60-007,quest-mission-v60-010,quest-mission-v70-010	needs-check	静态物品名称及说明不证明掉落、配方、交付或奖励可用。

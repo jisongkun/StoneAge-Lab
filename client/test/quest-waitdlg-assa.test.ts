@@ -97,3 +97,66 @@ test('preflight diagnoses missing action prerequisites without claiming control-
   assert.throws(() => parseQuestProgram('waitdlg ?,0,1\nend'), /第 1 行.*say.*dir/);
   assert.throws(() => parseQuestProgram('say hi\nwaitdlg ?,0,1\nbutton 确定'), /第 3 行.*dir/);
 });
+
+test('runs consecutive same-NPC text windows with exact button masks', async () => {
+  let current: QuestView = idle; const replies: number[] = [];
+  const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {},
+    interact: () => { current = {...current, dialog: {...dialog, text: '这是第一页\n其他文字', buttons: 32}}; return 7; },
+    reply: (win, button) => {
+      replies.push(button);
+      const next = replies.length === 1 ? {seq: 2, text: '回到前页', buttons: 16} : replies.length === 2 ? {seq: 3, text: '请选择', buttons: 2} : {seq: 4, text: '谢谢', buttons: 1};
+      current = {...current, dialog: {...win, ...next}}; return true;
+    }};
+  await run('dir(2,1)\nwaitdlg 第一頁,1,1\nbutton 下一页\nwaitdlg 回到前页,1,1\nbutton 上一页\nwaitdlg 请选择,1,1\nbutton 取消\nwaitdlg 谢谢,1,1\nbutton OK', port);
+  assert.deepEqual(replies,[32,16,2,1]);
+});
+
+test('literal line one is not a whole-window substring and shop titles remain exact', async () => {
+  const byDir = instance(idle, undefined, v => ({...v, dialog: {...dialog, text: 'first\nsecret', buttons: 1}}));
+  await assert.rejects(run('dir(2,1)\nwaitdlg secret,1,1\nbutton OK',byDir.port),/未收到/);
+  const wrongShop = instance(idle, v => ({...v, shop: {...shop, title: '巫女商店'}}));
+  await assert.rejects(run('say buy\nwaitdlg 巫女,1,1',wrongShop.port),/未收到/);
+});
+
+test('bare buttons require the requested bit and a fresh matching window', async () => {
+  for (const name of ['OK','下一页','上一页','取消']) {
+    let current: QuestView = idle, replies = 0;
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {}, interact: () => {current = {...current, dialog: {...dialog,buttons: 4}}; return 7;}, reply: () => {replies++; return true;}};
+    await assert.rejects(run(`dir(2,1)\nwaitdlg ?,0,1\nbutton ${name}`,port),/按钮/);
+    assert.equal(replies,0);
+  }
+});
+
+test('reply observation rejects stale duplicate, another NPC, movement and battle', async () => {
+  for (const kind of ['same', 'duplicate', 'other', 'move', 'fight'] as const) {
+    let current: QuestView = idle, replies = 0;
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {},
+      interact: () => {current = {...current, dialog: {...dialog, text: '第一页', buttons: 32}}; return 7;},
+      reply: win => {replies++; current = {...current,
+        dialog: kind === 'same' ? win : kind === 'duplicate' ? {...win} : {...win, seq: 2, text: '第二页', id: kind === 'other' ? 8 : 7},
+        x: kind === 'move' ? 2 : current.x, fighting: kind === 'fight'}; return true;}};
+    await assert.rejects(run('dir(2,1)\nwaitdlg 第一页,1,1\nbutton 下一页\nwaitdlg 第二页,1,1\nbutton OK',port));
+    assert.equal(replies,1,kind);
+  }
+});
+
+test('does not recover authorization after an unrelated window replaces the reply', async () => {
+  let current: QuestView = idle, replies = 0, reads = 0;
+  const port: QuestPort = {walk: () => 'blocked', stop() {},
+    view: () => { if (replies === 1 && ++reads === 2) current = {...current, dialog: {...dialog, seq: 3, text: '第二页', buttons: 1}}; return current; },
+    interact: () => {current = {...current, dialog: {...dialog,text: '第一页',buttons: 32}}; return 7;},
+    reply: () => {replies++; current = {...current, dialog: {...dialog,id: 8,seq: 2,text: '无关',buttons: 1}}; return true;}};
+  await assert.rejects(run('dir(2,1)\nwaitdlg 第一页,1,1\nbutton 下一页\nwaitdlg 第二页,1,1\nbutton OK',port));
+  assert.equal(replies,1);
+});
+
+test('English CANCEL alias uses the cancel button case insensitively', async () => {
+  for (const alias of ['CANCEL','cancel']) {
+    let current: QuestView = idle; const replies: number[] = [];
+    const port: QuestPort = {view: () => current, walk: () => 'blocked', stop() {},
+      interact: () => {current = {...current, dialog: {...dialog, buttons: 2}}; return 7;},
+      reply: (_win, button) => {replies.push(button); return true;}};
+    await run(`dir(2,1)\nwaitdlg ?,0,1\nbutton ${alias}`,port);
+    assert.deepEqual(replies,[2]);
+  }
+});
