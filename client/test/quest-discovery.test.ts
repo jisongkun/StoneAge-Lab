@@ -80,6 +80,23 @@ test("searches aliases, traditional characters, places, rewards and a bounded ty
   } finally { app.restore(); }
 });
 
+test("indexes the seafood cooking presets with their one-click actions", () => {
+  const app = setup();
+  try {
+    app.find("料理").dispatch("click");
+    const search = app.find("搜索任务");
+    for (const [query, title] of [
+      ["生魚片", "豪华船生鱼片采购与料理"],
+      ["青魚子", "青鱼子采购与料理"],
+    ]) {
+      search.value = query;
+      search.dispatch("input");
+      assert.deepEqual(app.titles(), [title]);
+      app.find("运行" + title);
+    }
+  } finally { app.restore(); }
+});
+
 test("filtering during a task leaves its stop and progress available and uses the same runner", async () => {
   const app = setup();
   try {

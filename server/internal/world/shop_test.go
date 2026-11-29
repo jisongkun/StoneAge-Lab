@@ -83,6 +83,22 @@ func TestItemShop(t *testing.T) {
 	}
 }
 
+func TestCancelBuyListAllowsAnotherShopRequest(t *testing.T) {
+	w, db, _ := setup(t)
+	n := findNPC(t, w, "ItemShop", "ss_1001_17_13")
+	c, cl := besideNPC(t, w, db, "shop-cancel", n)
+	id := int(c.ID)
+	buy := again(t, cl, w, id, n)
+	w.NpcWindowReply(id, n.id, buy.Seq, BtnCancel, "")
+	if reopened, ok := find[*proto.ShopWindow](cl.take()); ok {
+		t.Fatalf("cancel reopened the shop: %+v", reopened)
+	}
+	w.Chat(id, "near", "买", 0, 3)
+	if reopened, ok := find[*proto.ShopWindow](cl.take()); !ok || reopened.Mode != "buy" {
+		t.Fatalf("a new nearby shop request did not open the buy list: %+v", reopened)
+	}
+}
+
 // again 重新打开买的清单（回到选单后再选"买"）。
 func again(t *testing.T, cl *fakeClient, w *World, id int, n *entity) *proto.ShopWindow {
 	t.Helper()

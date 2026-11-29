@@ -13,6 +13,10 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
+  'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
+  'marinus-sashimi-poor': {floor:2009,x:25,y:16,gold:689,kind:'marinus-seafood',recipe:'sashimi',rejected:'money'},
+  'marinus-roe-no-cook': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',rejected:'cook'},
   'assistant-mail-shortcut': {floor:1400,x:70,y:92,kind:'assistant-mail-shortcut'},
   'geya-refill-active': {floor:4000,x:69,y:97,kind:'geya-refill',questState:'进行中',relogFloor:4000},
   'geya-refill-completed': {floor:4000,x:70,y:97,kind:'geya-refill',questState:'已完成',relogFloor:4000},
@@ -903,7 +907,7 @@ async function checkStwBuy(page,trace,def) {
   const after=await trace.evt('Inventory',m=>m.items?.some(item=>item.id===13065));
   assert.equal(after.gold,def.gold-2000);
   assert.deepEqual(after.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
-  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply').map(({id,seq,button,data})=>({id,seq,button,data})),
+  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===0).map(({id,seq,button,data})=>({id,seq,button,data})),
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
   return {shop:list.title,item:13065,goldBefore:def.gold,goldAfter:after.gold,purchases:1};
 }
@@ -956,7 +960,7 @@ async function checkShopBuy(page, trace, gold, stoneBranch) {
   const after = await trace.evt('Inventory', m => m.items?.some(item => item.id === 13065));
   assert.equal(after.gold,gold - 2000);
   assert.equal(after.items.filter(item => item.id === 13065).reduce((count,item) => count + Math.max(1,item.pile ?? 1),0),1);
-  assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(({id,seq,button,data}) => ({id,seq,button,data})),
+  assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply' && m.button===0).map(({id,seq,button,data}) => ({id,seq,button,data})),
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
   await page.waitForFunction(() => !window.sa.shop.open && window.sa.field.self.x === 22 && window.sa.field.self.y === 15);
   await checkItemBranch(page, '飛行至福爾德村', true);
@@ -1215,7 +1219,7 @@ async function checkCucumberJuice(page, trace, def) {
   const result = await page.locator(questStatus).textContent();
   const prefix = output.id === 12871 ? '料理完成，获得' : [12141,12209].includes(output.id) ? '本次料理返还材料：' : '本次料理产出：';
   assert.equal(result, prefix + output.name);
-  const purchases = trace.sent.filter(message => message.t === 'NpcWindowReply').map(message => message.data);
+  const purchases = trace.sent.filter(message => message.t === 'NpcWindowReply' && message.button===0).map(message => message.data);
   assert.deepEqual(purchases, def.stockedCucumber ? ['28|1'] : ['27|1','28|1']);
   const skillCalls = trace.sent.filter(message => message.t === 'PetSkillUse');
   assert.deepEqual(skillCalls.map(({pet,skill,data}) => [pet ?? 0,skill,data]), [[0,1,def.stockedCucumber ? '9|13' : '9|10']]);
@@ -1223,6 +1227,68 @@ async function checkCucumberJuice(page, trace, def) {
   assert.ok(!trace.sent.some(message => message.t === 'GmCommand'));
   return {output:{slot:output.slot,id:output.id,name:output.name}, nativePurchases:def.stockedCucumber ? [12209] : [12141,12209],
     goldBefore:initial.gold, goldAfter:final.gold ?? 0, result};
+}
+
+async function checkMarinasSeafood(page,trace,def) {
+  const recipes={
+    sashimi:{title:'运行豪华船生鱼片采购与料理',search:'豪华船生鱼片',cost:690,
+      items:[[12065,'高级鱼',4,150],[12069,'毛蟹',8,150],[12073,'大王花枝',12,120],[12077,'活跳跳章鱼',16,120],[12081,'高级玛丽娜丝虾',20,150]]},
+    roe:{title:'运行青鱼子采购与料理',search:'青鱼子',cost:175,
+      items:[[12065,'高级鱼',4,150],[12053,'高级的蛋',8,25]]},
+  };
+  const recipe=recipes[def.recipe], initial=await trace.evt('Inventory');
+  assert.equal(initial.gold,def.gold);
+  assert.deepEqual(initial.items??[],[]);
+  const pet=(await trace.evt('Pets')).pets.find(item=>(item.slot??0)===0);
+  assert.equal(pet.skills.some(skill=>skill.slot===1&&skill.id===201),def.rejected!=='cook');
+  await page.locator('#assistant-tab-tasks').click();
+  const pane=page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill(recipe.search);
+  await pane.getByRole('button',{name:recipe.title,exact:true}).click();
+  const status=page.locator(questStatus);
+  if(def.rejected) {
+    await status.filter({hasText:def.rejected==='cook'?/需要.*料理.*宠物/:/需要.*690.*石币|石币不足/}).waitFor({timeout:10000});
+    assert.ok(!trace.sent.some(m=>['QuestRouteReq','Move','Talk','Chat','NpcWindowReply','PetSkillUse','GmCommand'].includes(m.t)));
+    return {rejected:def.rejected,goldBefore:def.gold,goldAfter:def.gold};
+  }
+  const receipt=await waitFor(async()=>{
+    const result=trace.received.find(m=>m.t==='PetSkillResult'&&m.ok);
+    if(result) return result;
+    const current=await status.textContent();
+    if(/第\s*\d+\s*行：|失败|超时/.test(current??'')) throw Error(`Seafood recipe stopped: ${current}`);
+    return undefined;
+  },'native seafood cooking result',60000);
+  const beforeReceipt=trace.received.slice(0,trace.received.indexOf(receipt));
+  const purchased=beforeReceipt.find(m=>m.t==='Inventory'&&recipe.items.every(([id])=>m.items?.some(item=>item.id===id)));
+  assert.ok(purchased,'Missing native inventory containing every purchased ingredient');
+  assert.equal(purchased.gold??0,def.gold-recipe.cost);
+  assert.deepEqual(recipe.items.map(([id])=>purchased.items.find(item=>item.id===id).slot),recipe.items.map((_,i)=>9+i));
+  const openedShops = [...new Set(beforeReceipt.filter(m=>m.t==='ShopWindow').map(m=>m.title))];
+  assert.deepEqual(openedShops, def.recipe==='roe' ? ['超商的鱼店','超商的肉店'] : ['超商的鱼店']);
+  const fish=trace.received.find(m=>m.t==='ShopWindow'&&m.mode==='buy'&&m.title==='超商的鱼店');
+  assert.ok(fish);
+  for(const [,name,index,price] of recipe.items.filter(([id])=>id!==12053)) {
+    assert.equal(fish.items[index-1]?.name,name); assert.equal(fish.items[index-1]?.price,price);
+  }
+  if(def.recipe==='roe') {
+    const meat=trace.received.find(m=>m.t==='ShopWindow'&&m.mode==='buy'&&m.title==='超商的肉店');
+    assert.ok(meat); assert.equal(meat.items[7]?.name,'高级的蛋'); assert.equal(meat.items[7]?.price,25);
+  }
+  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===0).map(m=>m.data),recipe.items.map(([, ,index])=>`${index}|1`));
+  const closes=trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===2);
+  assert.equal(closes.length,def.recipe==='roe'?2:1);
+  assert.ok(closes.every(m=>(m.data??'')===''));
+  const slots=recipe.items.map((_,i)=>9+i).join('|');
+  assert.deepEqual(trace.sent.filter(m=>m.t==='PetSkillUse').map(({pet,skill,data})=>[pet??0,skill,data]),[[0,1,slots]]);
+  const final=beforeReceipt.findLast(m=>m.t==='Inventory');
+  assert.equal(final.gold??0,def.gold-recipe.cost); assert.equal(final.items.length,1);
+  const [output]=final.items; assert.equal(output.merged,true);
+  await waitFor(()=>pane.getByRole('button',{name:'停止任务'}).isDisabled(),'seafood recipe finish');
+  const result=await status.textContent(); assert.ok(result.includes(output.name),`Output differs from the native receipt: ${result}`);
+  assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
+  assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+  return {recipe:def.recipe,ingredients:recipe.items.map(([id])=>id),output:{slot:output.slot,id:output.id,name:output.name},
+    returnedMaterial:recipe.items.some(([id])=>id===output.id),goldBefore:def.gold,goldAfter:final.gold??0,result};
 }
 
 const shellCount = message => (message.items ?? []).filter(item => item.id === 2414).reduce((sum,item) => sum + (item.pile ?? 1),0);
@@ -1463,9 +1529,9 @@ async function runCase(id, opts) {
       for (const [slot,id,n] of items) bag[slot] = {id,n};
       itemSql = `,items='${JSON.stringify(bag)}'`;
     }
-    if (def.kind === 'cucumber-juice') {
+    if (def.kind === 'cucumber-juice' || def.kind === 'marinus-seafood') {
       const pet = {temp:1, enemy:9, name:'乌力', owner:charId, sprite:100250, lv:1, hp:20,
-        vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,201,-1,-1,-1,-1,-1], slot:6, limit:140};
+        vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,def.rejected==='cook'?-1:201,-1,-1,-1,-1,-1], slot:6, limit:140};
       petSql = `,pets='${JSON.stringify({pets:[pet],battle:-1,standby:1,ride:-1})}'`;
       const items = Array(54).fill(null);
       if (def.stockedCucumber) items[13] = {id:12141,n:1};
@@ -1812,6 +1878,17 @@ async function runCase(id, opts) {
       const persisted = await trace.evt('Inventory', m => m.items?.length === 1 && m.items[0].id === mix.output.id);
       assert.equal(persisted.items[0].slot,mix.output.slot);
       assert.equal(persisted.items[0].merged,true);
+    } else if (def.kind === 'marinus-seafood') {
+      mix=await checkMarinasSeafood(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if(def.relogFloor !== undefined) {
+        await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        const saved=await trace.evt('Inventory');
+        assert.equal(saved.gold??0,mix.goldAfter); assert.equal(saved.items.length,1);
+        assert.equal(saved.items[0].id,mix.output.id); assert.equal(saved.items[0].merged,true);
+        mix.verifiedRelog=true;
+      }
     } else if (def.kind === 'cucumber-juice') {
       mix = await checkCucumberJuice(page, trace, def);
       initialMoves = trace.sent.filter(message => message.t === 'Move').length;

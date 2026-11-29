@@ -109,7 +109,7 @@ const BAG_SLOTS = 45, EQUIP_SLOTS = 9;
 addEventListener("pagehide", (e) => { field?.saveSeen(); if (!e.persisted) renderer.dispose(); }); // 真的关掉页面时交还显存
 const petSkillShop = new PetSkillShop();
 const shop = new Shop({
-  reply: (win, data) => app.net?.send({ t: "NpcWindowReply", id: win.id, seq: win.seq, button: 0, data }),
+  reply: (win, data, button = 0) => app.net?.send({ t: "NpcWindowReply", id: win.id, seq: win.seq, button, data }),
   gold: () => inventory.gold,
   level: () => selfStatus?.level ?? 1,
   freeSlots: () => BAG_SLOTS - inventory.items.filter((it) => it.slot >= EQUIP_SLOTS).length,

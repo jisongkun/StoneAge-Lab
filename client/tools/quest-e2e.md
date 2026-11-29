@@ -1,6 +1,6 @@
 # Offline preset browser regression
 
-`quest-e2e.cjs` batch-tests all currently runnable presets through the browser and real game server. `quest-batch.ts` scans archived scripts separately. A static `candidate` still needs an in-game run.
+`quest-e2e.cjs` exercises presets through the browser and real game server. Run `quest-batch.ts` against the entire archive after each shared rule change. Its `summary.groups.*.blockingFiles` ranks commands and exact combinations by affected files and counts whole-program errors separately. Select browser cases for each newly supported behavior and its distinct branches. Use the same verified mapping for the other fully converted archive entries.
 
 Use a trusted local source snapshot, game data and assets. A built browser client can be supplied via `--client` and a built native server via `--server`. Otherwise the tool copies and builds the client in a temporary directory and builds the server with Go's network access disabled (`GOPROXY=off`, `GOSUMDB=off`, `GOTOOLCHAIN=local`, `-mod=readonly`). No dependencies are installed. Node needs built-in TypeScript stripping and WebSocket support. The Playwright module and Chromium must already exist locally.
 

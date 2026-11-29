@@ -469,12 +469,12 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服实现	守卫对话与传送	repo:/server/internal/world/npcs.go	guide-quarry-permission-gate,guide-dark-cave-warp-guards	ready
 本服配置	漆黑洞外侧同楼层通行	repo:/gamedata/npc/genout/wpm_300_103_228	guide-dark-cave-warp-guards	ready
 本服浏览器抽查	采石场与漆黑洞传送守卫	repo:/client/tools/quest-e2e.cjs	guide-quarry-permission-gate,guide-dark-cave-warp-guards	ready	采石场有钥匙和无钥匙对照。漆黑洞同图传送、步行、进洞与重登。
-本服配置	渔村超商鱼店	repo:/gamedata/npc/genout/ss_2009_27_17	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	needs-check	材料清单和倍率为静态配置，指定采购尚未端到端验证。
-本服配置	渔村超商肉店	repo:/gamedata/npc/genout/ss_2009_27_15	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	needs-check	材料清单和倍率为静态配置，指定采购尚未端到端验证。
+本服配置	渔村超商鱼店	repo:/gamedata/npc/genout/ss_2009_27_17	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready	材料和价格经隔离普通角色原生商店窗口与采购回执核对。
+本服配置	渔村超商肉店	repo:/gamedata/npc/genout/ss_2009_27_15	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready	材料和价格经隔离普通角色原生商店窗口与采购回执核对。
 本服配置	渔村商店 NPC 坐标	repo:/gamedata/npc/genout/shop_m.create	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服配置	材料和料理成分	repo:/gamedata/item/itemset6.txt	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服实现	商店商品与定价	repo:/server/internal/world/shop.go	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready
-本服实现	宠物料理与随机产物	repo:/server/internal/world/merge.go	guide-cooking-luxury-sashimi,guide-cooking-roe	needs-check	所列两组材料尚未由普通角色验证产出目标料理。
+本服实现	宠物料理与随机产物	repo:/server/internal/world/merge.go	guide-cooking-luxury-sashimi,guide-cooking-roe	ready	隔离普通角色各完成一次料理并取得对应产物，产物仍按本服规则随机。
 本服配置	宠物料理技能	repo:/gamedata/battle/petskill2.txt	guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服实现	料理战斗效果	repo:/server/internal/battle/item.go	guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服实现	异常恢复效果	repo:/server/internal/battle/magic.go	guide-cooking-roe	ready
@@ -510,3 +510,5 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服资料	哥亚山贝壳委托	repo:/gamedata/npc/jaruga/event/event06_1	quest-mission-v182-003	ready	与弥生日美子是不同的取得途径。
 本服浏览器抽查	卡鲁它那补领贝壳与重登	repo:/client/tools/quest-e2e.cjs	quest-mission-v182-019	ready	普通角色验证进行中领取两枚和委托完成后补领一枚。
 本服双角色抽查	宠物邮件的贝壳送达及归返	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v182-003	ready	两个隔离角色验证道具到账和宠物自然归返。
+本服预设	渔村海鲜单份采购与料理	repo:/client/src/quest-cucumber-juice.ts	guide-cooking-luxury-sashimi,guide-cooking-roe	ready	预设复用现有材料，缺少时核对商品后各购一份。
+本服浏览器抽查	渔村鱼店肉店的采购与料理	repo:/client/tools/quest-e2e.cjs	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready	隔离普通角色验证两种原生采购、料理结果和重登。

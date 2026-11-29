@@ -159,6 +159,22 @@ func TestQuestRouteCucumberJuiceUsesTheAdjacentShopEntrance(t *testing.T) {
 	}
 }
 
+func TestQuestRouteMarinusCookingUsesTheFishShopEntrance(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeseafood", 2009, 25, 18)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	for _, recipe := range []string{"marinus-sashimi", "marinus-roe"} {
+		w.QuestRoute(int(c.ID), cl, 49, recipe)
+		result, ok := find[*proto.QuestRouteResult](cl.take())
+		if !ok || !result.OK || len(result.Segments) != 1 ||
+			result.Segments[0].To != (proto.RoutePoint{Floor: 2009, X: 25, Y: 17}) {
+			t.Fatalf("%s: expected one step to the fish shop entrance: %+v", recipe, result)
+		}
+	}
+}
+
 func TestQuestRouteGeyaShellUsesBothNativeNpcEntrances(t *testing.T) {
 	w, db, _ := setup(t)
 	for _, leg := range []struct {

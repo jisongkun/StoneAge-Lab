@@ -11,7 +11,7 @@ import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraMan
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
 import { generatedTravelRoutes } from "./quest-generated-travel.ts";
 import { jajaTamtamCandidates, samgirLoveTreeCandidates, samgirWhiteWolfCandidates, windManorCandidates, sigEdenCandidates } from "./quest-stw-routes.ts";
-import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
+import { cookingRecipes, cookingResult, planCooking, runCooking } from "./quest-cucumber-juice.ts";
 import { runGeyaShell, runGeyaCollectShells } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { runLumber, type LumberRoute } from "./quest-lumber.ts";
@@ -48,7 +48,8 @@ const travelGoals = Object.fromEntries(
   Object.entries(travelPresets).map(([key, route]) => [key, route.candidates.map(candidate => candidate.start)]),
 ) as Record<TravelPreset, RoutePoint[]>;
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | TravelPreset;
+type CookingPreset = keyof typeof cookingRecipes;
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
@@ -98,6 +99,12 @@ export const runnableTasks = [
   { id: "cucumber-juice", title: "小黄瓜汁采购与料理", action: "运行小黄瓜汁采购与料理", name: "小黄瓜汁采购与料理", category: "料理",
     aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
     summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
+  { id: "marinus-sashimi", title: "豪华船生鱼片采购与料理", action: "运行豪华船生鱼片采购与料理", name: "豪华船生鱼片采购与料理", category: "料理",
+    aliases: ["豪华船生鱼片", "生鱼片", "渔村海鲜"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店"], rewards: ["豪华船生鱼片"],
+    summary: "需要会料理的宠物。缺料时去渔村鱼店按单份采购五种海产，最多花 690 石币。完成后显示实际产物。" },
+  { id: "marinus-roe", title: "青鱼子采购与料理", action: "运行青鱼子采购与料理", name: "青鱼子采购与料理", category: "料理",
+    aliases: ["青鱼子", "鱼和蛋"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店", "肉店"], rewards: ["青鱼子"],
+    summary: "需要会料理的宠物。缺料时去渔村鱼店和肉店，按单份采购高级鱼和高级的蛋，最多花 175 石币。完成后显示实际产物。" },
   { id: "geya-collect-shells", title: "卡鲁它那领贝壳", action: "运行卡鲁它那领贝壳", name: "卡鲁它那领贝壳", category: "南岛",
     aliases: ["领取贝壳", "商人贝壳", "不可思议的贝壳"], locations: ["卡鲁它那村"], rewards: ["不可思议的贝壳"],
     summary: "哥亚山贝壳委托进行中时补到两枚。委托已完成且没有贝壳时补领一枚。" },
@@ -355,7 +362,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
     scenic: [scenicStart],
     ...travelGoals,
-    "cucumber-juice": [cucumberJuiceEntrance],
+    "cucumber-juice": [cookingRecipes["cucumber-juice"].entrance],
+    "marinus-sashimi": [cookingRecipes["marinus-sashimi"].entrance],
+    "marinus-roe": [cookingRecipes["marinus-roe"].entrance],
     "geya-shell": [{ floor: 20401, x: 11, y: 13 }],
     "geya-merchant": [{ floor: 4000, x: 70, y: 97 }],
     "geya-letter": [{ floor: 20401, x: 13, y: 11 }],
@@ -518,8 +527,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       let port = open();
       activePort = port;
       const combatQuest = quest === "lumber" || quest === "fishing" || quest === "bandit";
-      const cookJuice = quest === "cucumber-juice";
-      const canCookHere = cookJuice && planCucumberJuice(port.view()).missing.length === 0;
+      const cooking = Object.hasOwn(cookingRecipes, quest) ? cookingRecipes[quest as CookingPreset] : undefined;
+      const canCookHere = cooking && planCooking(cooking, port.view()).missing.length === 0;
       const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
         : quest === "herb" ? { floor: herbQuest.startFloor, script: herbQuestScript } : null;
       let expectedItemSource: string | null = null;
@@ -537,7 +546,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (!route.ok) throw new Error(route.message || "没有可用路线");
           const goal = anchors[route.candidate];
           const endpoint = route.segments.at(-1)?.to ?? route.origin;
-          if ((traffic || quest === "geya" || quest === "geya-collect-shells" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
+          if ((traffic || cooking || quest === "geya" || quest === "geya-collect-shells" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
           status.textContent = "正在前往任务入口…";
           await runQuestRoute(route.segments, route.origin, port, controller.signal);
           const arrived = port.view();
@@ -636,9 +645,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         });
         if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script, Object.hasOwn(generatedTravelRoutes, quest) ? {archiveTravel:true} : undefined);
       }
-      if (cookJuice) {
-        const product = await runCucumberJuice(port, controller.signal, message => { status.textContent = message; });
-        status.textContent = cucumberJuiceResult(product);
+      if (cooking) {
+        const product = await runCooking(cooking, port, controller.signal, message => { status.textContent = message; });
+        status.textContent = cookingResult(cooking, product);
         return;
       }
       if (!program) {

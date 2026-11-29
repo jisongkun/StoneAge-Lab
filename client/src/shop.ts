@@ -17,9 +17,10 @@ const CG = {
   OK_BTN: 26093, CANCEL_BTN: 26050, YES_BTN: 26094, NO_BTN: 26095,
 };
 const PAGE_ITEMS = 8; // MAX_SHOP_ITEM
+const CANCEL_WINDOW = 2;
 
 export interface ShopHost {
-  reply(win: S2CShopWindow, data: string): void;
+  reply(win: S2CShopWindow, data: string, button?: number): void;
   gold(): number;
   level(): number;
   freeSlots(): number; // 道具栏空格数（nowUserItemCnt）
@@ -83,13 +84,13 @@ export class Shop {
 
   closeFromScript(win: S2CShopWindow): boolean {
     if (!this.isScriptBuyList(win)) return false;
-    this.close();
+    this.send("", CANCEL_WINDOW);
     return true;
   }
 
   private maxPage() { return this.win && this.win.items.length > 0 ? Math.floor((this.win.items.length + 7) / PAGE_ITEMS) : 1; }
 
-  private send(data: string) { const w = this.win!; this.win = null; this.host.reply(w, data); }
+  private send(data: string, button?: number) { const w = this.win!; this.win = null; this.host.reply(w, data, button); }
 
   draw(ui: Ui, esc: boolean) {
     const m = this.win;

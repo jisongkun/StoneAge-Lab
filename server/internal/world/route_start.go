@@ -158,6 +158,8 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 1000, X: 90, Y: 99}}
 	case "cucumber-juice":
 		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: 37}}
+	case "marinus-sashimi", "marinus-roe":
+		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: 17}}
 	case "geya-shell":
 		goals = []data.RoutePoint{{Floor: 20401, X: 11, Y: 13}}
 	case "geya-merchant":

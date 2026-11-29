@@ -36,12 +36,16 @@ test("script buy rejects a non-buy window, unavailable rows or a short purchase"
 
 test("a script leaves a manual quantity selection open on the same shop window", () => {
   const buy = buyList();
-  const shop = new Shop({ gold: () => 3000, level: () => 1, freeSlots: () => 1, reply: () => assert.fail("purchase sent") });
+  const replies: [S2CShopWindow, string, number | undefined][] = [];
+  const shop = new Shop({ gold: () => 3000, level: () => 1, freeSlots: () => 1,
+    reply: (win, data, button) => replies.push([win, data, button]) });
   shop.show(buy);
   shop["pick"](0, buy.items[0]);
   assert.equal(shop.closeFromScript(buy), false);
   assert.equal(shop.win, buy);
+  assert.deepEqual(replies, []);
   shop.show(buy);
   assert.equal(shop.closeFromScript(buy), true);
   assert.equal(shop.open, false);
+  assert.deepEqual(replies, [[buy, "", 2]]);
 });

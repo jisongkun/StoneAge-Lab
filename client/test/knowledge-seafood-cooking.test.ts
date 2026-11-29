@@ -14,7 +14,7 @@ test('seafood shop and two dishes keep actionable ingredients and verification l
   const guides = rows('client/knowledge/input/guides.tsv'), sources = rows('client/knowledge/input/sources.tsv');
   const shared = ['gamedata/item/itemset6.txt','gamedata/npc/genout/shop_m.create','server/internal/world/shop.go'];
   for (const c of [
-    {id:'guide-marinus-seafood', terms:['2009','27,17','27,15','高级鱼','毛蟹','大王花枝','活跳跳章鱼','高级玛丽娜丝虾','高级的蛋','150','120','25','配置'], paths:shared},
+    {id:'guide-marinus-seafood', terms:['2009','27,17','27,15','高级鱼','毛蟹','大王花枝','活跳跳章鱼','高级玛丽娜丝虾','高级的蛋','150','120','25','690','175'], paths:shared},
     {id:'guide-cooking-luxury-sashimi', terms:['12808','高级鱼','毛蟹','大王花枝','活跳跳章鱼','高级玛丽娜丝虾','690','料理','随机','不保证'], paths:[...shared,'server/internal/world/merge.go']},
     {id:'guide-cooking-roe', terms:['12914','高级鱼','高级的蛋','175','料理','随机','不保证'], paths:[...shared,'server/internal/world/merge.go']},
   ]) {
@@ -22,7 +22,8 @@ test('seafood shop and two dishes keep actionable ingredients and verification l
     assert.equal(matches.length,1,c.id);
     const body = Object.values(matches[0]).join(' ');
     for (const term of c.terms) assert.ok(body.includes(term),`${c.id}: ${term}`);
-    assert.ok(body.includes('未') && body.includes('实测'),c.id);
+    assert.ok(body.includes('隔离普通角色实测'),c.id);
+    assert.ok(sources.some(s => s.url === 'repo:/client/tools/quest-e2e.cjs' && s.status === 'ready' && s.entryIds.split(',').includes(c.id)),c.id);
     for (const path of [...c.paths,'gamedata/npc/genout/ss_2009_27_17','gamedata/npc/genout/ss_2009_27_15']) {
       assert.ok(sources.some(s => s.url === `repo:/${path}` && s.entryIds.split(',').includes(c.id)),`${c.id}: ${path}`);
     }

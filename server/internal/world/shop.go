@@ -318,6 +318,9 @@ func (w *World) shopReply(p, n *entity, seq, button int, sel string) {
 			w.shopSellList(p, n)
 		}
 	case seqShopBuy:
+		if button == BtnCancel {
+			return
+		}
 		if w.shopBuy(p, n, sel) {
 			w.shopBuyList(p, n)
 		} else {

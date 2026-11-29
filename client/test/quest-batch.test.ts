@@ -81,6 +81,26 @@ test("reports complete candidates and blocks unsupported lines without partial c
     assert.equal(binary.format, "stw-sec-ccddeeff");
     assert.equal(report.summary.groups.assa.total, 2);
     assert.equal(report.summary.groups.stw.total, 1);
+    assert.deepEqual(report.summary.groups.assa.blockingFiles, {
+      program: 1, byCommand: [], byCombination: [],
+    });
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test("counts files by command combination so repeated instructions do not inflate the impact", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-command-"));
+  try {
+    const stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(stw);
+    writeFileSync(join(stw, "a.txt"), "左按 11,12\n左按 31,32\n");
+    writeFileSync(join(stw, "b.txt"), "左按 11,12\n开始位置 1,2\n");
+    execFileSync(process.execPath, [cli, "--stw", stw, "--out", out]);
+    const { summary } = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.deepEqual(summary.groups.stw.blockingFiles, {
+      program: 0,
+      byCommand: [{ command: "左按", files: 2 }, { command: "开始位置", files: 1 }],
+      byCombination: [{ commands: ["左按"], files: 1 }, { commands: ["左按", "开始位置"], files: 1 }],
+    });
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 

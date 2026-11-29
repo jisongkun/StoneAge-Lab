@@ -232,3 +232,9 @@ test('Geya shell refill browser scenarios are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('Marinas seafood cooking browser scenarios are opt-in', () => {
+  const cases=['marinus-sashimi','marinus-roe','marinus-sashimi-poor','marinus-roe-no-cook'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

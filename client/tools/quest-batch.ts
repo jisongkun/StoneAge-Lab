@@ -128,6 +128,25 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
   return result;
 }
 
+function summarizeBlockingFiles(files: FileReport[]) {
+  const commandCounts = new Map<string, number>();
+  const combinationCounts = new Map<string, number>();
+  const increment = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  let program = 0;
+  for (const file of files.filter(file => file.status === "blocked")) {
+    const commands = [...new Set((file.blockers ?? []).map(blocker => blocker.command ?? "<malformed>"))].sort();
+    if (commands.length === 0) { program++; continue; }
+    for (const command of commands) increment(commandCounts, command);
+    increment(combinationCounts, JSON.stringify(commands));
+  }
+  return {
+    program,
+    byCommand: [...commandCounts].map(([command, files]) => ({ command, files })).sort((a, b) => b.files - a.files),
+    byCombination: [...combinationCounts].map(([commands, files]) => ({ commands: JSON.parse(commands) as string[], files }))
+      .sort((a, b) => b.files - a.files || a.commands.length - b.commands.length),
+  };
+}
+
 function main() {
   const options = argumentsForCli(process.argv.slice(2));
   const warps = options["--warps"] ? indexStwWarps(JSON.parse(readFileSync(options["--warps"], "utf8"))) : undefined;
@@ -151,7 +170,7 @@ function main() {
     const subset = files.filter(file => file.group === group);
     const statuses: Record<string, number> = {};
     for (const file of subset) statuses[file.status] = (statuses[file.status] || 0) + 1;
-    summary.groups[group] = { total: subset.length, statuses, instructionLines: subset.reduce((n, file) => n + (file.instructionLines || 0), 0), supportedLines: subset.reduce((n, file) => n + (file.supportedLines || 0), 0) };
+    summary.groups[group] = { total: subset.length, statuses, instructionLines: subset.reduce((n, file) => n + (file.instructionLines || 0), 0), supportedLines: subset.reduce((n, file) => n + (file.supportedLines || 0), 0), blockingFiles: summarizeBlockingFiles(subset) };
     if (group === "stw") {
       const payloads = subset.flatMap(file => file.payloadSha256 ? [file.payloadSha256] : []);
       const distinct = new Set(payloads).size;
