@@ -69,7 +69,8 @@ test("coverage accounts for both historical indices and points to existing local
       if (row.status !== "ready") assert.ok(row.reason, row.url);
     }
   }
-  const versionIds = coverage.sources.filter(r => r.collection === "版本任务库").flatMap(r => r.entryIds);
+  // The first entry of each version-index page is its primary task.
+  const versionIds = coverage.sources.filter(r => r.collection === "版本任务库").map(r => r.entryIds[0]);
   assert.equal(versionIds.filter(id => entries.get(id)?.era === "8.5").length, 13);
   assert.equal(versionIds.filter(id => entries.get(id)?.era !== "8.5").length, 118);
 });

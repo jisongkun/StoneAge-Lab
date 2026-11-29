@@ -175,6 +175,20 @@ export const runnableTasks = [
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const trialCategory = "试运行";
+const trialTopics = [
+  ["任务流程", ["【任务脚本】", "『找机暴』"]],
+  ["交通与观光", ["【交通脚本】", "【石器观光系列】", "『交通系列』脚本"]],
+  ["抓宠", ["【捕捉脚本】", "『抓宠』脚本", "『抓海底宠』"]],
+  ["练功与养成", ["【练功脚本】", "【玛蕾菲雅】", "『MM』看风景脚本", "杰哥全自动喂练MM脚本"]],
+  ["素材与料理", ["【素材脚本】", "【料理合成】", "『素材』脚本", "『料理』脚本"]],
+  ["其他", []],
+] as const;
+
+function trialTopic(trial: QuestTrial): string {
+  const folders = trial.sourcePaths.flatMap(source => source.split("/").slice(trial.group === "stw" ? 1 : 0, -1));
+  return trialTopics.find(([, originals]) => originals.some(original => folders.includes(original)))?.[0] ?? "其他";
+}
+
 const inventoryTrialSteps = new Set(["stwItem", "assaMoveItem", "delay", "pause", "stwNotice", "assaPrint", "goto", "label", "end"]);
 function isInventoryTrial(trial: QuestTrial): boolean {
   return trial.group === "assa" && trial.steps.some(step => step.kind === "assaMoveItem") &&
@@ -182,7 +196,7 @@ function isInventoryTrial(trial: QuestTrial): boolean {
 }
 const trialTasks = trialScripts.map(trial => ({
   id: trial.id, trial, title: simplified(trial.title), action: `试运行${simplified(trial.title)}`,
-  category: trialCategory,
+  category: trialCategory, topic: trialTopic(trial),
   aliases: trial.sourcePaths.flatMap(source => [source, source.split("/").at(-1)?.replace(/\.[^.]+$/, "") ?? source]),
   locations: trial.nearpos ? [...new Set(trial.nearpos.checkpoints.map(point => `地图 ${point.floor}`))] :
     trial.floor === null ? [] : [`地图 ${trial.floor}`],
@@ -433,6 +447,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const categories = document.createElement("nav");
   categories.className = "assistant-actions";
   categories.setAttribute("aria-label", "任务分类");
+  const trialFilters = document.createElement("nav");
+  trialFilters.className = "assistant-actions";
+  trialFilters.setAttribute("aria-label", "试运行分类");
   const results = document.createElement("div");
   results.className = "assistant-list";
   const resultStatus = document.createElement("p");
@@ -456,6 +473,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const pagingContainer = document.createElement("div");
   pagingContainer.append(paging);
   let wanted = "";
+  let wantedTopic = "";
   let page = 0;
   const pageSize = 4;
   const choices = ["", ...new Set(taskDirectory.map(task => task.category))].map(name => {
@@ -464,26 +482,37 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     categories.append(element);
     return { name, element };
   });
+  const topics = ["", ...trialTopics.map(([topic]) => topic).filter(topic => trialTasks.some(task => task.topic === topic))];
+  const topicChoices = topics.map(name => {
+    const element = button(name || "全部脚本", () => { wantedTopic = name; page = 0; render(); });
+    element.className = "assistant-switch";
+    trialFilters.append(element);
+    return {name, element};
+  });
   function render() {
     const query = search.value ?? "";
-    const found = wanted === trialCategory ? rankRunnableTasks(trialTasks, query, trialCategory)
+    const showTrials = wanted === trialCategory;
+    const candidates = wantedTopic ? trialTasks.filter(task => task.topic === wantedTopic) : trialTasks;
+    const found = showTrials ? rankRunnableTasks(candidates, query, trialCategory)
       : rankRunnableTasks(runnableTasks, query, wanted);
     const shown = pageRunnableTasks(found, page, pageSize);
     for (const choice of choices) choice.element.setAttribute("aria-pressed", String(choice.name === wanted));
+    trialFilters.hidden = !showTrials;
+    for (const choice of topicChoices) choice.element.setAttribute("aria-pressed", String(choice.name === wantedTopic));
     for (const card of cards) card.hidden = true;
     for (const task of shown) {
       const index = taskDirectory.findIndex(entry => entry.id === task.id);
       cards[index].hidden = false;
       results.append(cards[index]);
     }
-    resultStatus.textContent = found.length ? `共 ${found.length} 个${wanted === trialCategory ? "可试运行脚本" : "入口"}` : "没有找到可运行的任务";
+    resultStatus.textContent = found.length ? `共 ${found.length} 个${showTrials ? "可试运行脚本" : "入口"}` : "没有找到可运行的任务";
     previous.hidden = page === 0;
     next.hidden = (page + 1) * pageSize >= found.length;
     pagingContainer.hidden = previous.hidden && next.hidden;
   }
   search.addEventListener("input", () => { page = 0; render(); });
   stop.disabled = true;
-  panel.append(heading, description, current, status, scriptNotices, stop, resume, search, categories, resultStatus, results, pagingContainer);
+  panel.append(heading, description, current, status, scriptNotices, stop, resume, search, categories, trialFilters, resultStatus, results, pagingContainer);
   parent.prepend(panel);
   render();
 

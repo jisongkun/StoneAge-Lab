@@ -224,6 +224,11 @@ const CASES = {
     title:'Δ黑乌力→避难洞窟Δ',questId:'trial-c53468e8749940b1bed0a622',entry:{floor:500,x:277,y:366},
     destination:{floor:5500,x:11,y:18},floors:[500,5500],arrivals:[{floor:500,x:277,y:366},{floor:5500,x:0,y:19}],chats:['到达目的地'],
   }},
+  'trial-stw-katan-blood': {floor:1400,x:70,y:92,gold:500,kind:'trial',relogFloor:10402,trial:{
+    title:'2级血材料（卡坦）',questId:'trial-8764a4aa78245f87ed04ccef',topic:'素材与料理',noStart:true,
+    entry:{floor:1400,x:70,y:92},destination:{floor:10402,x:25,y:19},floors:[1400,10402],
+    chats:['石器就是我的家，大家都要爱护她','让开'],fee:0,
+  }},
   'trial-pearl': { floor:5000, x:45, y:49, kind:'trial', relogFloor:31301, trial: {
     title:'珍珠1（福村）', entry:{floor:5000,x:45,y:48}, destination:{floor:31301,x:11,y:16},
     floors:[5000,31301], chats:['石器就是我的家，大家都要爱护她', '脚本目标打珍珠的成份1，海底隧道福村一侧35-38鲨鱼'],
@@ -796,9 +801,14 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,arrivals,confirmQuest,chats,chatAck,fee,guardBattle,pauseAt,pauseOnly,questId,noStart,timeout=120000} = def.trial;
+  const {title,entry:goal,destination,floors,arrivals,confirmQuest,chats,chatAck,fee,guardBattle,pauseAt,pauseOnly,questId,noStart,topic,timeout=120000} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
+  if (topic) {
+    const filter = page.getByRole('navigation',{name:'试运行分类',exact:true}).getByRole('button',{name:topic,exact:true});
+    await filter.click();
+    assert.equal(await filter.getAttribute('aria-pressed'),'true');
+  }
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
   const run = page.getByRole('button', {name:`试运行${title}`, exact:true});
   await run.waitFor();

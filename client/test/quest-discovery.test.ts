@@ -183,6 +183,28 @@ test("converted archive scripts have a searchable, one-click trial index", () =>
   } finally { app.restore(); }
 });
 
+test("trial topics let players browse before searching and keep one-click actions", () => {
+  const app = setup();
+  try {
+    assert.ok(!app.root.all().some(node => node.visible() && node.attributes["aria-label"] === "试运行分类"));
+    app.find("试运行").dispatch("click");
+    const capture = app.find("抓宠");
+    capture.dispatch("click");
+    assert.equal(capture.attributes["aria-pressed"], "true");
+    assert.equal(app.titles().length, 4);
+    const search = app.find("搜索任务");
+    search.value = "蓝龟-水城"; search.dispatch("input");
+    assert.equal(app.titles()[0], "蓝龟-水城");
+    assert.equal(app.find("试运行蓝龟-水城").disabled, false);
+    app.find("交通与观光").dispatch("click");
+    assert.ok(!app.titles().includes("蓝龟-水城"));
+    app.find("全部脚本").dispatch("click");
+    assert.equal(app.titles()[0], "蓝龟-水城");
+    app.find("全部").dispatch("click");
+    assert.ok(!app.root.all().some(node => node.visible() && node.attributes["aria-label"] === "试运行分类"));
+  } finally { app.restore(); }
+});
+
 test("ranking is exact before substring and fuzzy; pagination bounds a growing result set", () => {
   const search = (quests as any).rankRunnableTasks;
   const paginate = (quests as any).pageRunnableTasks;

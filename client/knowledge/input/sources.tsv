@@ -61,7 +61,7 @@ collection	title	url	entryIds	status	reason
 版本任务库	风城王子	https://data.shiqi.club/tasks/mission-v40-004/index.html	quest-mission-v40-004	ready
 版本任务库	风城小猪	https://data.shiqi.club/tasks/mission-v40-005/index.html	quest-mission-v40-005	ready
 版本任务库	贪婪的林务局长	https://data.shiqi.club/tasks/mission-v40-006/index.html	quest-mission-v40-006	ready
-版本任务库	讦谯龙任务	https://data.shiqi.club/tasks/mission-v40-007/index.html	quest-mission-v40-007	ready
+版本任务库	讦谯龙任务	https://data.shiqi.club/tasks/mission-v40-007/index.html	quest-mission-v40-007,guide-gan-letter-reset-wine	ready
 版本任务库	水城顽皮公主	https://data.shiqi.club/tasks/mission-v40-008/index.html	quest-mission-v40-008	ready
 版本任务库	海贼的秘密	https://data.shiqi.club/tasks/mission-v50-001/index.html	quest-mission-v50-001	ready
 版本任务库	环岛任务（一）	https://data.shiqi.club/tasks/mission-v50-002/index.html	quest-mission-v50-002	ready
@@ -203,7 +203,7 @@ STW 历史情报	STW 8.0 路线摘记	repo:/client/knowledge/input/stw-v80-route
 17173	石器4.0火城黑虎任务	https://news.17173.com/z/stoneage/renwu/sa40_03.htm	quest-mission-v40-003	ready
 17173	石器4.0风城王子任务	https://news.17173.com/z/stoneage/renwu/sa40_04.htm	quest-mission-v40-004	ready
 17173	石器4.0风城小猪任务	https://news.17173.com/z/stoneage/renwu/sa40_05.htm	quest-mission-v40-005,quest-pig-laibi-delivery,quest-eden-four-zero-chain	ready
-17173	石器4.0讦谯龙任务	https://news.17173.com/z/stoneage/renwu/sa40_06.htm	quest-mission-v40-007	ready
+17173	石器4.0讦谯龙任务	https://news.17173.com/z/stoneage/renwu/sa40_06.htm	quest-mission-v40-007,guide-gan-letter-reset-wine	ready
 17173	风城贪婪的林务局长任务	https://news.17173.com/z/stoneage/renwu/sa40_07.htm	quest-mission-v40-006,item-wind-magic-ring-3,quest-eden-four-zero-chain	ready
 17173	水城顽皮公主任务	https://news.17173.com/z/stoneage/renwu/sa40_09.htm	quest-mission-v40-008	ready
 17173	石器时代3.0动物园任务全解	https://news.17173.com/z/stoneage/renwu/sa30_01.htm	quest-mission-v30-001	ready
@@ -746,3 +746,9 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服配置	任务道具数据	repo:/gamedata/item/itemset6.txt	quest-mission-v40-001,quest-mission-v40-002,quest-mission-v40-003	needs-check	道具名称和属性来自静态配置。
 本服配置	伊塔工作室的原生条件传送	repo:/gamedata/npc/eden3/karo/warppoint2.arg	quest-mission-v40-005	ready	伊塔工作室的入口依据角色等级和事件选择落点。
 本服配置	林务局的战斗地图和普通地图入口	repo:/gamedata/npc/add80/eden3/lumberjack/warppoint1.arg	quest-mission-v40-006	ready	战斗地图需要进行中事件和伐木命令书。
+本服配置	讦谯龙霍奇斯与庄董	repo:/gamedata/npc/eden3/gan/wuwan	quest-mission-v40-007,guide-gan-letter-reset-wine	needs-check	任务及随机奖励为静态条件，普通角色完整路线和奖励尚未端到端验证。
+本服配置	水井入口与霍奇斯	repo:/gamedata/npc/eden3/gan	quest-mission-v40-007	needs-check	井入口和 NPC 条件来自静态配置，路线未端到端验证。
+本服配置	讦谯龙任务遭遇组	repo:/gamedata/battle/group1.txt	quest-mission-v40-007	needs-check	遭遇组和持物条件来自静态数据，实际遭遇未验证。
+本服实现	任务宠捕获所需道具	repo:/server/internal/world/petfight.go	quest-mission-v40-007	needs-check	捕获条件为代码核对，任务完整捕获流程未验证。
+本服配置	任务奖励道具表	repo:/gamedata/item/itemset6.txt	quest-mission-v40-007,guide-gan-letter-reset-wine	needs-check	编号、名称与参数来自静态配置，实际发放未验证。
+本服实现	地图恢复道具使用	repo:/server/internal/world/itemuse.go	guide-gan-letter-reset-wine	needs-check	依据当前使用处理代码，奖励道具实际使用尚未验证。

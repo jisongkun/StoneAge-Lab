@@ -321857,6 +321857,192 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-8764a4aa78245f87ed04ccef",
+    "title": "2级血材料（卡坦）",
+    "sourcePaths": [
+      "脚本/【素材脚本】/【打喂蛋药材料】/2级血材料（卡坦）.sec"
+    ],
+    "group": "stw",
+    "start": null,
+    "floor": 1400,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 1400,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_1"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 74,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 77,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 91,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 92,
+        "y": 87,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 97,
+        "y": 87,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 102,
+        "y": 89,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 99,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 6
+      },
+      {
+        "kind": "say",
+        "text": "让开"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "waitmap",
+        "floor": 1400,
+        "timeout": 5000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 6,
+        "x": 99,
+        "y": 97
+      },
+      {
+        "kind": "dir",
+        "x": 100,
+        "y": 97
+      },
+      {
+        "kind": "waitdlg",
+        "match": "这里是迷幻洞窟",
+        "timeout": 5000
+      },
+      {
+        "kind": "button",
+        "choice": "YES"
+      },
+      {
+        "kind": "waitmap",
+        "floor": 10402,
+        "timeout": 5000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_26"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_27"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ]
+  },
+  {
     "id": "trial-1384c182da05941d938e38b3",
     "title": "2级防材料（加加）",
     "sourcePaths": [

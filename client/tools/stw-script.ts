@@ -722,6 +722,21 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     combinedLines.add(dialog);
     combinedLines.add(click);
   }
+  // The Katan material route ends immediately after selecting the well
+  // keeper's YES. The local keeper at 1400 (100,97) explicitly offers the
+  // 10402 warp; bind the old pixel only in that complete local context.
+  // Keep the original speech and delays, and check position again at runtime.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "让开") continue;
+    const turn = previousAction(index), position = previousAction(turn), click = nextAction(index);
+    const after = nextAction(click);
+    let floor = prevNonblank(position);
+    while (floor >= 0 && ["坐标", "延迟", "人物方向", "对话", "设定"].includes(commands[floor]?.[1] ?? "")) floor = prevNonblank(floor);
+    if (!isAction(position, "坐标", "99 97") || !isAction(floor, "地图", "1400") ||
+        !isAction(turn, "人物方向", "东") || !isAction(click, "左按", "237 313") ||
+        !isAction(after, "人物方向", "西南") || flagBranchAfter(click) || flagBranchAfter(after)) continue;
+    gateLines.set(click, 'waitmap(1400,5000)\nW 99,97,C\ndir(100,97)\nwaitdlg("这里是迷幻洞窟",5000)\nbutton("YES")\nwaitmap(10402,5000)');
+  }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;
     const clickIndex = nextAction(index), click = commands[clickIndex];
