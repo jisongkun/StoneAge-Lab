@@ -3,15 +3,11 @@ import { simplified } from "./localization.ts";
 import type { InvItem, ShopItem } from "./proto.gen.ts";
 import { confirmedMixProduct, runQuestSteps, type QuestPort, type QuestView } from "./quest-runner.ts";
 import { parseQuestProgram } from "./quest-script.ts";
+import { marinusCookingRecipes, marinusCookingShops } from "./quest-marinus-recipes.ts";
 
 export const cucumberJuiceEntrance = { floor: 2009, x: 25, y: 37 } as const;
-type Ingredient = { id: number; name: string; index: number; image: number; price: number; shop: "specialty" | "fish" | "meat" };
+type Ingredient = { id: number; name: string; index: number; image: number; price: number; shop: keyof typeof marinusCookingShops };
 type Recipe = { entrance: { floor: number; x: number; y: number }; productId: number; ingredients: readonly Ingredient[] };
-const shops = {
-  specialty: { x: 25, y: 37, title: "地方特产品贩卖员" },
-  fish: { x: 25, y: 17, title: "超商的鱼店" },
-  meat: { x: 25, y: 15, title: "超商的肉店" },
-} as const;
 const fish: Ingredient = {id: 12065, name: "高级鱼", index: 4, image: 24088, price: 150, shop: "fish"};
 // gamedata/npc/genout/ss_2009_27_{15,17,37} and gamedata/item/itemset6.txt.
 export const cookingRecipes = {
@@ -30,6 +26,7 @@ export const cookingRecipes = {
     fish,
     {id: 12053, name: "高级的蛋", index: 8, image: 24081, price: 25, shop: "meat"},
   ] },
+  ...marinusCookingRecipes,
 } as const satisfies Record<string, Recipe>;
 const firstPageEnd = EQUIP_SLOTS + 15;
 const bagEnd = EQUIP_SLOTS + 45;
@@ -73,7 +70,7 @@ export async function runCooking(recipe: Recipe, port: QuestPort, signal: AbortS
     const current = port.view();
     if (current?.floor !== floor || current.x !== x || current.y !== y) throw new Error("还未到达料理材料店入口");
     for (const shopKey of [...new Set(plan.missing.map(ingredient => ingredient.shop))]) {
-      const shop = shops[shopKey];
+      const shop = marinusCookingShops[shopKey];
       const toBuy = plan.missing.filter(ingredient => ingredient.shop === shopKey);
       // 柜台与角色在同一地图行。游戏的「东北」对应坐标 x+1、y 不变。
       const { steps, lines } = parseQuestProgram([

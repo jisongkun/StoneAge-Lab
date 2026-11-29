@@ -97,6 +97,21 @@ test("indexes the seafood cooking presets with their one-click actions", () => {
   } finally { app.restore(); }
 });
 
+test("indexes the archived market recipes under cooking with repeatable single portions", () => {
+  const app = setup();
+  try {
+    app.find("料理").dispatch("click");
+    const search = app.find("搜索任务");
+    for (const [query, title] of [["水果拼盤", "水果拼盘"], ["海產年菜", "海产年菜"], ["鏡年糕", "镜年糕"]]) {
+      search.value = query;
+      search.dispatch("input");
+      app.find(`${title}采购与料理`);
+      const start = app.find(`运行${title}采购与料理`);
+      assert.ok(start.parent?.all().some(element => element.textContent.includes("每份完成后可继续")));
+    }
+  } finally { app.restore(); }
+});
+
 test("filtering during a task leaves its stop and progress available and uses the same runner", async () => {
   const app = setup();
   try {

@@ -175,6 +175,28 @@ func TestQuestRouteMarinusCookingUsesTheFishShopEntrance(t *testing.T) {
 	}
 }
 
+func TestQuestRouteMarinusKitchenUsesFixedMarketCounters(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "kitchenroute", 2009, 25, 27)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	for key, y := range map[string]int{"marinus-kitchen-15": 15, "marinus-kitchen-17": 17,
+		"marinus-kitchen-23": 23, "marinus-kitchen-26": 26, "marinus-kitchen-29": 29,
+		"marinus-kitchen-34": 34, "marinus-kitchen-37": 37} {
+		w.QuestRoute(int(c.ID), cl, 51, key)
+		result, ok := find[*proto.QuestRouteResult](cl.take())
+		if !ok || !result.OK || len(result.Segments) == 0 ||
+			result.Segments[len(result.Segments)-1].To != (proto.RoutePoint{Floor: 2009, X: 25, Y: y}) {
+			t.Fatalf("%s: expected a route to the fixed counter: %+v", key, result)
+		}
+	}
+	w.QuestRoute(int(c.ID), cl, 52, "marinus-kitchen-28")
+	if result, ok := find[*proto.QuestRouteResult](cl.take()); !ok || result.OK || result.Message != "未知任务" {
+		t.Fatalf("an unlisted counter must not be routable: %+v", result)
+	}
+}
+
 func TestQuestRouteGeyaShellUsesBothNativeNpcEntrances(t *testing.T) {
 	w, db, _ := setup(t)
 	for _, leg := range []struct {

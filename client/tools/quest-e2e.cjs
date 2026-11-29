@@ -20,6 +20,8 @@ const CASES = {
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
   'marinus-sashimi-poor': {floor:2009,x:25,y:16,gold:689,kind:'marinus-seafood',recipe:'sashimi',rejected:'money'},
   'marinus-roe-no-cook': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',rejected:'cook'},
+  'marinus-fruit-repeat': {floor:2009,x:25,y:28,gold:300,kind:'marinus-archive-recipe',recipe:'marinus-fruit-plate',rounds:2,relogFloor:2009},
+  'marinus-salad-multishop': {floor:2009,x:25,y:24,gold:300,kind:'marinus-archive-recipe',recipe:'marinus-green-salad',rounds:1,relogFloor:2009},
   'assistant-mail-shortcut': {floor:1400,x:70,y:92,kind:'assistant-mail-shortcut'},
   'geya-refill-active': {floor:4000,x:69,y:97,kind:'geya-refill',questState:'进行中',relogFloor:4000},
   'geya-refill-completed': {floor:4000,x:70,y:97,kind:'geya-refill',questState:'已完成',relogFloor:4000},
@@ -72,6 +74,8 @@ const CASES = {
   'stw-ganzo-reverse': {floor:100,x:472,y:296,level:140,kind:'stw-guard-battle',relogFloor:100,
     battleGuard:{npc:[472,297],end:[472,298],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-kinzo-reverse': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,
+    battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
+  'stw-kinzo-archive-dialog': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,archiveNearGuard:true,
     battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
   'stw-ganzo-deny': {floor:100,x:472,y:298,level:140,kind:'stw-guard-deny',
     battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
@@ -879,7 +883,7 @@ async function checkStwGuard(page, trace, def) {
     confirmations:1, ...(guard.poor ? {denied:true} : {destination:guard.destination})};
 }
 
-async function checkBattleGuard(page, trace, def) {
+async function checkBattleGuard(page, trace, def, opts) {
   const {npc,end,enemies}=def.battleGuard;
   await page.waitForFunction(([x,y])=>[...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===x&&a.y===y),npc,{timeout:10000});
   const guardId=await page.evaluate(([x,y])=>[...window.sa.field.actors.values()].find(a=>a.kind==='npc'&&a.x===x&&a.y===y).id,npc);
@@ -895,8 +899,23 @@ async function checkBattleGuard(page, trace, def) {
     assert.ok(await page.evaluate(id=>window.sa.field.actors.has(id),guardId));
     return {guardId,npc,declined:true,dialogReplies:1};
   }
-  const source=`stwguard(${def.floor},${def.x},${def.y})\nwalkpos ${npc[0]},${npc[1]}\nwalkpos ${end[0]},${end[1]}\nend`;
-  assert.deepEqual(await executeFixtureScript(page,source),[1,2,3,4]);
+  let archive;
+  if(def.archiveNearGuard) {
+    const file=opts.archive?.files.find(entry=>entry.group==='stw'&&entry.path.endsWith('/35级（加加---拉多拉回廊）.sec')&&
+      entry.sha256==='3d9cba9ab5f6511660ec95d2dca3dee22b92705e75ea2acc6916438400483aa6');
+    assert.ok(file,'Provide the matching original batch report with --stw-report');
+    const lines=file.lines.filter(line=>line.line>=62&&line.line<=72);
+    assert.equal(lines.length,11);
+    assert.equal(lines[2].source,'对话 飞掉你');
+    const {scanStwScript}=require('./stw-script.ts');
+    const compiled=scanStwScript(['地图 200',...lines.map(line=>line.source),'结束'].join('\n'));
+    assert.ok(compiled.candidate,JSON.stringify(compiled.lines.filter(line=>line.status==='blocked')));
+    assert.deepEqual(await executeCompiledArchive(page,compiled.candidate),compiled.candidate.lines);
+    archive={path:file.path,sha256:file.sha256,sourceLines:[62,72]};
+  } else {
+    const source=`stwguard(${def.floor},${def.x},${def.y})\nwalkpos ${npc[0]},${npc[1]}\nwalkpos ${end[0]},${end[1]}\nend`;
+    assert.deepEqual(await executeFixtureScript(page,source),[1,2,3,4]);
+  }
   const battle=await trace.evt('BattleStart',m=>m.event && !m.watch,30000);
   for (const [name,sprite] of enemies) assert.ok(battle.fighters.some(f=>f.slot>=10&&f.name===name&&f.sprite===sprite),`Missing enemy ${name} (${sprite})`);
   const ended=await trace.evt('BattleEnd',m=>m.result==='win',30000);
@@ -908,12 +927,13 @@ async function checkBattleGuard(page, trace, def) {
   assert.equal(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.id===guardId&&m.button===4).length,1);
   const moves=trace.sent.filter(m=>m.t==='Move');
   assert.ok(moves.some(m=>m.x===def.x&&m.y===def.y),'No ordinary step from guard approach');
-  assert.ok(moves.some(m=>m.x===npc[0]&&m.y===npc[1]),'No ordinary step across guard tile');
+  if(def.archiveNearGuard) assert.ok(moves.length>=2,'No ordinary walking after the guard battle');
+  else assert.ok(moves.some(m=>m.x===npc[0]&&m.y===npc[1]),'No ordinary step across guard tile');
   assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
   assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
   const position=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
   assert.deepEqual(position,{floor:def.floor,x:end[0],y:end[1]});
-  return {guardId,npc,enemies,attacks:attacks.length,battle:'win',guardDisappeared:true,moves:moves.length,destination:position};
+  return {guardId,npc,enemies,attacks:attacks.length,battle:'win',guardDisappeared:true,moves:moves.length,destination:position,...(archive?{archive}:{})};
 }
 
 async function checkFixedWarp(page, trace, def) {
@@ -1422,6 +1442,71 @@ async function checkMarinasSeafood(page,trace,def) {
     returnedMaterial:recipe.items.some(([id])=>id===output.id),goldBefore:def.gold,goldAfter:final.gold??0,result};
 }
 
+async function checkMarinasArchiveRecipe(page,trace,def) {
+  const { marinusCookingRecipes, marinusCookingShops } = require('../src/quest-marinus-recipes.ts');
+  const { confirmedMixProduct } = require('../src/quest-runner.ts');
+  const { isCookingMaterial } = require('../src/items.ts');
+  const { simplified } = require('../src/localization.ts');
+  const recipe = marinusCookingRecipes[def.recipe];
+  let inventory = await trace.evt('Inventory');
+  assert.equal(inventory.gold,def.gold);
+  assert.deepEqual(inventory.items??[],[]);
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  const status = page.locator(questStatus);
+  const resume = pane.getByRole('button',{name:'继续做一份',exact:true});
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill(recipe.title);
+  const start = pane.getByRole('button',{name:`运行${recipe.title}采购与料理`,exact:true});
+  const portions = [];
+  for (let round = 0; round < def.rounds; round++) {
+    const sentAt = trace.sent.length, receivedAt = trace.received.length;
+    const missing = recipe.ingredients.filter(ingredient => !(inventory.items ?? []).some(item => item.id === ingredient.id && isCookingMaterial(item)));
+    const shops = [...new Set(missing.map(ingredient => ingredient.shop))];
+    const orders = shops.flatMap(shop => missing.filter(ingredient => ingredient.shop === shop).map(ingredient => `${ingredient.index}|1`));
+    const expectedGold = inventory.gold - missing.reduce((cost, ingredient) => cost + ingredient.price,0);
+    await (round === 0 ? start : resume).click();
+    await waitFor(async () => {
+      if (await resume.isVisible()) return true;
+      const current = await status.textContent();
+      if (/第\s*\d+\s*行：|失败|超时/.test(current??'')) throw Error(`Archive recipe stopped: ${current}`);
+      return false;
+    },'archive recipe reached its manual pause',60000);
+    const sent = trace.sent.slice(sentAt), received = trace.received.slice(receivedAt);
+    const receipts = received.filter(m => m.t === 'PetSkillResult');
+    assert.equal(receipts.length,1);
+    assert.equal(receipts[0].ok,true);
+    const mixCalls = sent.filter(m => m.t === 'PetSkillUse');
+    assert.equal(mixCalls.length,1);
+    const [mix] = mixCalls;
+    assert.equal(mix.pet??0,0);
+    assert.equal(mix.skill,1);
+    const updates = received.filter(m => m.t === 'Inventory');
+    const beforeMix = updates.at(-2) ?? inventory;
+    const after = updates.at(-1);
+    const slots = mix.data.split('|').map(Number);
+    const selectedIngredients = slots.map(slot => beforeMix.items.find(item => item.slot === slot)?.id).sort();
+    assert.deepEqual(selectedIngredients,recipe.ingredients.map(ingredient => ingredient.id).sort());
+    const output = confirmedMixProduct(beforeMix,after,slots);
+    assert.ok(output,'Missing native cooking output');
+    assert.ok((await status.textContent()).includes(simplified(output.name)));
+    assert.equal(after.gold,expectedGold);
+    assert.deepEqual(sent.filter(m => m.t === 'NpcWindowReply' && m.button === 0).map(m => m.data),orders);
+    assert.deepEqual([...new Set(received.filter(m => m.t === 'ShopWindow').map(m => m.title))],shops.map(shop => marinusCookingShops[shop].title));
+    assert.equal(sent.filter(m => m.t === 'NpcWindowReply' && m.button === 2).length,shops.length);
+    const firstShop = marinusCookingShops[shops[0]];
+    assert.equal(sent.find(m => m.t === 'QuestRouteReq')?.quest,`marinus-kitchen-${firstShop.y}`);
+    await delay(250);
+    assert.equal(trace.sent.filter(m => m.t === 'PetSkillUse').length,round+1);
+    inventory = after;
+    portions.push({output:output.id,shops,gold:inventory.gold});
+  }
+  await pane.getByRole('button',{name:'停止任务'}).click();
+  await status.filter({hasText:'已手动停止任务'}).waitFor();
+  assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+  return {recipe:def.recipe,portions,goldAfter:inventory.gold,finalSlots:movedSlots(inventory)};
+}
+
 const shellCount = message => (message.items ?? []).filter(item => item.id === 2414).reduce((sum,item) => sum + (item.pile ?? 1),0);
 const isGeyaReward = pet => pet.name === '特洛昆' && pet.sprite === 100277 && pet.level === 1;
 async function checkGeyaRefill(page,trace,def) {
@@ -1660,7 +1745,7 @@ async function runCase(id, opts) {
       for (const [slot,id,n] of items) bag[slot] = {id,n};
       itemSql = `,items='${JSON.stringify(bag)}'`;
     }
-    if (def.kind === 'cucumber-juice' || def.kind === 'marinus-seafood') {
+    if (['cucumber-juice','marinus-seafood','marinus-archive-recipe'].includes(def.kind)) {
       const pet = {temp:1, enemy:9, name:'乌力', owner:charId, sprite:100250, lv:1, hp:20,
         vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,def.rejected==='cook'?-1:201,-1,-1,-1,-1,-1], slot:6, limit:140};
       petSql = `,pets='${JSON.stringify({pets:[pet],battle:-1,standby:1,ride:-1})}'`;
@@ -1823,7 +1908,7 @@ async function runCase(id, opts) {
         fixedWarp.verifiedRelog=true;
       }
     } else if (def.kind === 'stw-guard-battle' || def.kind === 'stw-guard-deny') {
-      fightGuard=await checkBattleGuard(page,trace,def);
+      fightGuard=await checkBattleGuard(page,trace,def,opts);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
       if (def.kind === 'stw-guard-battle') {
         await page.close();
@@ -2040,6 +2125,15 @@ async function runCase(id, opts) {
         assert.equal(saved.items[0].id,mix.output.id); assert.equal(saved.items[0].merged,true);
         mix.verifiedRelog=true;
       }
+    } else if (def.kind === 'marinus-archive-recipe') {
+      mix = await checkMarinasArchiveRecipe(page,trace,def);
+      initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      const saved = await trace.evt('Inventory');
+      assert.equal(saved.gold,mix.goldAfter);
+      assert.deepEqual(movedSlots(saved),mix.finalSlots);
+      mix.verifiedRelog = true;
     } else if (def.kind === 'cucumber-juice') {
       mix = await checkCucumberJuice(page, trace, def);
       initialMoves = trace.sent.filter(message => message.t === 'Move').length;

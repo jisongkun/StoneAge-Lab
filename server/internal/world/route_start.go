@@ -1,6 +1,9 @@
 package world
 
 import (
+	"strconv"
+	"strings"
+
 	"sa/server/internal/data"
 	"sa/server/internal/proto"
 )
@@ -160,6 +163,10 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: 37}}
 	case "marinus-sashimi", "marinus-roe":
 		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: 17}}
+	case "marinus-kitchen-15", "marinus-kitchen-17", "marinus-kitchen-23", "marinus-kitchen-26",
+		"marinus-kitchen-29", "marinus-kitchen-34", "marinus-kitchen-37":
+		y, _ := strconv.Atoi(strings.TrimPrefix(quest, "marinus-kitchen-"))
+		goals = []data.RoutePoint{{Floor: 2009, X: 25, Y: y}}
 	case "geya-shell":
 		goals = []data.RoutePoint{{Floor: 20401, X: 11, Y: 13}}
 	case "geya-merchant":

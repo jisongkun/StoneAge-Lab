@@ -535,3 +535,14 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服资料	水中呼吸与扣除耐久	repo:/server/internal/world/itemuse3.go	guide-tear-sea-underwater	ready	本服实现列出海底楼层、扣耐久和鱼鳃草消耗。
 本服资料	水道旧坐标与原生传送对照	repo:/client/tools/stw-undersea-warps.ts	guide-tear-sea-underwater	ready	对照原档前后路点和同层水道，保留历史原行。
 本服浏览器抽查	海底七处水道的落点与重登	repo:/client/tools/quest-e2e.cjs	guide-tear-sea-underwater	ready	隔离角色从原档起点走到地图 817（366,210）。
+本服配置	家族管理员位置	repo:/gamedata/npc/family/familyman.create	guide-family-foundation,guide-family-join-management	ready
+本服配置	家族管理员历史说明	repo:/gamedata/npc/family/familyman.conf	guide-family-foundation,guide-family-join-management	ready
+本服实现	家族成员、人数与成立标记	repo:/server/internal/world/family.go	guide-family-foundation,guide-family-join-management,guide-family-manor-application	ready
+本服实现	创建、申请、审核与银行	repo:/server/internal/world/familycmd.go	guide-family-foundation,guide-family-join-management,guide-family	ready
+本服配置	家族成立默认费用	repo:/server/internal/world/rules.go	guide-family-foundation	ready
+本服实现	家族据点申请与坐标	repo:/server/internal/world/manor.go	guide-family-manor-application	ready
+本服实现	家族布告栏	repo:/server/internal/world/fmdengon.go	guide-family-manor-application	ready
+客户端实现	家族界面	repo:/client/src/family.ts	guide-family-foundation,guide-family-join-management,guide-family-manor-application	ready
+本服配置	家族银行管理员位置	repo:/gamedata/npc/family/bankman.create	guide-family	ready
+本服实现	银行管理员权限	repo:/server/internal/world/npcs2.go	guide-family	ready
+本服定向测试	家族成立、审核、银行与庄园	repo:/server/internal/world/family_test.go	guide-family-foundation,guide-family-join-management,guide-family-manor-application,guide-family	ready

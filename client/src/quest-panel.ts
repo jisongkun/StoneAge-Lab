@@ -12,6 +12,7 @@ import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marina
 import { generatedTravelRoutes } from "./quest-generated-travel.ts";
 import { jajaTamtamCandidates, samgirLoveTreeCandidates, samgirWhiteWolfCandidates, windManorCandidates, sigEdenCandidates } from "./quest-stw-routes.ts";
 import { cookingRecipes, cookingResult, planCooking, runCooking } from "./quest-cucumber-juice.ts";
+import { marinusCookingRecipes, marinusCookingShops } from "./quest-marinus-recipes.ts";
 import { runGeyaShell, runGeyaCollectShells } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { runLumber, type LumberRoute } from "./quest-lumber.ts";
@@ -49,10 +50,14 @@ const travelGoals = Object.fromEntries(
 ) as Record<TravelPreset, RoutePoint[]>;
 
 type CookingPreset = keyof typeof cookingRecipes;
+type ArchivedCookingPreset = keyof typeof marinusCookingRecipes;
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | ArchivedCookingPreset>
+  | `marinus-kitchen-${number}` | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
+const isCookingPreset = (quest: QuestPreset): quest is CookingPreset => Object.hasOwn(cookingRecipes, quest);
+const isArchivedCookingPreset = (quest: CookingPreset): quest is ArchivedCookingPreset => Object.hasOwn(marinusCookingRecipes, quest);
 
 const fishingSpots = {
   rod: { label: "杰洛磨树", tiles: [{ floor: 200, x: 390, y: 273 }, { floor: 200, x: 391, y: 273 }], enemies: [{ name: "杰洛磨树", sprite: 100468 }] },
@@ -63,6 +68,16 @@ export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
   aliases: readonly string[]; locations: readonly string[]; rewards: readonly string[];
 }
+
+const archiveCookingTasks = (Object.keys(marinusCookingRecipes) as ArchivedCookingPreset[]).map(id => {
+  const recipe = marinusCookingRecipes[id];
+  const title = `${recipe.title}采购与料理`;
+  const cost = recipe.ingredients.reduce((total, ingredient) => total + ingredient.price, 0);
+  const shops = [...new Set(recipe.ingredients.map(ingredient => marinusCookingShops[ingredient.shop].title))];
+  return {id, title, action:`运行${title}`, name:title, category:"料理", aliases:[recipe.title],
+    locations:["玛丽娜丝渔村", "渔村便利商店", ...shops], rewards:[recipe.title],
+    summary:`需要会料理的宠物。缺料时按单份购买，最多花 ${cost} 石币。每份完成后可继续，产物以本服为准。`};
+});
 
 // 这是玩家入口的唯一清单：每一项都对应下方同一个预装任务执行器。
 export const runnableTasks = [
@@ -105,6 +120,7 @@ export const runnableTasks = [
   { id: "marinus-roe", title: "青鱼子采购与料理", action: "运行青鱼子采购与料理", name: "青鱼子采购与料理", category: "料理",
     aliases: ["青鱼子", "鱼和蛋"], locations: ["玛丽娜丝渔村", "渔村便利商店", "鱼店", "肉店"], rewards: ["青鱼子"],
     summary: "需要会料理的宠物。缺料时去渔村鱼店和肉店，按单份采购高级鱼和高级的蛋，最多花 175 石币。完成后显示实际产物。" },
+  ...archiveCookingTasks,
   { id: "geya-collect-shells", title: "卡鲁它那领贝壳", action: "运行卡鲁它那领贝壳", name: "卡鲁它那领贝壳", category: "南岛",
     aliases: ["领取贝壳", "商人贝壳", "不可思议的贝壳"], locations: ["卡鲁它那村"], rewards: ["不可思议的贝壳"],
     summary: "哥亚山贝壳委托进行中时补到两枚。委托已完成且没有贝壳时补领一枚。" },
@@ -333,7 +349,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let active: AbortController | null = null;
   let activeQuest: QuestPreset | null = null;
   let activeTrial: QuestTrial | null = null;
-  let inventoryTrial = false;
+  let bagInput = false;
   let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
@@ -362,9 +378,6 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
     scenic: [scenicStart],
     ...travelGoals,
-    "cucumber-juice": [cookingRecipes["cucumber-juice"].entrance],
-    "marinus-sashimi": [cookingRecipes["marinus-sashimi"].entrance],
-    "marinus-roe": [cookingRecipes["marinus-roe"].entrance],
     "geya-shell": [{ floor: 20401, x: 11, y: 13 }],
     "geya-merchant": [{ floor: 4000, x: 70, y: 97 }],
     "geya-letter": [{ floor: 20401, x: 13, y: 11 }],
@@ -386,8 +399,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let resumePending: (() => void) | undefined;
   const resume = button("继续任务", () => resumePending?.());
   resume.hidden = true;
-  function requestResume(signal: AbortSignal, message?: string): Promise<void> {
+  function requestResume(signal: AbortSignal, message?: string, label = "继续任务"): Promise<void> {
     status.textContent = message ? simplified(message) : "脚本已暂停，请完成当前操作后继续。";
+    resume.textContent = label;
     resume.hidden = false;
     return new Promise((resolve, reject) => {
       const cleanup = () => { resume.hidden = true; resumePending = undefined; signal.removeEventListener("abort", abort); };
@@ -472,7 +486,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     active = controller;
     activeQuest = typeof selection === "string" ? selection : null;
     activeTrial = typeof selection === "string" ? null : selection;
-    inventoryTrial = !!activeTrial && isInventoryTrial(activeTrial);
+    bagInput = !!activeTrial && isInventoryTrial(activeTrial);
     for (const startButton of starts) startButton.disabled = true;
     current.textContent = typeof selection === "string" ? `正在执行：${names[selection]}` : `正在试运行：${simplified(selection.title)}`;
     printed = [];
@@ -527,8 +541,6 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       let port = open();
       activePort = port;
       const combatQuest = quest === "lumber" || quest === "fishing" || quest === "bandit";
-      const cooking = Object.hasOwn(cookingRecipes, quest) ? cookingRecipes[quest as CookingPreset] : undefined;
-      const canCookHere = cooking && planCooking(cooking, port.view()).missing.length === 0;
       const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
         : quest === "herb" ? { floor: herbQuest.startFloor, script: herbQuestScript } : null;
       let expectedItemSource: string | null = null;
@@ -546,7 +558,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (!route.ok) throw new Error(route.message || "没有可用路线");
           const goal = anchors[route.candidate];
           const endpoint = route.segments.at(-1)?.to ?? route.origin;
-          if ((traffic || cooking || quest === "geya" || quest === "geya-collect-shells" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
+          if ((traffic || isCookingPreset(quest) || quest === "geya" || quest === "geya-collect-shells" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
           status.textContent = "正在前往任务入口…";
           await runQuestRoute(route.segments, route.origin, port, controller.signal);
           const arrived = port.view();
@@ -561,6 +573,29 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           activePort = port;
         }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; }, combatQuest ? 64 : 3);
         return candidate;
+      }
+      if (isCookingPreset(quest)) {
+        const recipe = cookingRecipes[quest];
+        const repeat = isArchivedCookingPreset(quest);
+        do {
+          const firstMissing = planCooking(recipe, port.view()).missing[0];
+          const entrance = repeat && firstMissing
+            ? {floor:2009, x:marinusCookingShops[firstMissing.shop].x, y:marinusCookingShops[firstMissing.shop].y}
+            : recipe.entrance;
+          if (firstMissing) {
+            const route = repeat ? `marinus-kitchen-${entrance.y}` as const : quest;
+            await visit(route, [entrance]);
+          }
+          const product = await runCooking({...recipe, entrance}, port, controller.signal, message => { status.textContent = message; });
+          status.textContent = cookingResult(recipe, product);
+          if (repeat) {
+            bagInput = true;
+            try {
+              await requestResume(controller.signal, `${status.textContent}。整理背包后可继续做一份。`, "继续做一份");
+            } finally { bagInput = false; }
+          }
+        } while (repeat);
+        return;
       }
       if (quest === "geya" || quest === "geya-collect-shells") {
         const actions = {
@@ -634,22 +669,15 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         } finally { fights.stop(); }
         return;
       }
-      if (!canCookHere) {
-        const entrance = fromYayoi ? "friendship-yayoi" : quest;
-        const candidate = await visit(entrance, goals[entrance], () => {
-          const state = host.adultState();
-          if (!state) throw new Error("还未收到角色状态");
-          if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
-          if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
-          if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
-        });
-        if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script, Object.hasOwn(generatedTravelRoutes, quest) ? {archiveTravel:true} : undefined);
-      }
-      if (cooking) {
-        const product = await runCooking(cooking, port, controller.signal, message => { status.textContent = message; });
-        status.textContent = cookingResult(cooking, product);
-        return;
-      }
+      const entrance = fromYayoi ? "friendship-yayoi" : quest;
+      const candidate = await visit(entrance, goals[entrance], () => {
+        const state = host.adultState();
+        if (!state) throw new Error("还未收到角色状态");
+        if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
+        if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
+        if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
+      });
+      if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script, Object.hasOwn(generatedTravelRoutes, quest) ? {archiveTravel:true} : undefined);
       if (!program) {
         const state = host.adultState();
         const view = port.view();
@@ -697,7 +725,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       active = null;
       activeQuest = null;
       activeTrial = null;
-      inventoryTrial = false;
+      bagInput = false;
       activePort = null;
       for (const startButton of starts) startButton.disabled = false;
       current.textContent = "当前没有运行中的任务";
@@ -705,7 +733,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     }
   }
 
-  return { cancel, startPreset, allowsBagInput: () => inventoryTrial && !active?.signal.aborted, companionSnapshot() {
+  return { cancel, startPreset, allowsBagInput: () => bagInput && !active?.signal.aborted, companionSnapshot() {
     return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? activeTrial?.id ?? "", tasks: companionTasks };
   }, partyChanged() {
     if (activeTrial && host.inParty()) {

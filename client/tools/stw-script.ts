@@ -328,6 +328,30 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     if (commands.some((c, i) => i !== labelIndex && i !== branchIndex && c?.[2]?.includes(label))) return undefined;
     return { position, skipped: [itemIndex, branchIndex, promptIndex, pauseIndex, labelIndex] };
   };
+  // These original routes turn off escape before accepting the same Ganzo
+  // fight. Keep that setting in order and match the complete old dialog.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || !["飞掉你", "看我飞掉你"].includes(match[2] ?? "")) continue;
+    let position = previousAction(index);
+    const direction = commands[position]?.[1] === "人物方向" ? commands[position]?.[2] : undefined;
+    if (direction !== undefined) position = previousAction(position);
+    const dialog = nextAction(index), cancel = nextAction(dialog), click = nextAction(cancel);
+    if (commands[dialog]?.[1] !== "对话框" || commands[dialog][2] || !isAction(cancel, "取消", "自动逃跑")) continue;
+    const after = nextAction(click);
+    const restoreFirst = isAction(after, "设定", "自动逃跑");
+    const walk = restoreFirst ? nextAction(after) : after;
+    const restore = restoreFirst ? after : nextAction(walk);
+    const expected = match[2] === "飞掉你" && direction === "南" &&
+      (isAction(click, "左按", "244 315") || isAction(click, "左按", "249 308")) && !restoreFirst ||
+      match[2] === "看我飞掉你" && direction === undefined && isAction(click, "左按", "253 312") && restoreFirst;
+    const guard = guardAt(position, walk);
+    if (!expected || !guard || guard.floor !== "200" || guard.x !== 479 || guard.y !== 506 ||
+        !isAction(walk, "坐标", "479 508") || !isAction(restore, "设定", "自动逃跑") ||
+        flagBranchAfter(walk) || flagBranchAfter(restore)) continue;
+    combinedLines.add(index);
+    combinedLines.add(dialog);
+    gateLines.set(click, "stwguard(200,479,506)");
+  }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] === "二步") {
       // The two archived Ab cave variants have a walkable native detour to
@@ -410,6 +434,21 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
         combinedLines.add(click);
       }
     }
+  }
+  // This entrance also appears after a multi-branch label in the archived
+  // route. The native action checks floor 200 and the exact tile at runtime,
+  // so a different branch cannot cause an interaction on another map.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "我要进去") continue;
+    const turn = previousAction(index), position = previousAction(turn);
+    const dialog = nextAction(index), click = nextAction(dialog), destination = nextAction(click);
+    const floor = floorPastVerifiedGuard(position);
+    if (!isAction(position, "坐标", "359 672") || !isAction(turn, "人物方向", "北") ||
+        floor !== undefined && floor !== "200" || commands[dialog]?.[1] !== "对话框" || commands[dialog][2] ||
+        !isAction(click, "左按", "248 311") || !isAction(destination, "地图", "21001") || flagBranchAfter(destination)) continue;
+    gateLines.set(index, "stwwarp(200,359,672)");
+    combinedLines.add(dialog);
+    combinedLines.add(click);
   }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;
