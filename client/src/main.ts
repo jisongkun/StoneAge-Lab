@@ -801,6 +801,9 @@ class FieldScreen implements Screen {
         this.menus.ai.show(selfStatus?.name ?? "");
         break;
       case "petWindow": this.menus.togglePets(); break;
+      case "mailWindow":
+        if (!this.menus.mail.open) this.menus.toggleMail();
+        break;
     }
     return true;
   }

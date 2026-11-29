@@ -12,7 +12,7 @@ import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marina
 import { generatedTravelRoutes } from "./quest-generated-travel.ts";
 import { jajaTamtamCandidates, samgirLoveTreeCandidates, samgirWhiteWolfCandidates, windManorCandidates, sigEdenCandidates } from "./quest-stw-routes.ts";
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
-import { runGeyaShell } from "./quest-geya-shell.ts";
+import { runGeyaShell, runGeyaCollectShells } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { runLumber, type LumberRoute } from "./quest-lumber.ts";
 import { farmLumber, lumberGatheringSpot } from "./quest-lumber-farm.ts";
@@ -48,10 +48,10 @@ const travelGoals = Object.fromEntries(
   Object.entries(travelPresets).map(([key, route]) => [key, route.candidates.map(candidate => candidate.start)]),
 ) as Record<TravelPreset, RoutePoint[]>;
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit" | TravelPreset;
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | TravelPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
 
 const fishingSpots = {
   rod: { label: "杰洛磨树", tiles: [{ floor: 200, x: 390, y: 273 }, { floor: 200, x: 391, y: 273 }], enemies: [{ name: "杰洛磨树", sprite: 100468 }] },
@@ -98,6 +98,9 @@ export const runnableTasks = [
   { id: "cucumber-juice", title: "小黄瓜汁采购与料理", action: "运行小黄瓜汁采购与料理", name: "小黄瓜汁采购与料理", category: "料理",
     aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
     summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
+  { id: "geya-collect-shells", title: "卡鲁它那领贝壳", action: "运行卡鲁它那领贝壳", name: "卡鲁它那领贝壳", category: "南岛",
+    aliases: ["领取贝壳", "商人贝壳", "不可思议的贝壳"], locations: ["卡鲁它那村"], rewards: ["不可思议的贝壳"],
+    summary: "哥亚山贝壳委托进行中时补到两枚。委托已完成且没有贝壳时补领一枚。" },
   { id: "geya", title: "哥亚山小猪传情", action: "运行哥亚山小猪传情", name: "哥亚山小猪传情", category: "南岛",
     aliases: ["哥亚山的贝壳委托", "哥亚山小猪传情任务(一)", "哥亚山小猪传情任务(二)", "哥亚山洞窟"],
     locations: ["哥亚山洞窟", "卡鲁它那村"], rewards: ["特洛昆", "红玉的手环", "不可思议的贝壳"],
@@ -534,7 +537,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (!route.ok) throw new Error(route.message || "没有可用路线");
           const goal = anchors[route.candidate];
           const endpoint = route.segments.at(-1)?.to ?? route.origin;
-          if ((traffic || quest === "geya" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
+          if ((traffic || quest === "geya" || quest === "geya-collect-shells" || combatQuest) && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
           status.textContent = "正在前往任务入口…";
           await runQuestRoute(route.segments, route.origin, port, controller.signal);
           const arrived = port.view();
@@ -550,7 +553,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; }, combatQuest ? 64 : 3);
         return candidate;
       }
-      if (quest === "geya") {
+      if (quest === "geya" || quest === "geya-collect-shells") {
         const actions = {
           quests: () => host.adultState()?.quests ?? [],
           view: () => port.view(),
@@ -558,6 +561,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           verify: (condition: () => boolean) => host.verifyTaskState(controller.signal, condition),
           notice: (message: string) => { status.textContent = message; },
         };
+        if (quest === "geya-collect-shells") {
+          const count = await runGeyaCollectShells(actions, controller.signal);
+          status.textContent = `当前持有不可思议的贝壳 ×${count}`;
+          return;
+        }
         const completed = (id: number) => actions.quests().some(entry => entry.id === id && entry.state === "已完成");
         if (completed(6) && completed(7)) throw new Error("该角色已完成哥亚山小猪传情");
         if (!completed(6)) await runGeyaShell(actions, controller.signal, !completed(7));

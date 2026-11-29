@@ -226,3 +226,9 @@ test('STW warp retry browser scenarios are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('Geya shell refill browser scenarios are opt-in', () => {
+  const cases=['geya-refill-active','geya-refill-completed','geya-refill-no-quest','assistant-mail-shortcut'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

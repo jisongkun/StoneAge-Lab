@@ -148,6 +148,17 @@ test("the cucumber juice recipe is searchable and has a one-click run action", (
   } finally { app.restore(); }
 });
 
+test("the shell collection preset is discoverable independently of finishing the quest", () => {
+  const app = setup();
+  try {
+    const search = app.find("搜索任务");
+    search.value = "卡鲁它那领贝壳";
+    search.dispatch("input");
+    assert.equal(app.titles()[0], "卡鲁它那领贝壳");
+    assert.ok(app.find("运行卡鲁它那领贝壳"));
+  } finally { app.restore(); }
+});
+
 test("the Geya shell errand is searchable by its original quest title", () => {
   const app = setup();
   try {

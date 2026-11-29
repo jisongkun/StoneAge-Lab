@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runGeyaShell } from "../src/quest-geya-shell.ts";
+import { runGeyaShell, runGeyaCollectShells } from "../src/quest-geya-shell.ts";
 import type { InvItem, PetInfo, QuestEntry, S2CNpcWindow } from "../src/proto.gen.ts";
 import type { QuestPort, QuestView } from "../src/quest-runner.ts";
 
@@ -29,7 +29,7 @@ function game(start: "fresh" | "active" | "done" = "fresh", items: InvItem[] = [
       if (stage === 0) state = "进行中";
       if (stage === 1) {
         const current = view.inventory!.items;
-        const missing = 2 - current.filter(i => i.id === 2414).length;
+        const missing = (state === "已完成" ? 1 : 2) - current.filter(i => i.id === 2414).length;
         const added: InvItem[] = [];
         for (let slot = 9; added.length < missing; slot++) if (!current.some(i => i.slot === slot)) added.push(item(slot, 2414));
         view = {...view, inventory: {...view.inventory!, items: [...current, ...added]}};
@@ -80,5 +80,60 @@ test("completed quests and insufficient bag or pet space do not start travel", a
 test("a fresh character reserves space for the letter leg before taking either task", async () => {
   const g = game("fresh", Array.from({length: 43}, (_, i) => item(i+9,100)));
   await assert.rejects(runGeyaShell(g.host, new AbortController().signal, true), /背包空位/);
+  assert.deepEqual(g.visited, []);
+});
+
+
+test("collects only the missing shells for active and completed quests without changing quest state", async () => {
+  for (const [status, initial, expected] of [["active", 0, 2], ["active", 1, 2], ["done", 0, 1]] as const) {
+    const g = game(status, Array.from({length: initial}, (_, i) => item(9+i, 2414)), Array.from({length: 5}, (_, slot) => ({...reward, slot})));
+    const before = g.host.quests()[0].state;
+    assert.equal(await runGeyaCollectShells(g.host, new AbortController().signal), expected);
+    assert.equal(g.host.view().inventory!.items.filter(i => i.id === 2414).length, expected);
+    assert.equal(g.host.quests()[0].state, before);
+    assert.deepEqual(g.visited, ["geya-merchant"]);
+  }
+});
+
+test("already sufficient shells require no travel or interaction", async () => {
+  for (const [status, initial] of [["active", 2], ["done", 1], ["done", 2]] as const) {
+    const g = game(status, Array.from({length: initial}, (_, i) => item(9+i, 2414)));
+    assert.equal(await runGeyaCollectShells(g.host, new AbortController().signal), initial);
+    assert.deepEqual(g.visited, []);
+  }
+});
+
+test("collection rejects unstarted quests and insufficient bag space before travelling", async () => {
+  for (const g of [game("fresh"), game("active", Array.from({length: 44}, (_, i) => item(i+9, 100))), game("done", Array.from({length: 45}, (_, i) => item(i+9, 100)))]) {
+    await assert.rejects(runGeyaCollectShells(g.host, new AbortController().signal));
+    assert.deepEqual(g.visited, []);
+  }
+});
+
+
+test("collection refuses a quest or inventory change while travelling", async () => {
+  for (const kind of ["quest", "inventory"] as const) {
+    const g = game("active");
+    const host = {...g.host, goto: async (destination: "geya-shell" | "geya-merchant") => {
+      const port = await g.host.goto(destination);
+      if (kind === "quest") host.quests = () => [{id: 6, state: "已完成"} as QuestEntry];
+      else host.view = () => ({...g.host.view(), inventory: {...g.host.view().inventory!, items: [item(9, 2414), item(10, 2414)]}});
+      return port;
+    }};
+    await assert.rejects(runGeyaCollectShells(host, new AbortController().signal), /已变化/);
+    assert.equal(g.host.view().inventory!.items.length, 0);
+  }
+});
+
+test("collection requires a confirmed server result", async () => {
+  const g = game("active");
+  await assert.rejects(runGeyaCollectShells({...g.host, verify: async () => false}, new AbortController().signal), /尚未确认/);
+});
+
+
+test("shell collection does not require a pet snapshot or pet space", async () => {
+  const g = game("active", [item(9, 2414), item(10, 2414)]);
+  const host = {...g.host, view: () => ({...g.host.view(), pets: null})};
+  assert.equal(await runGeyaCollectShells(host, new AbortController().signal), 2);
   assert.deepEqual(g.visited, []);
 });

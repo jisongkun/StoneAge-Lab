@@ -503,3 +503,10 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	席格挑战的黑旗与战后落点	repo:/gamedata/npc/add80/eden1/zoo2/event83_18.arg	quest-mission-v30-001	needs-check	战后消耗与传送由 NPCEnemy 原生处理。
 本服配置	伊甸地下通道黑旗掉落	repo:/gamedata/battle/enemy1.txt	quest-mission-v30-001	needs-check	不良少年 A 的战利品配置，结合 encount 和 group1 核对楼层。
 本服浏览器抽查	伊甸地下通道实际原档跑图	repo:/client/tools/quest-e2e.cjs	quest-mission-v30-001	ready	验证三个换图、终点与重登。
+本服资料	不可思议的贝壳物品和宠邮许可	repo:/gamedata/item/itemset6.txt	quest-mission-v182-003	needs-check	编号 2414 的携带许可为静态配置，跨角色交付待实测。
+本服资料	名片、普通邮件与宠物邮件实现	repo:/server/internal/world/addressbook.go	quest-mission-v182-003	needs-check	名片及宠邮条件以本服实现为准，带物宠邮尚待端到端验证。
+本服资料	名片交换与普通邮件测试	repo:/server/internal/world/addressbook_test.go	quest-mission-v182-003	ready	覆盖交换、文字邮件和离线收信，不代表宠邮已测。
+本服资料	邮件窗口与附物选择	repo:/client/src/mail.ts	quest-mission-v182-003	needs-check	界面操作来自本服代码，带物宠邮尚待浏览器验证。
+本服资料	哥亚山贝壳委托	repo:/gamedata/npc/jaruga/event/event06_1	quest-mission-v182-003	ready	与弥生日美子是不同的取得途径。
+本服浏览器抽查	卡鲁它那补领贝壳与重登	repo:/client/tools/quest-e2e.cjs	quest-mission-v182-019	ready	普通角色验证进行中领取两枚和委托完成后补领一枚。
+本服双角色抽查	宠物邮件的贝壳送达及归返	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v182-003	ready	两个隔离角色验证道具到账和宠物自然归返。

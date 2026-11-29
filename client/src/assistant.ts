@@ -22,7 +22,7 @@ export function verifiedKnowledgePreset(id: string): QuestPreset | null {
 
 type AssistantMode = "loading" | "login" | "map" | "battle";
 type Switch = "encounter" | "autoBattle" | "quickBattle" | "capture" | "sound";
-export type AssistantAction = Switch | "battleSettings" | "gameSettings" | "petWindow" | "map" | "pickUp";
+export type AssistantAction = Switch | "battleSettings" | "gameSettings" | "petWindow" | "mailWindow" | "map" | "pickUp";
 export type AssistantState = Record<Switch, boolean> & { mode: AssistantMode; canAct: boolean };
 
 const MODES: Record<AssistantMode, string> = {
@@ -152,7 +152,7 @@ export function mountAssistant(run: (action: AssistantAction) => boolean, openKn
     const value = button.querySelector(".switch-value");
     button.addEventListener("click", () => {
       if (!run(action)) return;
-      if (action === "battleSettings" || action === "gameSettings" || action === "petWindow" || action === "map") {
+      if (action === "battleSettings" || action === "gameSettings" || action === "petWindow" || action === "mailWindow" || action === "map") {
         closeDrawer(false);
         canvas.focus({ preventScroll: true });
       }

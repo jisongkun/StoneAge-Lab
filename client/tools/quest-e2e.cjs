@@ -13,6 +13,10 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'assistant-mail-shortcut': {floor:1400,x:70,y:92,kind:'assistant-mail-shortcut'},
+  'geya-refill-active': {floor:4000,x:69,y:97,kind:'geya-refill',questState:'进行中',relogFloor:4000},
+  'geya-refill-completed': {floor:4000,x:70,y:97,kind:'geya-refill',questState:'已完成',relogFloor:4000},
+  'geya-refill-no-quest': {floor:4000,x:70,y:97,kind:'geya-refill'},
   'stw-implicit-warp-airline': {floor:5540,x:594,y:467,kind:'stw-implicit-warp-airline',relogFloor:5570},
   'stw-warp-retry': {floor:10004,x:26,y:27,kind:'stw-warp-retry',relogFloor:10005},
   'stw-warp-wrong-floor': {floor:10004,x:25,y:28,kind:'stw-warp-wrong-floor'},
@@ -1223,6 +1227,36 @@ async function checkCucumberJuice(page, trace, def) {
 
 const shellCount = message => (message.items ?? []).filter(item => item.id === 2414).reduce((sum,item) => sum + (item.pile ?? 1),0);
 const isGeyaReward = pet => pet.name === '特洛昆' && pet.sprite === 100277 && pet.level === 1;
+async function checkGeyaRefill(page,trace,def) {
+  assert.equal(shellCount(await trace.evt('Inventory')),0);
+  assert.equal((await trace.evt('QuestLog')).quests?.find(q=>q.id===6)?.state,def.questState);
+  await page.locator('#assistant-tab-tasks').click();
+  const pane=page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill('卡鲁它那领贝壳');
+  await pane.getByRole('button',{name:'运行卡鲁它那领贝壳',exact:true}).click();
+  const status=page.locator(questStatus);
+  if(!def.questState) {
+    await status.filter({hasText:'请先接取哥亚山贝壳委托'}).waitFor({timeout:10000});
+    assert.ok(!trace.sent.some(m=>['Move','Talk','NpcWindowReply','QuestRouteReq'].includes(m.t)));
+    return {blockedWithoutQuest:true,shells:0};
+  }
+  const expected=def.questState==='进行中'?2:1;
+  await status.filter({hasText:`当前持有不可思议的贝壳 ×${expected}`}).waitFor({timeout:30000});
+  const inventory=await trace.evt('Inventory',m=>shellCount(m)===expected);
+  assert.equal(shellCount(inventory),expected);
+  const request=trace.sent.find(m=>m.t==='QuestRouteReq'&&m.quest==='geya-merchant');
+  assert.ok(request,'Missing merchant route request');
+  const route=await trace.evt('QuestRouteResult',m=>m.request===request.request);
+  assert.equal(route.ok,true,route.message);
+  assert.deepEqual(route.origin,{floor:def.floor,x:def.x,y:def.y});
+  assert.deepEqual(route.segments?.at(-1)?.to??route.origin,{floor:4000,x:70,y:97});
+  if(def.x!==70||def.y!==97) assert.ok(trace.sent.some(m=>m.t==='Move'),'The role did not walk to the merchant');
+  assert.equal(trace.received.findLast(m=>m.t==='QuestLog')?.quests?.find(q=>q.id===6)?.state,def.questState);
+  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply').map(m=>m.button),[4,1]);
+  assert.ok(!trace.sent.some(m=>['GmCommand','PetMail','MailSend'].includes(m.t)));
+  return {state:def.questState,shells:expected};
+}
+
 async function checkGeya(page, trace, def) {
   assert.equal(shellCount(await trace.evt('Inventory')),0);
   assert.ok(!(await trace.evt('QuestLog')).quests?.some(quest => quest.id === 6));
@@ -1392,7 +1426,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -1458,9 +1492,10 @@ async function runCase(id, opts) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}${def.kind === 'abu-water-purchase-probe' ? ',mp=0' : ''}`;
       const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
+      const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
-      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${geyaEventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
       const observerId = await seedCharacter(url,observer);
@@ -1478,11 +1513,37 @@ async function runCase(id, opts) {
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
     await context.routeWebSocket(u => u.hostname !== '127.0.0.1' || Number(u.port) !== port, ws => ws.close());
     page = await context.newPage(); trace = traceSocket(page, errors, port);
+    if(def.kind==='assistant-mail-shortcut') {
+      await page.setViewportSize({width:900,height:600});
+      await page.goto(url);
+      await page.waitForFunction(()=>window.sa?.screen.constructor.name==='LoginScreen');
+      assert.ok(await page.locator('#assistant-pets [data-assistant-action="mailWindow"]').isDisabled());
+    }
     await login(page,url,trace,def.floor,user,gather ? 65 : 87);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind==='stw-implicit-warp-airline') {
+    if (def.kind==='assistant-mail-shortcut') {
+      await page.locator('#assistant-open').click();
+      await page.locator('#assistant-tab-pets').click();
+      const shortcut=page.getByRole('button',{name:'名片与宠物邮件',exact:true});
+      assert.ok(await shortcut.isEnabled());
+      await shortcut.click();
+      await page.waitForFunction(()=>window.sa?.screen?.menus?.mail?.open===true);
+      assert.equal(await page.locator('#assistant').isHidden(),true);
+      assert.ok(!trace.sent.some(m=>['PetMail','MailSend','CardExchange','CardDelete'].includes(m.t)));
+      npc={shortcut:'名片与宠物邮件',disabledBeforeLogin:true,opened:true,drawerClosed:true,noOutboundMail:true};
+    } else if (def.kind==='geya-refill') {
+      geyaRefill=await checkGeyaRefill(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if(def.relogFloor !== undefined) {
+        await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.equal(shellCount(await trace.evt('Inventory')),geyaRefill.shells);
+        assert.equal((await trace.evt('QuestLog')).quests?.find(q=>q.id===6)?.state,def.questState);
+        geyaRefill.verifiedRelog=true;
+      }
+    } else if (def.kind==='stw-implicit-warp-airline') {
       archiveStw=await checkImplicitAirlineWarp(page,trace,opts);
       initialMoves=archiveStw.moves;
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
@@ -1952,6 +2013,7 @@ async function runCase(id, opts) {
       ...(turn ? {turn} : {}),
       ...(mix ? {mix} : {}),
       ...(geya ? {geya} : {}),
+      ...(geyaRefill ? {geyaRefill} : {}),
       ...(lumber ? {lumber} : {}),
       ...(fishing ? {fishing} : {}),
       ...(bandit ? {bandit} : {}),
