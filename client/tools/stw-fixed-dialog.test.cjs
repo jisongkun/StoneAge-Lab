@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {scanStwScript} = require('./stw-script.ts');
+
+const examples = [
+  ['地图 31705\n坐标 25 9\n延迟 500\n对话 芝麻番茄西瓜~~~~~开\n延迟 500\n对话框 你得到了\n延迟 500\n左按 259 316\n地图 31706\n结束', 31705, 25, 8, '你得到了我们的秘宝'],
+  ['地图 40\n坐标 2 8\n人物方向 西\n对话 我要过去 9\n延迟 300\n对话框\n延迟 300\n左按 237 310\n延迟 300\n地图 31401\n结束', 40, 1, 8, '这里是通往萨伊那斯岛的海底通路。'],
+  ['地图 30606\n坐标 28 9\n人物方向 东\n对话 我要进去 6\n对话框\n左按 237 311\n地图 30601\n结束', 30606, 29, 9, '呱呱呱呱呱？'],
+];
+
+test('fixed map guards compile to a fresh targeted NPC dialog and affirmative reply', () => {
+  for (const [source, floor, x, y, text] of examples) {
+    const result = scanStwScript(source);
+    assert.ok(result.candidate, JSON.stringify(result.lines.filter(l => l.status === 'blocked')));
+    const steps = result.candidate.steps;
+    const dir = steps.findIndex(s => s.kind === 'dir');
+    assert.deepEqual(steps[dir], {kind:'dir',x,y});
+    assert.deepEqual(steps[dir-1], {kind:'waitmap',floor,timeout:5000});
+    const wait = steps.find(s => s.kind === 'waitdlg');
+    assert.equal(wait.match, text);
+    assert.ok(steps.some(s => s.kind === 'button' && s.choice === 'YES'));
+  }
+});
+
+test('guard dialogs remain blocked when the map, trigger, dialog or answer differs', () => {
+  const source = examples[0][0];
+  for (const changed of [
+    source.replace('地图 31705','地图 31704'),
+    source.replace('坐标 25 9','坐标 26 9'),
+    source.replace('芝麻番茄西瓜~~~~~开','你好'),
+    source.replace('对话框 你得到了','对话框 其他'),
+    source.replace('左按 259 316','左按 260 316'),
+    source.replace('地图 31706','地图 31707'),
+    source.replace('地图 31706','地图 31706\n错误跳转 目标\n标记 目标'),
+  ]) assert.equal(scanStwScript(changed).candidate, undefined, changed);
+});
+
+test('an unknown floor at a labeled approach remains blocked before any walk', () => {
+  const source = examples[1][0].replace('地图 40\n', '地图 40\n标记 门口\n');
+  assert.equal(scanStwScript(source).candidate, undefined);
+});
+
+test('verified warp branch establishes the guard floor before the approach walks', () => {
+  const source = '地图 31301\n标记 重试\n切换地图 10 103\n地图 40\n错误跳转 重试\n坐标 11 3\n坐标 8 5\n' +
+    examples[1][0].split('\n').slice(1).join('\n');
+  const warps = new Map([['31301,10,103',{floor:40,x:12,y:1}]]);
+  const result = scanStwScript(source, warps);
+  assert.ok(result.candidate, JSON.stringify(result.lines.filter(l => l.status === 'blocked')));
+  const steps = result.candidate.steps;
+  const firstWalk = steps.findIndex(s => s.kind === 'walk');
+  assert.equal(steps[firstWalk-1].kind, 'stwWarpBranch');
+  assert.equal(steps[firstWalk-1].destination, 40);
+});
+
+test('the original paid undersea dialog has an opt-in browser case', () => {
+  const {parseArgs} = require('./quest-e2e.cjs');
+  assert.deepEqual(parseArgs(['--cases','stw-guard-hotel-dialog']).cases, ['stw-guard-hotel-dialog']);
+});

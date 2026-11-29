@@ -1190,6 +1190,7 @@ function drawLoading(text: string, p: number) {
   ctx2d.textAlign = "left";
 }
 
+let knowledgeReader: ReturnType<typeof mountAssistantKnowledge> | undefined;
 const assistant = mountAssistant(action => {
   if (action === "sound") {
     settings.mute = !settings.mute;
@@ -1201,7 +1202,7 @@ const assistant = mountAssistant(action => {
   updateAssistant();
   return true;
 }, () => {
-  mountAssistantKnowledge(assistant.panes.knowledge, {
+  knowledgeReader = mountAssistantKnowledge(assistant.panes.knowledge, {
     hasVerifiedPreset: entry => verifiedKnowledgePreset(entry.id) !== null,
     runVerifiedPreset: entry => {
       const preset = verifiedKnowledgePreset(entry.id);
@@ -1542,6 +1543,10 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
 
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open: (friendship, bandit) => openQuestPort(friendship, { bandit }),
+  openGuide: id => {
+    assistant.showPane("knowledge");
+    void knowledgeReader?.openEntry(id);
+  },
   inParty: partyActive,
   adultState: localQuestState,
   async route(quest, port, signal) {

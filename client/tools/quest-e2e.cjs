@@ -81,6 +81,7 @@ const CASES = {
     battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-guard-ford': {floor:40,x:13,y:2,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31301,guard:{npc:[13,1],direction:'北',pixel:[237,312],destination:{floor:31301,x:10,y:104},source:'奇努伊到福村.sec'}},
   'stw-guard-hotel': {floor:40,x:1,y:9,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31401,guard:{npc:[1,8],direction:'北',pixel:[236,313],destination:{floor:31401,x:92,y:27},source:'福村到霍特尔.sec'}},
+  'stw-guard-hotel-dialog': {floor:40,x:2,y:8,gold:1000,kind:'stw-guard',relogFloor:31401,guard:{npc:[1,8],direction:'西',pixel:[237,310],destination:{floor:31401,x:92,y:27},source:'金虎@打超级海主人合钓竿（福村）.sec',archiveDialog:true}},
   'stw-guard-tamtam': {floor:40,x:11,y:18,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31501,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec'}},
   'stw-guard-poor': {floor:40,x:11,y:18,gold:299,kind:'stw-guard',nativeEncounter:true,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec',poor:true}},
   'stw-guard-north-cave': {floor:100,x:278,y:326,level:70,adult:true,gold:500,kind:'stw-guard',relogFloor:11201,
@@ -825,8 +826,11 @@ async function checkStwGuard(page, trace, def) {
   const guard = def.guard, [px,py] = guard.pixel, fee = guard.fee ?? 300;
   // Exact contiguous guard lines from the named legacy source, wrapped by a
   // map check and end to run the original fragment in an isolated account.
-  const source = [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,'延迟 1000',`人物方向 ${guard.direction}`,
-    '对话 让开','延迟 1000',`左按 ${px} ${py}`,'延迟 1000',`地图 ${guard.destination.floor}`,'结束'].join('\n');
+  const source = guard.archiveDialog
+    ? [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,`人物方向 ${guard.direction}`,'对话 我要过去 9',
+        '延迟 300','对话框','延迟 300',`左按 ${px} ${py}`,'延迟 300',`地图 ${guard.destination.floor}`,'结束'].join('\n')
+    : [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,'延迟 1000',`人物方向 ${guard.direction}`,
+        '对话 让开','延迟 1000',`左按 ${px} ${py}`,'延迟 1000',`地图 ${guard.destination.floor}`,'结束'].join('\n');
   const scanned = scanStwScript(source);
   assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(line=>line.status==='blocked')));
   const before = await trace.evt('Inventory');

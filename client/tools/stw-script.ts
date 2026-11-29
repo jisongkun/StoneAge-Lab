@@ -218,6 +218,42 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     combinedLines.add(dialog);
     gateLines.set(click, 'waitdlg("你是不是也想来这大捞一笔啊？",5000)\nbutton("YES")');
   }
+  // These old dialog/click sequences target fixed local WarpMan guards.
+  // Require the whole original interaction and the verified success prompt;
+  // the runtime checks a fresh window from the adjacent NPC before replying.
+  const dialogWarps = [
+    {floor:"31705", point:"25,9", direction:undefined, say:"芝麻番茄西瓜~~~~~开", dialog:"你得到了", click:"259,316", destination:"31706", npc:"25,8", prompt:"你得到了我们的秘宝"},
+    {floor:"40", point:"2,8", direction:"西", say:"我要过去 9", dialog:"", click:"237,310", destination:"31401", npc:"1,8", prompt:"这里是通往萨伊那斯岛的海底通路。"},
+    {floor:"30606", point:"28,9", direction:"东", say:"我要进去 6", dialog:"", click:"237,311", destination:"30601", npc:"29,9", prompt:"呱呱呱呱呱？"},
+  ];
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话") continue;
+    let position = previousAction(index), direction: string | undefined;
+    if (commands[position]?.[1] === "人物方向") {
+      direction = commands[position]?.[2];
+      position = previousAction(position);
+    }
+    if (commands[position]?.[1] !== "坐标") continue;
+    const dialog = nextAction(index), click = nextAction(dialog), destination = nextAction(click);
+    let floor = priorFloor(position);
+    if (floor === undefined) {
+      // A fused retry checks the destination and landing before falling
+      // through to these walks. Any intervening label prevents this proof.
+      let branch = prevNonblank(position);
+      while (["坐标", "延迟", "人物方向"].includes(commands[branch]?.[1] ?? "")) branch = prevNonblank(branch);
+      const map = prevNonblank(branch);
+      if (commands[branch]?.[1] === "错误跳转" && combinedLines.has(branch) &&
+          commands[map]?.[1] === "地图" && gateLines.get(map)?.startsWith("stwwarpbranch ")) floor = commands[map]?.[2];
+    }
+    const guard = dialogWarps.find(g => g.floor === floor && g.point === coordinates(commands[position]?.[2]) &&
+      g.direction === direction && g.say === match[2] && commands[dialog]?.[1] === "对话框" &&
+      (commands[dialog]?.[2] ?? "") === g.dialog && commands[click]?.[1] === "左按" &&
+      coordinates(commands[click]?.[2]) === g.click && isAction(destination, "地图", g.destination));
+    if (!guard || flagBranchAfter(destination)) continue;
+    gateLines.set(index, `waitmap(${guard.floor},5000)\ndir(${guard.npc})`);
+    combinedLines.add(dialog);
+    gateLines.set(click, `waitdlg(${JSON.stringify(guard.prompt)},5000)\nbutton("YES")`);
+  }
   const blockedMineEntries = new Set<number>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "地图" || match[2] !== "31201") continue;

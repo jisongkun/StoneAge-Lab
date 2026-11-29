@@ -109,9 +109,10 @@ export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text
   const match = /^(msg|print)[ \t]+(.+?)[ \t]*$/iu.exec(line);
   if (!match) return null;
   const kind = match[1].toLowerCase() as "msg" | "print", text = match[2];
-  // These two archived print forms are literal notice text, not parameters.
+  // Archived print forms and bracketed Chinese names in msg are literal text.
   // Keep the original for display and check all other punctuation as before.
-  const checked = kind === "print" ? text.replace(/(?<=[A-Za-z])'(?=[A-Za-z])/g, "").replace(/\(\d+,\d+\)/g, "") : text;
+  const checked = kind === "print" ? text.replace(/(?<=[A-Za-z])'(?=[A-Za-z])/g, "").replace(/\(\d+,\d+\)/g, "")
+    : text.replace(/\[[\p{Script=Han}|]+\]/gu, "");
   if (!text.trim() || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(checked) ||
       (kind === "print" && /[,|]/u.test(checked))) return null;
   return { kind, text: kind === "msg" ? text.replaceAll("|", "\n") : text };

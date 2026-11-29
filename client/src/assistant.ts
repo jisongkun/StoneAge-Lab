@@ -1,4 +1,4 @@
-import type { QuestPreset } from "./quest-panel.ts";
+export { verifiedKnowledgePreset } from "./quest-guides.ts";
 
 // Web 客户端助手。竖屏上下显示，横屏根据宽度切换侧栏和抽屉。
 export interface AssistantPanes {
@@ -7,17 +7,6 @@ export interface AssistantPanes {
   tasks: HTMLElement;
   knowledge: HTMLElement;
   records: HTMLElement;
-}
-
-export function verifiedKnowledgePreset(id: string): QuestPreset | null {
-  if (id === "quest-mission-v182-001") return "yam";
-  if (id === "quest-mission-v182-024") return "herb";
-  if (id === "quest-mission-v182-003") return "friendship";
-  if (id === "quest-mission-v182-009") return "adult";
-  if (id === "quest-mission-v182-018") return "lumber";
-  if (id === "quest-mission-v182-011") return "fishing";
-  if (id === "quest-mission-v182-014") return "bandit";
-  return null;
 }
 
 type AssistantMode = "loading" | "login" | "map" | "battle";

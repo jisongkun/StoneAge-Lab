@@ -20,13 +20,13 @@ class Element {
   visible(): boolean { return !this.hidden && (!this.parent || this.parent.visible()); }
   all(): Element[] { return [this, ...this.children.flatMap(child => child.all())]; }
 }
-function setup(clearChat: () => boolean = () => true) {
+function setup(clearChat: () => boolean = () => true, openGuide?: (id: string) => void) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", { value: {createElement: (tag: string) => new Element(tag)}, configurable: true });
   const calls: string[] = [];
   const host = {
     open: () => ({view: () => ({floor:1006,x:15,y:22,moving:false,fighting:false,corrected:0,dialog:null}), clearChat, stop() {}}),
-    adultState: () => ({floor:10202,level:30,items:[],quests:[]}), inParty: () => false,
+    adultState: () => ({floor:10202,level:30,items:[],quests:[]}), inParty: () => false, openGuide,
     route: (quest: string, _port: unknown, signal: AbortSignal) => {
       calls.push(quest);
       return new Promise<never>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), {once:true}));
@@ -43,6 +43,26 @@ function setup(clearChat: () => boolean = () => true) {
   const restore = () => { mounted.cancel("测试停止"); if (previous) Object.defineProperty(globalThis,"document",previous); else Reflect.deleteProperty(globalThis,"document"); };
   return {root, mounted, calls, find, titles, restore};
 }
+
+test("links a preset and archived routes to their local guides without starting them", () => {
+  const opened: string[] = [];
+  const app = setup(undefined, id => opened.push(id));
+  try {
+    const search = app.find("搜索任务");
+    search.value = "亚姆亚姆的斧头"; search.dispatch("input");
+    app.find("查看攻略").dispatch("click");
+    app.find("试运行").dispatch("click");
+    search.value = "捉奇格拉"; search.dispatch("input");
+    app.find("查看攻略").dispatch("click");
+    search.value = "福村到霍特尔"; search.dispatch("input");
+    assert.ok(app.titles().includes("福村到霍特尔"));
+    app.find("查看攻略").dispatch("click");
+    search.value = "叠加3个-10格"; search.dispatch("input");
+    assert.ok(!app.root.all().some(element => element.visible() && element.textContent === "查看攻略"));
+    assert.deepEqual(opened, ["quest-mission-v182-001", "guide-tear-sea-underwater", "guide-chinuyi-sea-passage"]);
+    assert.deepEqual(app.calls, []);
+  } finally { app.restore(); }
+});
 
 test("only runnable tasks appear, with an accessible category index", () => {
   const app = setup();

@@ -63,6 +63,17 @@ test("searches the local catalog and opens a sourced quest without external requ
   assert.deepEqual(requests.sort(), ["/knowledge/catalog.json", "/knowledge/coverage.json"]);
 });
 
+test("opens an exact guide from another pane, including while the local catalog loads", async () => {
+  const { root, requests, mounted, find } = setup();
+  assert.equal(await mounted.openEntry("guide-tear-sea-underwater"), true);
+  assert.match(root.textContent, /泪之海海底：水道与练级路线/);
+  assert.equal(await mounted.openEntry("guide-tear-sea-underwater-extra"), false);
+  assert.match(root.textContent, /泪之海海底：水道与练级路线/);
+  find("返回百科").dispatch("click");
+  assert.ok(root.all().some(element => element.attributes["aria-label"] === "百科目录"));
+  assert.deepEqual(requests.sort(), ["/knowledge/catalog.json", "/knowledge/coverage.json"]);
+});
+
 test("finds named local records and renders the matching section first", async () => {
   const { root, mounted, find } = setup();
   await mounted.ready;

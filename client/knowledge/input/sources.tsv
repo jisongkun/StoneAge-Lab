@@ -546,3 +546,12 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	家族银行管理员位置	repo:/gamedata/npc/family/bankman.create	guide-family	ready
 本服实现	银行管理员权限	repo:/server/internal/world/npcs2.go	guide-family	ready
 本服定向测试	家族成立、审核、银行与庄园	repo:/server/internal/world/family_test.go	guide-family-foundation,guide-family-join-management,guide-family-manor-application,guide-family	ready
+STW 历史摘录	8.0 客户端 STW1.13/Mission.txt：月之幻神 31350–31406（整理见条目）	repo:/client/knowledge/input/guides.tsv	guide-moon-cake-materials,guide-moon-cake-exchange,guide-moon-cave-axe,guide-moon-water-axe	needs-check	摘自本地 GB18030 历史文本，UTF-8 副本 SHA-256 a787a95abff6178e46f503eabca51087e1144d563b04e346fa971851973ce34b；2005 活动规则不代表本服。
+本服配置	月之幻神 NPC 位置	repo:/gamedata/npc/add80/sa80/moon/moon.create	guide-moon-cake-exchange,guide-moon-cave-axe,guide-moon-water-axe	ready	位置为静态配置，路线未端到端验证。
+本服配置	圆煮兑换条件	repo:/gamedata/npc/add80/sa80/moon/cooker	guide-moon-cake-exchange,guide-moon-water-axe	needs-check	静态条件和奖品提示，未实测完整兑换。
+本服配置	嫦娥的好朋友交换	repo:/gamedata/npc/add80/sa80/moon/girl	guide-moon-cave-axe	needs-check	静态交换配置，未验证材料取得。
+本服配置	无干交换	repo:/gamedata/npc/add80/sa80/moon/wugan	guide-moon-water-axe	needs-check	静态配置，未端到端验证。
+本服配置	玉兔的同类换碗	repo:/gamedata/npc/add80/sa80/moon/rabbit	guide-moon-water-axe	needs-check	静态配置。
+本服配置	水缸取水	repo:/gamedata/npc/add80/sa80/moon/can	guide-moon-water-axe	needs-check	静态配置。
+本服配置	月饼、材料和斧的物品记录	repo:/gamedata/item/itemset6.txt	guide-moon-cake-materials,guide-moon-cake-exchange,guide-moon-cave-axe,guide-moon-water-axe	ready	静态物品数据不证明获得路线可运行。
+本服实现	兑换随机列表处理	repo:/server/internal/world/exchangeman.go	guide-moon-cake-exchange	ready	随机列表按条目选一项；完整兑换未实测。

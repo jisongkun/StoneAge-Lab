@@ -332,9 +332,18 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     } catch {
       if (removed || current !== generation) return;
       status.textContent = "本地百科加载失败，请重试。";
-      content.replaceChildren(button("重试", () => { void load(); }));
+      content.replaceChildren(button("重试", () => { ready = load(); }));
     }
   }
-  const ready = load();
-  return { ready, destroy() { removed = true; generation++; controller?.abort(); section.remove(); } };
+  let ready = load();
+  async function openEntry(id: string): Promise<boolean> {
+    if (!loaded) await ready;
+    if (removed || !loaded) return false;
+    const indexed = entries.find(({ entry }) => entry.id === id);
+    if (!indexed) return false;
+    status.textContent = "";
+    showDetail({ indexed }, update, "返回百科");
+    return true;
+  }
+  return { get ready() { return ready; }, openEntry, destroy() { removed = true; generation++; controller?.abort(); section.remove(); } };
 }

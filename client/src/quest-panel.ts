@@ -3,6 +3,7 @@ import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPor
 import type { RoutePoint, S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { runQuestTrial, type QuestTrial } from "./quest-trial.ts";
+import { archiveGuide, presetGuide } from "./quest-guides.ts";
 import { trialScripts } from "./quest-trial-catalog.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
@@ -310,6 +311,7 @@ export function questStepLabel(step: QuestStep): string {
 
 export interface QuestPanelHost {
   open(friendship: boolean, bandit?: boolean): QuestPort;
+  openGuide?(id: string): void;
   adultState(): AdultQuestState | null;
   inParty(): boolean;
   route(quest: QuestRouteKey, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
@@ -434,7 +436,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   resultStatus.setAttribute("role", "status");
   const cards = taskDirectory.map((task, i) => {
     const wrapper = document.createElement("div");
-    wrapper.append(card(task.title, task.summary, starts[i]));
+    const entry = card(task.title, task.summary, starts[i]);
+    const guide = "trial" in task ? archiveGuide(task.trial) : presetGuide(task.id);
+    if (guide && host.openGuide) entry.append(button("查看攻略", () => host.openGuide!(guide)));
+    wrapper.append(entry);
     return wrapper;
   });
   const previous = button("上一页", () => { page--; render(); });

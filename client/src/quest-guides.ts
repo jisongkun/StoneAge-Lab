@@ -1,0 +1,45 @@
+import { cookingRecipes } from "./quest-cucumber-juice.ts";
+import type { QuestPreset } from "./quest-panel.ts";
+import type { QuestTrial } from "./quest-trial.ts";
+
+const verifiedGuides = {
+  yam: "quest-mission-v182-001",
+  friendship: "quest-mission-v182-003",
+  adult: "quest-mission-v182-009",
+  fishing: "quest-mission-v182-011",
+  bandit: "quest-mission-v182-014",
+  lumber: "quest-mission-v182-018",
+  herb: "quest-mission-v182-024",
+} as const satisfies Partial<Record<QuestPreset, string>>;
+const verifiedPresets = new Map<string, QuestPreset>(
+  Object.entries(verifiedGuides).map(([preset, guide]) => [guide, preset as keyof typeof verifiedGuides]),
+);
+const otherGuides: Partial<Record<QuestPreset, string>> = {
+  geya: "quest-mission-v182-019",
+  "geya-collect-shells": "quest-mission-v182-019",
+  "marinus-sashimi": "guide-cooking-luxury-sashimi",
+  "marinus-roe": "guide-cooking-roe",
+};
+
+export function verifiedKnowledgePreset(id: string): QuestPreset | null {
+  return verifiedPresets.get(id) ?? null;
+}
+
+export function presetGuide(preset: QuestPreset): string | undefined {
+  return (verifiedGuides as Partial<Record<QuestPreset, string>>)[preset] ?? otherGuides[preset]
+    ?? (Object.hasOwn(cookingRecipes, preset) ? "guide-cooking-first-meal" : undefined);
+}
+
+export function archiveGuide(trial: QuestTrial): string | undefined {
+  if (trial.sourcePaths.some(path => path.split("/").includes("动物园任务"))) return "quest-mission-v30-001";
+  if (trial.sourcePaths.some(path => path.split("/").at(-1) === "神秘老人の找奇特石头（幻影之界1F）.sec")) return "quest-mission-v30-004";
+  if (trial.steps.some(step => step.kind === "stwTileWarp" && step.floor === 817)) return "guide-tear-sea-underwater";
+  const floors = new Set(trial.steps.flatMap(step => step.kind === "waitmap" ? [step.floor] : []));
+  if ([...floors].some(floor => floor >= 10001 && floor <= 10007)) return "quest-mission-v182-008";
+  if (floors.has(40) && [31301, 31401, 31501].some(floor => floors.has(floor))) return "guide-chinuyi-sea-passage";
+  if (trial.steps.some(step => step.kind === "stwWarp" && step.floor === 31903)) return "guide-quarry-permission-gate";
+  if (trial.steps.some(step => step.kind === "stwWarp" && step.floor === 300)) return "guide-dark-cave-warp-guards";
+  const guard = trial.steps.find(step => step.kind === "stwGuard");
+  if (guard?.floor === 100) return "guide-road-guard-ganzo";
+  if (guard?.floor === 200) return "guide-road-guard-kinzo";
+}
