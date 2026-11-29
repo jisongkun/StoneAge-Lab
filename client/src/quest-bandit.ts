@@ -2,6 +2,7 @@ import { EQUIP_SLOTS } from "./items.ts";
 import type { InvItem, QuestEntry, RoutePoint } from "./proto.gen.ts";
 import { runQuestSteps, type QuestPort, type QuestView } from "./quest-runner.ts";
 import { parseQuestProgram } from "./quest-script.ts";
+import type { QuestFight } from "./quest-farm.ts";
 
 export type BanditRoute = "bandit-sadon" | "bandit-first" | "bandit-third" | "bandit-fifth";
 export const banditNpcs: Readonly<Record<BanditRoute, RoutePoint>> = {
@@ -17,7 +18,7 @@ export const banditRouteGoals: Readonly<Record<BanditRoute, readonly RoutePoint[
     [-1,0,1].flatMap(dx => [-1,0,1].filter(dy => dx !== 0 || dy !== 0).map(dy => ({floor:p.floor,x:p.x+dx,y:p.y+dy}))),
   ]),
 ) as Record<BanditRoute, readonly RoutePoint[]>;
-export interface BanditFight { at: RoutePoint; enemy: {name: string; sprite: number} }
+export type BanditFight = QuestFight;
 export interface BanditHost {
   view(): QuestView | null;
   level(): number | null;

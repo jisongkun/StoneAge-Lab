@@ -10,6 +10,8 @@ const verifiedGuides = {
   bandit: "quest-mission-v182-014",
   lumber: "quest-mission-v182-018",
   herb: "quest-mission-v182-024",
+  "five-brothers": "guide-five-brothers-answers-rewards",
+  "dream-cave": "quest-mission-v182-031",
 } as const satisfies Partial<Record<QuestPreset, string>>;
 const verifiedPresets = new Map<string, QuestPreset>(
   Object.entries(verifiedGuides).map(([preset, guide]) => [guide, preset as keyof typeof verifiedGuides]),

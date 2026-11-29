@@ -148,6 +148,17 @@ const CASES = {
   adult: { title: '运行成人仪式', floor: 10202, x: 29, y: 13, level: 30, kind: 'complete', reward: 2418, consumed: [2417], events: [4],
     expected: '成人仪式已完成，已收到仪之兜', minMoves: 200, floorSequence: [10202, 10204], relogFloor: 10204 },
   herb: { title: '运行塔姆塔姆的药草', floor: 3110, x: 15, y: 17, kind: 'complete', reward: 2427, consumed: [2401], events: [1], expected: '任务已完成，已收到老爷爷的护身符', minMoves: 550 },
+  'five-brothers': { title: '运行五兄弟任务', alias: '五兄弟任务', floor: 5100, x: 50, y: 38, level: 80, kind: 'native-quest',
+    dragon: '浦鲁德', pet: 481, rewards: [2525], consumed: [2507, 2509, 2511, 2513, 2515, 2517], quest: 17,
+    guard: {name: '布鲁德', sprite: 100394}, battles: 1, arrival: {floor: 31706, x: 15, y: 16}, relogFloor: 31706,
+    expected: /^五兄弟任务已完成，获得/ },
+  'five-brothers-resume': { title: '运行五兄弟任务', alias: '五兄弟任务', floor: 31701, x: 29, y: 49, level: 80, kind: 'native-quest',
+    dragon: '利诺恩', pet: 54, rewards: [2518], consumed: [2507, 2509, 2511, 2513, 2515, 2517], quest: 17,
+    guard: {name: '布鲁德', sprite: 100394}, battles: 1, arrival: {floor: 31706, x: 15, y: 16}, relogFloor: 31706,
+    resumeAfter: 2507, expected: /^五兄弟任务已完成，获得/ },
+  'dream-cave': { title: '运行沙姆梦幻洞窟', alias: '沙姆梦幻洞窟', floor: 6000, x: 73, y: 56, level: 80, adult: true, kind: 'native-quest',
+    rewards: [2606, 2605, 2604], consumed: [2603], quest: 19, guard: {name: '卡卡金宝', sprite: 100346}, battles: 3,
+    arrival: {floor: 41, x: 33, y: 39}, relogFloor: 41, expected: /^沙姆梦幻洞窟已完成，获得/ },
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
@@ -280,7 +291,7 @@ const CASES = {
 };
 const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
   'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder',
-  'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
+  'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit', 'five-brothers', 'dream-cave'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
@@ -2122,7 +2133,24 @@ async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
   const actual = await status.textContent();
-  assert.equal(actual, expected, `Preset stopped: ${actual}`);
+  if (expected instanceof RegExp) assert.match(actual, expected, `Preset stopped: ${actual}`);
+  else assert.equal(actual, expected, `Preset stopped: ${actual}`);
+}
+
+async function checkNativeQuestRewards(trace, def) {
+  await trace.evt('Inventory', m => def.rewards.every(id => m.items?.some(i => i.id === id)) &&
+    !m.items.some(i => def.consumed.includes(i.id)));
+  await trace.evt('QuestLog', m => m.quests?.some(q => q.id === def.quest && q.state === '已完成'));
+  if (def.pet) await trace.evt('Pets', m => m.pets?.some(p => p.ext?.enemyId === def.pet));
+}
+
+async function beginNativeQuest(page, def) {
+  await page.locator('#assistant-tab-tasks').click();
+  const tasks = page.locator('#assistant-tasks');
+  await tasks.getByRole('searchbox',{name:'搜索任务'}).fill(def.alias);
+  if (def.dragon) await tasks.getByRole('combobox',{name:'五兄弟奖励'}).selectOption(def.dragon);
+  await tasks.getByRole('button',{name:def.title,exact:true}).click();
+  return {stop:tasks.getByRole('button',{name:'停止任务',exact:true}), status:page.locator(questStatus)};
 }
 
 async function runCase(id, opts) {
@@ -2131,7 +2159,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, petMail, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, captureRun, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, petMail, turn, mix, geya, geyaRefill, lumber, fishing, bandit, nativeQuest, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, captureRun, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -2219,6 +2247,7 @@ async function runCase(id, opts) {
         (def.activeWarpEvent ? `,nowevent='${def.activeWarpEvent}'` : '');
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
+        : def.kind === 'native-quest' ? ',hp=2000,vital=300,str=330,tgh=260,dex=180'
         : def.kind === 'assistant-capture-level' ? ',vital=100,tgh=90,dex=400,charm=100'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       const pointsSql = def.points === undefined ? '' : `,points=${def.points}`;
@@ -2239,7 +2268,7 @@ async function runCase(id, opts) {
     const gather = def.kind === 'lumber' || def.kind === 'fishing';
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
     if (def.kind === 'chat-color-stw') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"chatColor":4}'));
-    if (def.kind === 'fishing' || def.kind === 'bandit') await context.addInitScript(name => {
+    if (def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'native-quest') await context.addInitScript(name => {
       localStorage.setItem(`sa.ai.${name}`, '{"v":2,"escape":false}');
     }, user.name);
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
@@ -3170,6 +3199,53 @@ async function runCase(id, opts) {
       const saved = await trace.evt('Inventory');
       checkFishingReward(saved);
       assert.equal(fishCount(saved,2574),fishing.remainderLines);
+    } else if (def.kind === 'native-quest') {
+      assert.ok(!(await trace.evt('QuestLog')).quests?.some(q => q.id === def.quest));
+      const startBag = (await trace.evt('Inventory')).items ?? [];
+      assert.ok(!startBag.some(i => def.rewards.includes(i.id) || def.consumed.includes(i.id)));
+      if (def.pet) assert.ok(!(await trace.evt('Pets')).pets?.some(p => p.ext?.enemyId === def.pet));
+      let controls = await beginNativeQuest(page, def);
+      if (def.resumeAfter) {
+        const pending = await trace.evt('Inventory', m => m.items?.some(i => i.id === def.resumeAfter), 120000);
+        const itemFrame = trace.timeline.findIndex(frame => frame.message === pending);
+        await waitFor(() => {
+          const checked = trace.timeline.findIndex((frame, i) => i > itemFrame && frame.direction === 'sent' && frame.message.t === 'QuestReq');
+          return checked > itemFrame && trace.timeline.slice(checked + 1).some(frame => frame.direction === 'received' && frame.message.t === 'QuestLog');
+        }, 'server confirmation after answer-paper dialog');
+        await controls.stop.click();
+        await waitFor(() => controls.stop.isDisabled(), 'native quest stop after partial progress');
+        await page.waitForFunction(() => !window.sa.field.questMoving(performance.now()));
+        const stoppedFloor = trace.received.filter(m => m.t === 'EnterFloor').at(-1).floor;
+        initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+        await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+        await login(page,url,trace,stoppedFloor);
+        const afterLogout = await trace.evt('Inventory');
+        assert.ok(!afterLogout.items?.some(i => i.id === def.resumeAfter), 'Answer paper is configured to disappear on logout');
+        await trace.evt('QuestLog', m => m.quests?.some(q => q.id === def.quest && q.state === '进行中'));
+        controls = await beginNativeQuest(page, def);
+      }
+      await waitForPreset(controls.stop, controls.status, def.expected, 540000);
+      await checkNativeQuestRewards(trace, def);
+      const battles = trace.received.filter(m => m.t === 'BattleStart' && m.event);
+      assert.equal(battles.length, def.battles);
+      assert.ok(battles.every(m => m.fighters.some(f => f.slot >= 10 && f.name === def.guard.name && f.sprite === def.guard.sprite)));
+      assert.equal(trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').length, def.battles);
+      assert.equal(trace.received.filter(m => m.t === 'EnterFloor' && m.floor === def.arrival.floor && m.x === def.arrival.x && m.y === def.arrival.y).length, def.battles);
+      assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+      assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
+      assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
+      const moves = trace.sent.filter(m => m.t === 'Move').length;
+      if (def.resumeAfter) {
+        resumedMoves = moves;
+        assert.ok(!trace.received.some(m => m.t === 'NpcWindow' && m.text.includes('依据此洞窟中散布的提示')));
+        assert.ok(trace.received.some(m => m.t === 'Inventory' && m.items?.some(i => i.id === def.resumeAfter)));
+      } else initialMoves = moves;
+      assert.ok(initialMoves > 0);
+      nativeQuest = { logId:def.quest, rewards:def.rewards, ...(def.pet ? {pet:def.pet} : {}),
+        ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), battles:def.battles, arrival:def.arrival };
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      await checkNativeQuestRewards(trace, def);
     } else if (def.kind === 'bandit') {
       assert.deepEqual(banditBag(await trace.evt('Inventory')), []);
       assert.ok(!(await trace.evt('QuestLog')).quests?.some(q => q.id === 9));
@@ -3318,6 +3394,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
+        : def.kind === 'native-quest' ? 'native NPC battles with no random encounters'
         : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'assistant-capture-level' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
         : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
@@ -3337,6 +3414,7 @@ async function runCase(id, opts) {
       ...(lumber ? {lumber} : {}),
       ...(fishing ? {fishing} : {}),
       ...(bandit ? {bandit} : {}),
+      ...(nativeQuest ? {nativeQuest} : {}),
       ...(inventoryMove ? {inventoryMove} : {}),
       ...(consumable ? {consumable} : {}),
       ...(noEnemy ? {noEnemy} : {}),

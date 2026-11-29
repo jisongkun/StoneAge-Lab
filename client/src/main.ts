@@ -17,8 +17,8 @@ import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import type { AssaCaptureTarget } from "./quest-assa.ts";
 import { confirmedMixProduct, retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
-import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
-import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
+import { questFightSettled, shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome, type QuestFight } from "./quest-farm.ts";
+import { banditNpcs } from "./quest-bandit.ts";
 import type { RoutePoint, S2CPetSkillResult, S2CQuestRouteResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel, runnableTasks, type QuestPanelHost } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
@@ -533,7 +533,7 @@ let questBattles: {
   net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null;
   spot: GatheringSpot | null; skipped: boolean; latest: QuestBattleOutcome | null;
   guardOnly: boolean;
-  boss: { target: BanditFight; x: number; y: number; started: boolean } | null;
+  boss: { target: QuestFight; x: number; y: number; started: boolean } | null;
 } | null = null;
 let selfStatus: S2CStatus | null = null;
 let inventory: S2CInventory = { t: "Inventory", gold: 0, items: [] };
@@ -1335,15 +1335,16 @@ function beginQuestBattles(signal: AbortSignal, guardOnly = false): ReturnType<Q
       try {
         await start();
         const deadline = performance.now() + 5000;
+        let arrivalDeadline = 0;
         for (;;) {
           signal.throwIfAborted();
           const current = port.view();
-          if (!current || app.net !== net || field !== currentField || questBattles !== owner || partyActive() ||
-              current.floorRevision !== from.floorRevision || current.corrected !== from.corrected ||
-              current.x !== from.x || current.y !== from.y) throw new Error("挑战期间角色状态已变化");
-          if (boss.started && owner.latest !== previous && !current.fighting) {
-            if (owner.latest?.result !== "win") throw new Error("未打赢首领，任务已停止");
-            return;
+          if (!current || app.net !== net || field !== currentField || questBattles !== owner || partyActive()) throw new Error("挑战期间角色状态已变化");
+          const result = boss.started && owner.latest !== previous ? owner.latest?.result : undefined;
+          if (questFightSettled(from, current, target.arrival, result)) return;
+          if (target.arrival && result === "win" && !current.fighting) {
+            arrivalDeadline ||= performance.now() + 5000;
+            if (performance.now() >= arrivalDeadline) throw new Error("服务器未确认首领战后的传送落点");
           }
           if (!boss.started && performance.now() >= deadline) throw new Error("服务器未开始预期的首领战斗");
           await new Promise(resolve => setTimeout(resolve, 40));
@@ -1559,7 +1560,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
     },
     interact(x, y) {
       const self = f.self;
-      if (!self || Math.max(Math.abs(self.x - x), Math.abs(self.y - y)) !== 1 || modal) return null;
+      if (!self || modal) return null;
+      const distance = Math.max(Math.abs(self.x - x), Math.abs(self.y - y));
+      // The Dream Cave sage talks across an impassable tile on these floors.
+      const dreamSage = (f.floor === 41 || f.floor === 42) && self.x === 34 && self.y === 27 && x === 34 && y === 25;
+      if (distance !== 1 && !dreamSage) return null;
       const targets = [...f.actors.values()].filter(a => a.kind === "npc" && a.x === x && a.y === y);
       let npc = targets.length === 1 ? targets[0] : undefined;
       const fifth = banditNpcs["bandit-fifth"];
@@ -1569,7 +1574,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
         const original = targets.filter(actor => actor.name === "疾风的咪雅");
         if (original.length === 1) npc = original[0];
       }
-      if (!npc) return null;
+      if (!npc || dreamSage && simplified(npc.name) !== "梦见的仙人") return null;
       self.dir = dirTo(x - self.x, y - self.y);
       net.send({ t: "Turn", dir: self.dir });
       net.send({ t: "Talk", id: npc.id });
@@ -1637,6 +1642,7 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
   },
   inParty: partyActive,
   adultState: localQuestState,
+  availableQuests: () => questAvail,
   route: requestRoute,
   verifyAdult: signal => verifyLocalQuest(signal, () => adultQuestComplete(localQuestState())),
   friendshipFromYayoi: () => selfStatus?.hometown === 1,

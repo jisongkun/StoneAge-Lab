@@ -83,6 +83,25 @@ test("links a preset and archived routes to their local guides without starting 
   } finally { app.restore(); }
 });
 
+test("finds full Five Brothers and Dream Cave tasks and requires an explicit dragon choice", () => {
+  const opened: string[] = [];
+  const app = setup(undefined, id => opened.push(id));
+  try {
+    const search = app.find("搜索任务");
+    search.value = "五兄弟"; search.dispatch("input");
+    assert.ok(app.titles().includes("五兄弟任务"));
+    assert.ok(app.find("五兄弟奖励").children.some(option => option.textContent.includes("浦鲁德")));
+    app.find("运行五兄弟任务").dispatch("click");
+    assert.ok(app.root.all().some(element => element.visible() && element.textContent === "请先选择要领取的人龙"));
+    app.find("查看攻略").dispatch("click");
+    search.value = "沙姆梦幻洞窟"; search.dispatch("input");
+    assert.ok(app.titles().includes("沙姆梦幻洞窟"));
+    app.find("查看攻略").dispatch("click");
+    assert.deepEqual(opened, ["guide-five-brothers-answers-rewards", "quest-mission-v182-031"]);
+    assert.deepEqual(app.calls, []);
+  } finally { app.restore(); }
+});
+
 test("only runnable tasks appear, with an accessible category index", () => {
   const app = setup();
   try {

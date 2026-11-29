@@ -1,7 +1,22 @@
-import type { BattleFighter, RoutePoint } from "./proto.gen.ts";
+import type { BattleFighter, QuestEntry, RoutePoint } from "./proto.gen.ts";
 import { retryQuestRouteAfterBattle, runQuestRoute, type QuestPort, type QuestView } from "./quest-runner.ts";
 
 export type QuestBattleOutcome = { result: string; skipped: boolean };
+export interface QuestFight {
+  at: RoutePoint;
+  enemy: { name: string; sprite: number };
+  arrival?: RoutePoint;
+}
+export interface NativeQuestHost {
+  view(): QuestView | null;
+  level(): number | null;
+  quests(): readonly Pick<QuestEntry, "id" | "state">[];
+  available(): readonly Pick<QuestEntry, "id" | "state">[];
+  goto(point: RoutePoint): Promise<QuestPort>;
+  verify(predicate: () => boolean): Promise<boolean>;
+  notice(message: string): void;
+  fight(port: QuestPort, target: QuestFight, start: () => Promise<void>, signal: AbortSignal): Promise<void>;
+}
 export interface GatheringSpot {
   tiles: readonly [RoutePoint, RoutePoint];
   enemies: readonly { sprite: number; name: string }[];
@@ -9,6 +24,16 @@ export interface GatheringSpot {
 }
 
 const sameTile = (a: RoutePoint, b: RoutePoint) => a.floor === b.floor && a.x === b.x && a.y === b.y;
+
+export function questFightSettled(from: QuestView, current: QuestView, arrival: RoutePoint | undefined, result: string | undefined): boolean {
+  if (result !== undefined && result !== "win") throw new Error("未打赢首领，任务已停止");
+  const revision = from.floorRevision ?? 0;
+  const warped = (current.floorRevision ?? 0) !== revision;
+  if (current.corrected !== from.corrected || current.moving || (warped
+      ? result !== "win" || !arrival || current.floorRevision !== revision + 1 || !sameTile(current, arrival)
+      : !sameTile(current, from))) throw new Error("挑战期间角色状态已变化");
+  return result === "win" && !current.fighting && (!arrival || warped);
+}
 
 export function shouldSkipGatheringEncounter(spot: GatheringSpot, floor: number, x: number, y: number,
   fighters: readonly Pick<BattleFighter, "slot" | "name" | "sprite">[]): boolean {

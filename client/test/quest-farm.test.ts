@@ -1,9 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as questFarm from "../src/quest-farm.ts";
 import { battleCanContinue, gatherQuestItems, shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "../src/quest-farm.ts";
 import type { QuestPort, QuestView } from "../src/quest-runner.ts";
 
 const spot: GatheringSpot = { tiles: [{floor: 9, x: 10, y: 20}, {floor: 9, x: 10, y: 21}], enemies: [{sprite: 42, name: "鱼"}], label: "钓鱼" };
+
+test("quest guardian completion requires a victory and the original server warp", () => {
+  const from = {floor: 41, x: 33, y: 42, corrected: 1, floorRevision: 10, moving: false, fighting: false, dialog: null};
+  const arrival = {floor: 41, x: 33, y: 39};
+  const arrived = {...from, ...arrival, floorRevision: 11};
+  assert.equal(questFarm.questFightSettled(from, from, undefined, "win"), true);
+  assert.equal(questFarm.questFightSettled(from, from, arrival, "win"), false);
+  assert.equal(questFarm.questFightSettled(from, {...arrived, fighting: true}, arrival, "win"), false);
+  assert.equal(questFarm.questFightSettled(from, arrived, arrival, "win"), true);
+  assert.throws(() => questFarm.questFightSettled(from, arrived, arrival, "lose"), /未打赢/);
+  assert.throws(() => questFarm.questFightSettled(from, arrived, arrival, undefined), /角色状态/);
+  assert.throws(() => questFarm.questFightSettled(from, {...arrived, x: 34}, arrival, "win"), /角色状态/);
+  assert.throws(() => questFarm.questFightSettled(from, {...from, ...arrival}, arrival, "win"), /角色状态/);
+});
 
 test("only skips unrelated enemies on the two specified gathering tiles", () => {
   const enemy = {slot: 10, sprite: 42, name: "鱼"};

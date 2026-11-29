@@ -559,7 +559,7 @@ We Love SA	五兄弟之谜	https://welovesa.com/mission.php?mission_id=17&missio
 历史攻略	黄金羚羊任务	https://www.shiqi.club/renwu/page/18225.html	quest-mission-v182-028,guide-giiru-mirror-sheep	needs-check	历史路线和入场条件与其他版本存在差异，本服全程未验证。
 本地资料	库伊镜子交付分支	repo:/gamedata/npc/king/event69_1	quest-mission-v182-028,guide-giiru-mirror-sheep	needs-check	静态条件与交付分支尚未端到端验证。
 本地资料	五兄弟 NPC 位置	repo:/gamedata/npc/giiru/event/ev28.create	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态坐标不证明路径或完整任务可用。
-本地资料	五兄弟答案交付	repo:/gamedata/npc/giiru/event/ev28_end	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态交付和重领条件尚未端到端验证。
+本地资料	五兄弟答案交付	repo:/gamedata/npc/giiru/event/ev28_end	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	交付五张正确答案纸及领取结晶已用普通角色在本服实测。结晶重领分支尚未实测。
 本地资料	五兄弟选奖配置	repo:/gamedata/npc/giiru/event	quest-mission-v182-029,guide-five-brothers-answers-rewards,quest-dragon-evolution	needs-check	选奖脚本为静态配置，未验证取得全部奖品的途径。
 本服配置	渔村商店坐标	repo:/gamedata/npc/genout/shop_m.create	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	静态 NPC 坐标，商店购买未端到端验证。
 本服配置	渔村便利店入口	repo:/gamedata/npc/genout/warp_y.create	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	静态换图配置，入口未端到端验证。
@@ -764,3 +764,6 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服配置	古瓜交付及战士枪配置	repo:/gamedata/npc/add80/eden2/fight/fight-carf	quest-mission-v30-002	needs-check	静态配置，不代表普通角色完整路线已验证。
 本服配置	盐商事件与收证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_02	quest-mission-v30-008	needs-check	静态配置，完整交付尚未验证。
 本服配置	岩盐与战士团物品表	repo:/gamedata/item/itemset6.txt	quest-mission-v30-002,quest-mission-v30-008	needs-check	物品表标价不能替代 NPC 实际兑换配置。
+本地资料	梦幻洞窟老人接取	repo:/gamedata/npc/seimu/event/event01_1	quest-mission-v182-031	ready	普通角色实测成人礼后三轮均可接取。
+本地资料	梦幻洞窟仙人三轮交付	repo:/gamedata/npc/seimu/event/event01_2	quest-mission-v182-031	ready	普通角色实测三件装备及事件 34 完成并重登。
+本地资料	梦幻洞窟战斗守卫	repo:/gamedata/npc/400/sb_mugen.create	quest-mission-v182-031	ready	普通角色实测地图 41 的卡卡金宝战及胜利落点。

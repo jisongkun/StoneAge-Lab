@@ -7,6 +7,8 @@ import { archiveGuide, presetGuide } from "./quest-guides.ts";
 import { trialScripts } from "./quest-trial-catalog.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
+import { fiveBrothersChoices, runFiveBrothers } from "./quest-five-brothers.ts";
+import { runDreamCave } from "./quest-dream-cave.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
@@ -18,9 +20,9 @@ import { runGeyaShell, runGeyaCollectShells } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
 import { runLumber, type LumberRoute } from "./quest-lumber.ts";
 import { farmLumber, lumberGatheringSpot } from "./quest-lumber-farm.ts";
-import { battleCanContinue, gatherQuestItems, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
+import { battleCanContinue, gatherQuestItems, type GatheringSpot, type NativeQuestHost, type QuestBattleOutcome, type QuestFight } from "./quest-farm.ts";
 import { hasFishingStock, runFishing, type FishingRoute } from "./quest-fishing.ts";
-import { banditRouteGoals, runBandit, type BanditFight, type BanditRoute } from "./quest-bandit.ts";
+import { banditRouteGoals, runBandit, type BanditRoute } from "./quest-bandit.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 import { scriptPrintColor } from "./ui.ts";
@@ -53,10 +55,11 @@ const travelGoals = Object.fromEntries(
 
 type CookingPreset = keyof typeof cookingRecipes;
 type ArchivedCookingPreset = keyof typeof marinusCookingRecipes;
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | TravelPreset | CookingPreset;
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | "five-brothers" | "dream-cave" | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
+const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | ArchivedCookingPreset>
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | "five-brothers" | "dream-cave" | ArchivedCookingPreset>
   | `marinus-kitchen-${number}` | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
 const isCookingPreset = (quest: QuestPreset): quest is CookingPreset => Object.hasOwn(cookingRecipes, quest);
 const isArchivedCookingPreset = (quest: CookingPreset): quest is ArchivedCookingPreset => Object.hasOwn(marinusCookingRecipes, quest);
@@ -139,6 +142,12 @@ export const runnableTasks = [
   { id: "bandit", title: "强盗洞窟", action: "运行强盗洞窟", name: "强盗洞窟", category: "北岛",
     aliases: ["盗贼洞窟", "萨顿", "盗贼的足迹", "三件传家宝"], locations: ["柯奥村", "柯尔克山"], rewards: ["萨顿家的秘药"],
     summary: "单人、16 级起。替萨顿从洞窟一、三、五楼的首领手里取回三件传家宝，换取秘药。已有战利品可继续。" },
+  { id: "five-brothers", title: "五兄弟任务", action: "运行五兄弟任务", name: "五兄弟任务", category: "吉鲁岛",
+    aliases: ["五兄弟之谜", "五色人龙", "智慧的结晶"], locations: ["达那村", "五兄弟洞窟"], rewards: fiveBrothersChoices.map(choice => choice.petName),
+    summary: "单人，31 级起，预留五格背包和一格宠物栏。答题换结晶，打赢守卫后领取所选人龙和道具。" },
+  { id: "dream-cave", title: "沙姆梦幻洞窟", action: "运行沙姆梦幻洞窟", name: "沙姆梦幻洞窟", category: "沙姆岛",
+    aliases: ["梦幻洞窟", "梦见的仙人", "先见之光"], locations: ["奇努伊村", "沙姆岛"], rewards: ["梦幻装备", "空想装备"],
+    summary: "单人，先完成成人礼，预留背包空间并准备战斗。领取先见之光，挑战守卫并向仙人交付。" },
   { id: "jaja-tamtam", title: "加加村到塔姆塔姆村", action: "运行加加村到塔姆塔姆村", name: "加加村到塔姆塔姆村", category: "南岛",
     aliases: ["加加到塔姆塔姆村"], locations: ["加加村", "加鲁卡", "塔姆塔姆村"], rewards: [],
     summary: "从加加村经加鲁卡到塔姆塔姆村（77,77）。可从途中接续。" },
@@ -176,7 +185,7 @@ export const runnableTasks = [
 
 const trialCategory = "试运行";
 const trialTopics = [
-  ["任务流程", ["【任务脚本】", "『找机暴』"]],
+  ["任务流程", ["【任务脚本】", "『找机暴』", "『任务』脚本", "7.5任务更新脚本"]],
   ["交通与观光", ["【交通脚本】", "【石器观光系列】", "『交通系列』脚本"]],
   ["抓宠", ["【捕捉脚本】", "『抓宠』脚本", "『抓海底宠』"]],
   ["练功与养成", ["【练功脚本】", "【玛蕾菲雅】", "『MM』看风景脚本", "杰哥全自动喂练MM脚本"]],
@@ -331,13 +340,14 @@ export interface QuestPanelHost {
   open(friendship: boolean, bandit?: boolean): QuestPort;
   openGuide?(id: string): void;
   adultState(): AdultQuestState | null;
+  availableQuests: NativeQuestHost["available"];
   inParty(): boolean;
-  route(quest: QuestRouteKey, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
+  route(quest: QuestRouteKey | "", port: QuestPort, signal: AbortSignal, goal?: RoutePoint): Promise<S2CQuestRouteResult>;
   verifyTaskState(signal: AbortSignal, condition: () => boolean): Promise<boolean>;
   beginQuestBattles(signal: AbortSignal): {
     latest(): QuestBattleOutcome | null;
     target(spot: GatheringSpot | null): void;
-    fight(port: QuestPort, target: BanditFight, start: () => Promise<void>): Promise<void>;
+    fight(port: QuestPort, target: QuestFight, start: () => Promise<void>): Promise<void>;
     stop(): void;
   };
   waitForFishingDay(signal: AbortSignal, notice: (message: string) => void): Promise<void>;
@@ -371,6 +381,18 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let activeTrial: QuestTrial | null = null;
   let bagInput = false;
   let activePort: QuestPort | null = null;
+  const dragonChoice = document.createElement("select");
+  dragonChoice.setAttribute("aria-label", "五兄弟奖励");
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "选择人龙";
+  dragonChoice.append(placeholder);
+  for (const choice of fiveBrothersChoices) {
+    const option = document.createElement("option");
+    option.value = choice.name;
+    option.textContent = `${choice.petName}（${choice.name}）`;
+    dragonChoice.append(option);
+  }
 
   function button(text: string, click: () => void) {
     const element = document.createElement("button");
@@ -431,14 +453,16 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       if (signal.aborted) abort();
     });
   }
-  function card(title: string, summary: string, action: HTMLButtonElement) {
+  function card(title: string, summary: string, action: HTMLButtonElement, choice?: HTMLSelectElement) {
     const element = document.createElement("section");
     element.className = "assistant-quest-card";
     const name = document.createElement("h4");
     name.textContent = title;
     const text = document.createElement("p");
     text.textContent = summary;
-    element.append(name, text, action);
+    element.append(name, text);
+    if (choice) element.append(choice);
+    element.append(action);
     return element;
   }
   const search = document.createElement("input");
@@ -460,7 +484,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     const captureNote = "trial" in task && task.trial.steps.some(step => step.kind === "assaAutoCapture" && step.enabled)
       ? " 开跑前请在战斗设置里选好捕捉目标。"
       : "";
-    const entry = card(task.title, task.summary + captureNote, starts[i]);
+    const entry = card(task.title, task.summary + captureNote, starts[i], task.id === "five-brothers" ? dragonChoice : undefined);
     const guide = "trial" in task ? archiveGuide(task.trial) : presetGuide(task.id);
     if (guide && host.openGuide) entry.append(button("查看攻略", () => host.openGuide!(guide)));
     wrapper.append(entry);
@@ -523,6 +547,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
 
   async function run(selection: QuestPreset | QuestTrial) {
     if (active) return;
+    const dragon = selection === "five-brothers" ? fiveBrothersChoices.find(choice => choice.name === dragonChoice.value) : undefined;
+    if (selection === "five-brothers" && !dragon) {
+      status.textContent = "请先选择要领取的人龙";
+      return;
+    }
     const controller = new AbortController();
     active = controller;
     activeQuest = typeof selection === "string" ? selection : null;
@@ -586,7 +615,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       };
       let port = open();
       activePort = port;
-      const combatQuest = quest === "lumber" || quest === "fishing" || quest === "bandit";
+      const combatQuest = combatPresets.has(quest);
       const itemQuest = quest === "yam" ? { floor: yamQuest.startFloor, script: yamQuestScript }
         : quest === "herb" ? { floor: herbQuest.startFloor, script: herbQuestScript } : null;
       let expectedItemSource: string | null = null;
@@ -595,12 +624,13 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         expectedItemSource = source;
         return source;
       };
-      async function visit(destination: QuestRouteKey, anchors: readonly RoutePoint[], prepare?: () => void) {
+      async function visit(destination: QuestRouteKey | "", anchors: readonly RoutePoint[], prepare?: () => void) {
         let candidate = 0;
+        const explicitGoal = destination === "" ? anchors[0] : undefined;
         await retryQuestRouteAfterBattle(async () => {
           prepare?.();
           status.textContent = "正在规划前往任务入口的路线…";
-          const route = await host.route(destination, port, controller.signal);
+          const route = await host.route(destination, port, controller.signal, explicitGoal);
           if (!route.ok) throw new Error(route.message || "没有可用路线");
           const goal = anchors[route.candidate];
           const endpoint = route.segments.at(-1)?.to ?? route.origin;
@@ -612,7 +642,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           // A second session snapshot follows all Move messages on the socket. It
           // confirms arrival on the server, including the zero-step case.
           status.textContent = "正在向服务器核对入口位置…";
-          const confirmed = await host.route(destination, port, controller.signal);
+          const confirmed = await host.route(destination, port, controller.signal, explicitGoal);
           if (!confirmed.ok || confirmed.candidate !== route.candidate || confirmed.segments.length !== 0 || confirmed.origin.floor !== goal.floor || confirmed.origin.x !== goal.x || confirmed.origin.y !== goal.y) throw new Error("服务器未确认抵达任务入口，任务停止");
           candidate = route.candidate;
           port = open();
@@ -671,14 +701,15 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         if (host.inParty()) throw new Error(`${names[quest]}请先离开队伍`);
         const notice = (message: string) => { status.textContent = message; };
         const fights = host.beginQuestBattles(controller.signal);
+        const checkTravel = () => {
+          const result = fights.latest();
+          if (result && !battleCanContinue(result)) throw new Error(`途中战斗未获胜，${names[quest]}已停止`);
+        };
         const goto = async (destination: LumberRoute | FishingRoute | BanditRoute) => {
           if (destination === "fishing-rod") fights.target(fishingSpots.rod);
           if (destination === "fishing-line") fights.target(fishingSpots.line);
           if (destination === "lumber-field") fights.target(lumberGatheringSpot);
-          await visit(destination, goals[destination], () => {
-            const result = fights.latest();
-            if (result && !battleCanContinue(result)) throw new Error(`途中战斗未获胜，${names[quest]}已停止`);
-          });
+          await visit(destination, goals[destination], checkTravel);
           return port;
         };
         const verify = (condition: () => boolean) => host.verifyTaskState(controller.signal, condition);
@@ -704,13 +735,28 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
             }, controller.signal);
             const rewardText = result.rewards.map(({ item, count }) => `${simplified(item.name)} ×${count}`).join("、");
             status.textContent = `已交付${simplified(result.rod.name)}，获得${rewardText}`;
-          } else {
+          } else if (quest === "bandit") {
             const reward = await runBandit({
               quests: () => host.adultState()?.quests ?? [],
               level: () => host.adultState()?.level ?? null,
               view: () => port.view(), goto, verify, notice, fight: fights.fight,
             }, controller.signal);
             status.textContent = `强盗洞窟已完成，获得${simplified(reward.name)}`;
+          } else {
+            const native: NativeQuestHost = {
+              quests: () => host.adultState()?.quests ?? [],
+              available: host.availableQuests,
+              level: () => host.adultState()?.level ?? null,
+              view: () => port.view(), verify, notice, fight: fights.fight,
+              async goto(point) { await visit("", [point], checkTravel); return port; },
+            };
+            if (dragon) {
+              const reward = await runFiveBrothers(native, dragon.name, controller.signal);
+              status.textContent = `五兄弟任务已完成，获得${simplified(reward.pet.name)}和${simplified(reward.item.name)}`;
+            } else {
+              const rewards = await runDreamCave(native, controller.signal);
+              status.textContent = `沙姆梦幻洞窟已完成，获得${rewards.map(reward => simplified(reward.name)).join("、")}`;
+            }
           }
         } finally { fights.stop(); }
         return;
@@ -786,8 +832,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       activePort?.stop();
       cancel("试运行需要单人，加入队伍后脚本已停止");
     }
-    if (activeQuest && host.inParty() && (autoEscapeRoutes.has(activeQuest) ||
-        activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit")) {
+    if (activeQuest && host.inParty() && (autoEscapeRoutes.has(activeQuest) || activeQuest === "adult" || combatPresets.has(activeQuest))) {
       activePort?.stop();
       cancel(`${names[activeQuest]}需要单人，加入队伍后任务已停止`);
     }
