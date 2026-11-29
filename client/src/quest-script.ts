@@ -36,14 +36,17 @@ export type QuestStep =
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
   | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; target: number; relative?: true }
+  | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
   | { kind: "ifstone"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "stwItem" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
+type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
+type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
-  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string } | { kind: "ifstone"; operator: StoneOperator; amount: number } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
+  | WithoutTarget<ConditionalStep> & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; failureLabel?: string; offset?: number };
 
@@ -185,6 +188,13 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "ifstone", operator: ifstone[1] as StoneOperator, amount, ...branch };
+  }
+  const stwPetCount = /^stwpets[ \t]+([0-4]),([0-4]),(!=|<=|>=|=|<|>),(\d+),(\*|[\p{L}\p{N}_]+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (stwPetCount) {
+    const [, start, end, operator, count, text, label] = stwPetCount;
+    const first = Number(start), last = Number(end), amount = Number(count);
+    if (first > last || !Number.isSafeInteger(amount) || (text !== "*" && !isPlainAssaPetText(text))) fail("STW 宠物条件无效");
+    return {kind: "stwPetCount", first, last, operator: operator as StoneOperator, amount, ...(text === "*" ? {} : {text}), label};
   }
   const stwItem = /^(stwitem|stwempty)[ \t]+(\d+),(\d+),([01]),(?:("(?:[^"\\]|\\.)*"),)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwItem) {
@@ -416,11 +426,15 @@ export function parseQuestProgram(source: string, { archiveTravel = false, archi
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
-    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "stwItem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
-      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "stwItem" ? { kind: step.kind, first: step.first, last: step.last, expected: step.expected, ...(step.text === undefined ? {} : {text: step.text}) } : step.kind === "ifstone" ? { kind: step.kind, operator: step.operator, amount: step.amount } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
-      return "offset" in step
-        ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
-        : { ...condition, target: resolveLabel(step.label, index) };
+    if (step.kind !== "waitmap" && step.kind !== "assaWaitdlg") {
+      if ("offset" in step) {
+        const {offset, ...condition} = step;
+        return {...condition, target: resolveOffset(offset, index), relative: true};
+      }
+      if ("label" in step) {
+        const {label, ...condition} = step;
+        return {...condition, target: resolveLabel(label, index)};
+      }
     }
     if (step.kind === "assaWaitdlg") {
       const base = { kind: step.kind, ...(step.title !== undefined ? { title: step.title } : {}), ...(step.line !== undefined ? { line: step.line } : {}), timeout: step.timeout };

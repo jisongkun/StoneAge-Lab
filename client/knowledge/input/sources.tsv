@@ -437,3 +437,13 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置与实现	加鲁卡岛海底通路	repo:/gamedata/npc/genout/wpm_40_12_18	guide-chinuyi-sea-passage	ready
 本服配置与实现	原生守卫收费测试	repo:/server/internal/world/npcs_test.go	guide-chinuyi-sea-passage	ready
 本服浏览器抽查	普通角色确认与扣款	repo:/client/tools/quest-e2e.cjs	guide-chinuyi-sea-passage	ready	隔离存档验证三处守卫、重登以及余额不足分支。
+本服配置与实现	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	ready
+本服配置与实现	技能店教学实现	repo:/server/internal/world/petskillshop.go	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	ready
+本服配置与实现	战斗技能实现	repo:/server/internal/battle/skill.go	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	ready
+本服配置与实现	异常状态与伤害	repo:/server/internal/battle/battle.go	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	ready
+本服配置	达那宠物技能店	repo:/gamedata/npc/genout/psks_5103_11_10	guide-pet-status-poison	needs-check	静态技能清单及倍率。普通角色教学和战斗尚未端到端实测。
+本服配置	玛丽娜丝宠物技能店	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-status-poison,guide-pet-status-confusion-sleep	needs-check	静态技能清单及倍率。普通角色教学和战斗尚未端到端实测。
+本服配置	柯奥宠物技能店	repo:/gamedata/npc/genout/psks_1103_14_13	guide-pet-status-stone	needs-check	静态技能清单及倍率。普通角色教学和战斗尚未端到端实测。
+本服配置	柯尔克宠物技能店	repo:/gamedata/npc/genout/psks_1203_18_13	guide-pet-status-drunk	needs-check	静态技能清单及倍率。普通角色教学和战斗尚未端到端实测。
+本服配置	尼斯大陆技能店 NPC 坐标	repo:/gamedata/npc/genout/shop_m.create	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	needs-check	静态 NPC 出生点。普通角色现场教学尚未逐项实测。
+本服配置	吉鲁岛技能店 NPC 坐标	repo:/gamedata/npc/genout/shop_m3.create	guide-pet-status-poison	needs-check	静态 NPC 出生点。普通角色现场教学尚未逐项实测。

@@ -45,11 +45,15 @@ export interface QuestPort {
 }
 
 // Protocol zero values and empty lists are omitted by the Go JSON encoder.
-function petAt(pets: S2CPets | null | undefined, slot: number): PetInfo | undefined {
-  if (!pets || !Number.isInteger(slot) || slot < 0 || slot > 4 || !Array.isArray(pets.pets ?? [])) throw new Error("宠物数据不可用");
+function petRoster(pets: S2CPets | null | undefined): PetInfo[] {
+  if (!pets || !Array.isArray(pets.pets ?? [])) throw new Error("宠物数据不可用");
   const all = pets.pets ?? [], slots = all.map(p => p.slot ?? 0);
   if (slots.some(n => !Number.isInteger(n) || n < 0 || n > 4) || new Set(slots).size !== slots.length) throw new Error("宠物栏数据无效");
-  return all.find(p => (p.slot ?? 0) === slot);
+  return all;
+}
+function petAt(pets: S2CPets | null | undefined, slot: number): PetInfo | undefined {
+  if (!Number.isInteger(slot) || slot < 0 || slot > 4) throw new Error("宠物数据不可用");
+  return petRoster(pets).find(p => (p.slot ?? 0) === slot);
 }
 function checkedPetSkill(pets: S2CPets | null | undefined, petSlot: number, skillSlot: number, skillId: number): boolean {
   if (!pets || pets.t !== "Pets" || !Number.isInteger(petSlot) || petSlot < 0 || petSlot > 4 ||
@@ -117,6 +121,15 @@ function confirmedItemMove(before: S2CInventory, after: S2CInventory, from: numb
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
 const maxInstructions = 10000;
 class QuestTimeout extends Error {}
+
+function compareAmount(value: number, operator: string, expected: number): boolean | undefined {
+  const results: Record<string, boolean> = {
+    "=": value === expected, "!=": value !== expected,
+    "<": value < expected, "<=": value <= expected,
+    ">": value > expected, ">=": value >= expected,
+  };
+  return Object.hasOwn(results, operator) ? results[operator] : undefined;
+}
 
 function sleep(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -205,7 +218,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "stwItem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => "target" in step || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -277,13 +290,8 @@ export async function runQuestSteps(
           // The server omits zero-valued gold from JSON.
           const gold = inventory.gold === undefined ? 0 : inventory.gold;
           if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("石币数据无效");
-          const comparisons = {
-            "=": gold === step.amount, "!=": gold !== step.amount,
-            "<": gold < step.amount, "<=": gold <= step.amount,
-            ">": gold > step.amount, ">=": gold >= step.amount,
-          };
-          if (!Object.hasOwn(comparisons, step.operator)) throw new Error("ifstone 条件无效");
-          const matches = comparisons[step.operator];
+          const matches = compareAmount(gold, step.operator, step.amount);
+          if (matches === undefined) throw new Error("ifstone 条件无效");
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
@@ -324,6 +332,20 @@ export async function runQuestSteps(
           const checksEmpty = step.text === "空位" || step.text === "0";
           const equal = checksEmpty ? !pet : !!pet && simplifyCharacters(pet.freeName || pet.name || "") === simplifyCharacters(step.text);
           if (step.operator === "=" ? equal : !equal) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "stwPetCount": {
+          if (!Number.isInteger(step.first) || !Number.isInteger(step.last) || step.first < 0 || step.first > step.last || step.last > 4 ||
+              !Number.isSafeInteger(step.amount) || step.amount < 0 || (step.text !== undefined && !isPlainAssaPetText(step.text))) throw new Error("STW 宠物条件无效");
+          const name = step.text === undefined ? undefined : simplifyCharacters(step.text);
+          const count = petRoster(view().pets).filter(pet => {
+            const slot = pet.slot ?? 0;
+            return slot >= step.first && slot <= step.last && (name === undefined ||
+              simplifyCharacters(pet.name ?? "").includes(name) || simplifyCharacters(pet.freeName ?? "").includes(name));
+          }).length;
+          const matches = compareAmount(count, step.operator, step.amount);
+          if (matches === undefined) throw new Error("STW 宠物条件无效");
+          if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "assaRenamePet": {

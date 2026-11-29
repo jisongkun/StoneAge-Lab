@@ -35,7 +35,6 @@ test('STW condition without a unique immediately adjacent branch remains blocked
     '人物状态 石币,<,100\n正确跳转 存\n错误跳转 另\n标记 存\n标记 另\n结束',
     '人物状态 石币,<,100\n正确跳转 存\n\n错误跳转 另\n标记 存\n标记 另\n结束',
     '人物状态 石币,=,100\n正确跳转 存\n标记 存\n结束',
-    '人物状态 石币,!=,100\n正确跳转 存\n标记 存\n结束',
     '人物状态 石币,<,$金额\n正确跳转 存\n标记 存\n结束',
     '人物状态 石币,<,-1\n正确跳转 存\n标记 存\n结束',
     '人物状态 石币,<,9007199254740992\n正确跳转 存\n标记 存\n结束',
@@ -47,9 +46,13 @@ test('STW condition without a unique immediately adjacent branch remains blocked
 });
 
 test('STW stone comparator and inverse preserve all explicit operator boundaries', async () => {
-  const cases: [string, string, boolean[]][] = [['<','>=',[true,false,false]], ['<=','>',[true,true,false]], ['>=','<',[false,true,true]], ['>','<=',[false,false,true]]];
-  for (const [operator, opposite, matches] of cases) {
-    for (const [branch, expected] of [['正确跳转',operator], ['错误跳转',opposite]]) {
+  const cases: [string, string, string, boolean[]][] = [
+    ['<','<','>=',[true,false,false]], ['<=','<=','>',[true,true,false]],
+    ['>=','>=','<',[false,true,true]], ['>','>','<=',[false,false,true]],
+    ['==','=','!=',[false,true,false]], ['!=','!=','=',[true,false,true]],
+  ];
+  for (const [operator, compiled, opposite, matches] of cases) {
+    for (const [branch, expected] of [['正确跳转',compiled], ['错误跳转',opposite]]) {
       const result = scanStwScript(`人物状态 石币,${operator},100\n${branch} 存\n结束\n标记 存\n结束`);
       assert.ok(result.candidate, JSON.stringify(result));
       assert.equal((result.candidate.steps[0] as {operator:string}).operator, expected);

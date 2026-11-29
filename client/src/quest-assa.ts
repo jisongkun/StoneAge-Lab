@@ -101,8 +101,11 @@ export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text
   const match = /^(msg|print)[ \t]+(.+?)[ \t]*$/iu.exec(line);
   if (!match) return null;
   const kind = match[1].toLowerCase() as "msg" | "print", text = match[2];
-  if (!text.trim() || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(text) ||
-      (kind === "print" && /[,|]/u.test(text))) return null;
+  // These two archived print forms are literal notice text, not parameters.
+  // Keep the original for display and check all other punctuation as before.
+  const checked = kind === "print" ? text.replace(/(?<=[A-Za-z])'(?=[A-Za-z])/g, "").replace(/\(\d+,\d+\)/g, "") : text;
+  if (!text.trim() || text.length > 2000 || /[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]?#]/u.test(checked) ||
+      (kind === "print" && /[,|]/u.test(checked))) return null;
   return { kind, text: kind === "msg" ? text.replaceAll("|", "\n") : text };
 }
 
@@ -163,7 +166,8 @@ export function scanAssaScript(text: string): AssaScanResult {
       diagnostics.push({ line, code: "malformed-syntax", message: "Expected a command followed by whitespace-separated columns." });
       continue;
     }
-    const args = columns(match[2] ?? "");
+    const notice = parseAssaNoticeLine(content);
+    const args = notice?.kind === "print" ? [notice.text] : columns(match[2] ?? "");
     if (!args) {
       diagnostics.push({ line, code: "malformed-syntax", message: "Malformed quoted column or unexpected syntax." });
       continue;

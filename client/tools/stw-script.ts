@@ -123,10 +123,16 @@ export function scanStwScript(text: string): {
     return index;
   };
   const gateLines = new Map<number, string>();
-  const gate40 = [
-    { point: "13,2", direction: "北", click: "237,312", floor: "31301", npc: [13, 1], text: "这里是通往吉鲁岛的海底通路。" },
-    { point: "1,9", direction: "北", click: "236,313", floor: "31401", npc: [1, 8], text: "这里是通往萨伊那斯岛的海底通路。" },
-    { point: "11,18", direction: "东", click: "238,313", floor: "31501", npc: [12, 18], text: "这里是通往加鲁卡岛的海底通路。" },
+  const gates = [
+    { source: "40", point: "13,2", direction: "北", click: "237,312", floor: "31301", npc: [13, 1], text: "这里是通往吉鲁岛的海底通路。" },
+    { source: "40", point: "1,9", direction: "北", click: "236,313", floor: "31401", npc: [1, 8], text: "这里是通往萨伊那斯岛的海底通路。" },
+    { source: "40", point: "11,18", direction: "东", click: "238,313", floor: "31501", npc: [12, 18], text: "这里是通往加鲁卡岛的海底通路。" },
+    { source: "100", point: "278,326", direction: "北", click: "232,310", floor: "11201", npc: [278, 325], text: "你进入这个洞窟" },
+    { source: "200", point: "73,697", direction: "北", click: "235,310", floor: "21201", npc: [73, 696], text: "看来你进入这个洞窟" },
+    { source: "30502", point: "44,41", direction: "东", click: "235,310", floor: "30001", npc: [45, 41], text: "你进入这个洞窟" },
+    { source: "704", point: "309,93", direction: "东", click: "235,311", floor: "7402", npc: [310, 93], text: "这里已变成很危险的地方，不过以你的能力，应该可以应付吧。" },
+    { source: "100", point: "411,339", direction: "东", click: "237,311", floor: "10601", npc: [412, 339], text: "你是不是也想来这大捞一笔啊？" },
+    { source: "100", point: "411,339", direction: "东", click: "234,314", floor: "10601", npc: [412, 339], text: "你是不是也想来这大捞一笔啊？" },
   ];
   const coordinates = (args: string | undefined) => {
     const match = xy.exec(args ?? "");
@@ -156,17 +162,17 @@ export function scanStwScript(text: string): {
     if (pos?.[1] !== "坐标") continue;
     let floorIndex = prevNonblank(posIndex);
     while (floorIndex >= 0 && ["坐标", "延迟", "人物方向"].includes(commands[floorIndex]?.[1] ?? "")) floorIndex = prevNonblank(floorIndex);
-    if (commands[floorIndex]?.[1] !== "地图" || commands[floorIndex]?.[2] !== "40") continue;
+    if (commands[floorIndex]?.[1] !== "地图") continue;
     const following = commands[nextAction(mapIndex)];
     if (following && /^(?:正确|错误)(?:跳转|调用)$/u.test(following[1])) continue;
-    const gate = gate40.find(g => g.point === coordinates(pos[2]) && g.click === coordinates(click[2]) &&
+    const gate = gates.find(g => g.source === commands[floorIndex]?.[2] && g.point === coordinates(pos[2]) && g.click === coordinates(click[2]) &&
       g.floor === map[2] && (direction === undefined || direction === g.direction));
     if (!gate) continue;
     gateLines.set(index, `dir(${gate.npc[0]},${gate.npc[1]})`);
     gateLines.set(clickIndex, `waitdlg(${JSON.stringify(gate.text)},5000)\nbutton("YES")`);
     gateLines.set(mapIndex, `waitmap(${gate.floor},5000)`);
   }
-  const inverse: Record<string, string> = {"<": ">=", "<=": ">", ">=": "<", ">": "<="};
+  const inverse: Readonly<Record<string, string>> = {"=": "!=", "!=": "=", "<": ">=", "<=": ">", ">=": "<", ">": "<="};
   for (const [index, match] of commands.entries()) {
     if (match?.[1] === "坐标") {
       const switchIndex = nextNonblank(index);
@@ -180,20 +186,32 @@ export function scanStwScript(text: string): {
           destination?.[1] === "地图" && /^\d+$/.test(destination[2] ?? "")) combinedLines.add(switchIndex);
     }
     if (!match || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
-    const condition = match[1] === "人物状态" ? /^石币\s*,\s*(<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    const condition = match[1] === "人物状态" ? /^石币\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const item = match[1] === "道具有" ? /^([^,]+),\s*([^,]+)$/u.exec(match[2] ?? "") : null;
     const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
-    if (!condition && !item && !empty) continue;
+    const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    const petHas = match[1] === "宠物有" ? /^(?:(\*)|([1-5])(?:\s*-\s*([1-5]))?)\s*,\s*([\p{L}\p{N}_]+)$/u.exec(match[2] ?? "") : null;
+    if (!condition && !item && !empty && !petCount && !petHas) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
     if (next && /^(?:正确|错误)(?:跳转|调用)$/u.test(next[1])) continue;
     const label = labels.get(branch[2] ?? "");
     if (!label) continue;
+    const isTrue = branch[1] === "正确跳转";
+    const compare = (operator: string) => {
+      const symbol = operator === "==" ? "=" : operator;
+      return isTrue ? symbol : inverse[symbol];
+    };
     let content: string;
     if (condition) {
-      const operator = branch[1] === "错误跳转" ? inverse[condition[1]] : condition[1];
-      content = `ifstone ${operator},${condition[2]},${label}`;
+      content = `ifstone ${compare(condition[1])},${condition[2]},${label}`;
+    } else if (petCount) {
+      content = `stwpets 0,4,${compare(petCount[2])},${petCount[3]},${petCount[1]},${label}`;
+    } else if (petHas) {
+      const first = petHas[1] ? 0 : Number(petHas[2]) - 1;
+      const last = petHas[1] ? 4 : Number(petHas[3] ?? petHas[2]) - 1;
+      content = `stwpets ${first},${last},${compare(">")},0,${petHas[4]},${label}`;
     } else {
       const scope = (item?.[1] ?? empty![1]).trim();
       const range = /^(\d+)(?:\s*-\s*(\d+))?$/u.exec(scope);
@@ -205,7 +223,7 @@ export function scanStwScript(text: string): {
         else if (a <= b && a >= 101 && b <= 105) { first = a - 101; last = b - 101; }
         else continue;
       } else continue;
-      const expected = branch[1] === "正确跳转" ? 1 : 0;
+      const expected = isTrue ? 1 : 0;
       content = item ? `stwitem ${first},${last},${expected},${JSON.stringify(item[2].trim())},${label}` : `stwempty ${first},${last},${expected},${label}`;
     }
     try { validateQuestLineSyntax(content); } catch { continue; }
