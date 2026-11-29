@@ -14,7 +14,7 @@ import type { Quad } from "./renderer.ts";
 export const MOVE: [number, number][] = [[-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1]];
 export let STEP_MS = 260;     // 自己每走一格的时长；原版 260 ms（服务端最短 200 ms，留出余量），服务端按 rules.walkSpeed 缩放后在 EnterFloor.step 送来
 export function setStepMs(ms: number) { if (ms >= 50 && ms <= 2000) STEP_MS = ms; }
-const MANUAL_STEP_MS = 600;  // 键盘和手柄长按时的最短步进间隔
+const MANUAL_STEP_MS = 800;  // 键盘和手柄长按时的最短步进间隔
 const VIEW = 15;              // 请求地图的半径
 const CG_INVISIBLE = 99;      // 小于等于该值的地块 / 物件编号不绘制（map.cpp drawMap：tile > CG_INVISIBLE 才画；含 20..59 的声音记号、60..79 的事件标记）
 
