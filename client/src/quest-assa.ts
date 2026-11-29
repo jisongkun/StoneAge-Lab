@@ -41,13 +41,13 @@ export interface AssaScanResult {
 }
 
 const knownCommands = new Set([
-  "ifitem", "ifstone", "ifpet", "ifpos", "ifmap", "print", "msg", "end", "set", "say", "nearpos",
+  "ifitem", "ifstone", "iffight", "ifpet", "ifpos", "ifmap", "print", "msg", "end", "set", "say", "nearpos",
   "walkpos", "delay", "waitmap", "w", "waitdlg", "button", "pause", "goto",
   "label", "cls", "call", "useitem", "buy", "doffitem", "sellitem", "lclick",
   "moveitem", "chname", "chmap", "chpet", "ll", "check",
 ]);
 const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
-const ambiguousCommands = new Set(["ifitem", "ifstone", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label", "check"]);
+const ambiguousCommands = new Set(["ifitem", "ifstone", "iffight", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label", "check"]);
 
 function isPlainSpeech(text: string): boolean {
   return !!text && text === text.trim() && text.length <= 120 &&
@@ -116,6 +116,32 @@ export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text
  */
 export function decodeAssaText(bytes: Uint8Array, encoding: "utf-8" | "gb18030" | "big5" = "utf-8", options?: { fatal?: boolean }): string {
   return new TextDecoder(encoding, options).decode(bytes);
+}
+
+// The archived strings below are a verified Big5 → GB18030 misdecode of the
+// same bytes (including a Big5 round trip). Restrict repair to known settings
+// with an existing runtime mapping, never arbitrary text or unsupported flags.
+// WHATWG GB18030 maps A6DB to U+FE11; the legacy codec mapped it to U+E78F.
+const reversibleAssaSettings = (() => {
+  const table = new Map<string, string>();
+  try {
+    const gb = new TextDecoder("gb18030", {fatal: true}), big5 = new TextDecoder("big5", {fatal: true});
+    for (const [bytes, broken, decodedGb, original] of [
+      [[166, 219, 176, 202, 176, 107, 182, 93], "笆発禲", "︑笆発禲", "自動逃跑"],
+      [[167, 214, 179, 116, 190, 212, 164, 230], "е硉驹ゆ", "е硉驹ゆ", "快速戰斗"],
+    ] as const) {
+      const source = new Uint8Array(bytes);
+      if (gb.decode(source) === decodedGb && big5.decode(source) === original) table.set(broken, original);
+    }
+  } catch { /* Unsupported decoders leave the archive blocked. */ }
+  return table;
+})();
+
+export function normalizeAssaSettingLine(line: string): string {
+  const match = /^(\s*set[ \t]+)([^,\s]+)([ \t]*,[ \t]*[01][ \t]*(?:'.*)?)$/iu.exec(line);
+  if (!match) return line;
+  const original = reversibleAssaSettings.get(match[2]);
+  return original ? match[1] + original + match[3] : line;
 }
 
 /** Split columns without treating commas or comment markers inside quotes as syntax. */

@@ -512,3 +512,11 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服双角色抽查	宠物邮件的贝壳送达及归返	repo:/docs/legacy-assistant-compatibility.md	quest-mission-v182-003	ready	两个隔离角色验证道具到账和宠物自然归返。
 本服预设	渔村海鲜单份采购与料理	repo:/client/src/quest-cucumber-juice.ts	guide-cooking-luxury-sashimi,guide-cooking-roe	ready	预设复用现有材料，缺少时核对商品后各购一份。
 本服浏览器抽查	渔村鱼店肉店的采购与料理	repo:/client/tools/quest-e2e.cjs	guide-marinus-seafood,guide-cooking-luxury-sashimi,guide-cooking-roe	ready	隔离普通角色验证两种原生采购、料理结果和重登。
+本服配置	精灵咒术与效果	repo:/gamedata/battle/magic.txt	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服配置	护身符与防护道具	repo:/gamedata/item/itemset6.txt	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服实现	精灵防护施法	repo:/server/internal/battle/magic.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服实现	物理防护优先级	repo:/server/internal/battle/battle.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服实现	战斗中防护道具	repo:/server/internal/battle/item.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服实现	场景道具使用限制	repo:/server/internal/world/itemuse.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服定向测试	战斗中防护道具测试	repo:/server/internal/battle/item_test.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服实现	特殊攻击绕过防护	repo:/server/internal/battle/item2.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready

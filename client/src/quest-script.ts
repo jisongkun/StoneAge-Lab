@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine, normalizeAssaSettingLine } from "./quest-assa.ts";
 import { stwBattleGuard } from "./quest-stw-guard.ts";
 import { stwWarp } from "./quest-stw-warp.ts";
 import { stwShopPurchase } from "./quest-stw-shop.ts";
@@ -45,11 +45,11 @@ export type QuestStep =
   | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; target: number; relative?: true }
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
-  | { kind: "ifstone"; operator: StoneOperator; amount: number; target: number; relative?: true }
+  | { kind: "ifstone" | "iffight"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -65,6 +65,7 @@ export const maxArchiveTravelSteps = 1024;
 const maxSource = 32768;
 
 function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveStw = false} = {}): ParsedStep | undefined {
+  if (archiveAssa) line = normalizeAssaSettingLine(line);
   let pos = 0;
   function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
   function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }
@@ -196,13 +197,14 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     return { kind: "assaMix", petSlot: Number(mix[2]) - 1, skillSlot: Number(mix[3]) - 1, slots: slots.map(slot => slot + 8).sort((a, b) => a - b),
       ...(mix[1] ? {expectedSkill: mix[1] === "201" ? 201 as const : 200 as const} : {}) };
   }
-  const ifstone = /^ifstone[ \t]+(!=|<=|>=|=|<|>)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
-  if (ifstone) {
-    const amount = Number(ifstone[2]), target = ifstone[3];
-    if (!Number.isSafeInteger(amount)) fail("石币数值超出范围");
+  const numberCondition = /^(ifstone|iffight)[ \t]+(!=|<=|>=|=|<|>)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (numberCondition) {
+    const kind = numberCondition[1].toLowerCase() as "ifstone" | "iffight";
+    const amount = Number(numberCondition[3]), target = numberCondition[4];
+    if (!Number.isSafeInteger(amount)) fail(kind === "ifstone" ? "石币数值超出范围" : "战斗回合数值超出范围");
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
-    return { kind: "ifstone", operator: ifstone[1] as StoneOperator, amount, ...branch };
+    return { kind, operator: numberCondition[2] as StoneOperator, amount, ...branch };
   }
   const stwPetCount = /^stwpets[ \t]+([0-4]),([0-4]),(!=|<=|>=|=|<|>),(\d+),(\*|[\p{L}\p{N}_]+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwPetCount) {

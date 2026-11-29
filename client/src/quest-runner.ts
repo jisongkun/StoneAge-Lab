@@ -15,6 +15,7 @@ export interface QuestView {
   y: number;
   moving: boolean;
   fighting: boolean;
+  battleRound?: number;
   corrected: number;
   floorRevision?: number;
   direction?: number;
@@ -360,6 +361,17 @@ export async function runQuestSteps(
           if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("石币数据无效");
           const matches = compareAmount(gold, step.operator, step.amount);
           if (matches === undefined) throw new Error("ifstone 条件无效");
+          if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "iffight": {
+          const {fighting, battleRound} = view();
+          if (battleRound === undefined || !Number.isSafeInteger(battleRound) || battleRound < 0 || fighting !== (battleRound > 0)) {
+            throw new Error("战斗回合数据不可用");
+          }
+          if (!Number.isSafeInteger(step.amount) || step.amount < 0) throw new Error("iffight 条件无效");
+          const matches = compareAmount(battleRound, step.operator, step.amount);
+          if (matches === undefined) throw new Error("iffight 条件无效");
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }

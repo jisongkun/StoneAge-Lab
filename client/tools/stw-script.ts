@@ -208,6 +208,37 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       gateLines.set(index, "stwbuy(5001,25,13,1,1)");
     }
   }
+  // Two original Ford feather routes express the same first-item, one-piece
+  // purchase as either three old window clicks or an explicit 购买 1,1.
+  // Match the entire interaction and keep all surrounding movement/delays.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "小姐我想买精灵的羽毛 9") continue;
+    const turn = previousAction(index), position = previousAction(turn);
+    if (!isAction(turn, "人物方向", "北") || !isAction(position, "坐标", "25 13") || priorFloor(position) !== "5001") continue;
+    const first = nextAction(index), action = nextAction(first);
+    let consumed: number[] = [];
+    if (isAction(first, "对话框", ",1") && isAction(action, "购买", "1,1")) {
+      consumed = [first, action];
+    } else if (commands[first]?.[1] === "对话框" && !commands[first][2] && isAction(action, "左按", "312 137")) {
+      const secondDialog = nextAction(action), secondClick = nextAction(secondDialog);
+      const thirdDialog = nextAction(secondClick), thirdClick = nextAction(thirdDialog);
+      if (commands[secondDialog]?.[1] === "对话框" && !commands[secondDialog][2] && isAction(secondClick, "左按", "165 266") &&
+          commands[thirdDialog]?.[1] === "对话框" && !commands[thirdDialog][2] && isAction(thirdClick, "左按", "259 250")) {
+        consumed = [first, action, secondDialog, secondClick, thirdDialog, thirdClick];
+      }
+    }
+    if (!consumed.length || !isAction(nextAction(consumed.at(-1)!), "坐标", "25 15") || flagBranchAfter(consumed.at(-1)!)) continue;
+    // A later branch must not observe the original dialogue's result flag.
+    let safe = true;
+    for (let cursor = nextAction(consumed.at(-1)!); cursor < commands.length; cursor = nextAction(cursor)) {
+      const command = commands[cursor]?.[1] ?? "";
+      if (/^(?:正确|错误)(?:跳转|调用)$/u.test(command) || ["标记", "跳转", "调用", "返回"].includes(command)) { safe = false; break; }
+      if (["对话框", "道具有", "道具空", "道具数", "人物状态", "宠物数", "宠物有", "地图"].includes(command)) break;
+    }
+    if (!safe) continue;
+    gateLines.set(index, "stwbuy(5001,25,13,1,1)");
+    for (const line of consumed) combinedLines.add(line);
+  }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;
     let position = previousAction(index);

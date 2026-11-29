@@ -13,6 +13,7 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
   'marinus-sashimi-poor': {floor:2009,x:25,y:16,gold:689,kind:'marinus-seafood',recipe:'sashimi',rejected:'money'},
@@ -114,6 +115,8 @@ const CASES = {
   'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
+  'stw-ford-feather-click': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'click'},
+  'stw-ford-feather-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'buy'},
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'warp-item-stw': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000, stwItemSyntax:true },
@@ -281,7 +284,7 @@ async function launchGame(opts, def, dir, port) {
   const lumber = def.kind === 'lumber';
   const fishing = def.kind === 'fishing';
   const gather = lumber || fishing;
-  const encounter = def.kind === 'battle' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
+  const encounter = def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
   const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter ? battleOverlay(opts.data, dir) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
@@ -367,6 +370,42 @@ async function executeFixtureScript(page, source) {
     await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, index => visited.push(lines[index]), lines);
     return visited;
   }, source);
+}
+
+async function checkAssaFightRound(page, trace) {
+  await page.evaluate(async () => {
+    const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
+    const {openQuestPort} = await import(entry);
+    const {parseQuestProgram} = await import(new URL('./quest-script.js', entry));
+    const {runQuestSteps} = await import(new URL('./quest-runner.js', entry));
+    const port = openQuestPort(false, {manageMovement:false});
+    window.checkAssaFight = async condition => {
+      const {steps, lines} = parseQuestProgram(`iffight ${condition},+2\nend\nend`, {archiveAssa:true});
+      const visited = [];
+      await runQuestSteps(steps, port, AbortSignal.timeout(5000), index => visited.push(lines[index]), lines);
+      return {visited, round:port.view().battleRound};
+    };
+  });
+  const check = condition => page.evaluate(condition => window.checkAssaFight(condition), condition);
+  assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
+  await page.waitForFunction(() => window.sa.field.startQuestWalk(69,91) === 'started');
+  await trace.evt('BattleStart', m => !m.event && !m.watch, 30000);
+  assert.deepEqual(await check('!=,0'), {visited:[1,3],round:1});
+  assert.deepEqual(await check('>,1'), {visited:[1,2],round:1});
+  const command = kind => page.evaluate(kind => window.sa.app.net.send({t:'BattleCommand',kind,target:-1,item:-1}), kind);
+  await command('guard');
+  const first = await trace.evt('BattleTurn', m => m.turn === 1);
+  assert.equal(first.turn, 1);
+  assert.deepEqual(await check('>,1'), {visited:[1,3],round:2});
+  for (let i=0; i<4 && !trace.received.some(m => m.t === 'BattleEnd'); i++) {
+    await command('escape');
+    await delay(1000);
+  }
+  assert.equal((await trace.evt('BattleEnd')).result, 'escape');
+  await page.waitForFunction(() => !window.sa.battle);
+  assert.equal(trace.sent.filter(message => message.t === 'Move').length, 1);
+  assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
+  return {rounds:[0,1,2,0], battleEnd:'escape'};
 }
 
 async function executeCompiledArchive(page, program, pauses = 0, trace) {
@@ -891,7 +930,7 @@ async function checkShopSay(page, trace) {
   return {shop:purchaseList.title, mode:purchaseList.mode, matched:true};
 }
 
-async function checkStwBuy(page,trace,def) {
+async function checkStwBuy(page,trace,def,opts) {
   const before=await trace.evt('Inventory');
   assert.equal(before.gold,def.gold);
   assert.ok(!before.items?.some(item=>item.id===13065));
@@ -902,14 +941,36 @@ async function checkStwBuy(page,trace,def) {
     assert.equal(trace.received.findLast(m=>m.t==='Inventory').gold,def.gold);
     return {denied:true,goldBefore:def.gold,goldAfter:def.gold,purchases:0};
   }
-  assert.deepEqual(await executeFixtureScript(page,script),[1,2]);
+  let archive;
+  if (def.archiveFeather) {
+    const expected = def.archiveFeather === 'click'
+      ? {suffix:'/〖观光〗§福村→没落的矿坑§.sec',sha:'c4432ba7b7b1844e6c7f81bf98d91ae63a12eafc95de968ef951dbea62fef32e',length:6}
+      : {suffix:'/就职地点-暗灵法师(福村记录点).sec',sha:'0ac2da4d52ab92318a55ad6701ff46dbaaa8099e41c6c97df515a4d01efb660f',length:2};
+    const original=opts.archive?.files.find(f=>f.group==='stw'&&f.path.endsWith(expected.suffix)&&f.sha256===expected.sha);
+    assert.ok(original, 'Provide the matching original batch report with --stw-report');
+    const index=original.lines.findIndex(l=>l.source==='对话 小姐我想买精灵的羽毛 9');
+    assert.ok(index>=2);
+    const source=original.lines.slice(index-2,index+expected.length+2).map(l=>l.source);
+    assert.equal(source[0],'坐标 25 13');
+    assert.equal(source.at(-1),'坐标 25 15');
+    const {scanStwScript}=require('./stw-script.ts');
+    const scanned=scanStwScript(['地图 5001',...source,'结束'].join('\n'));
+    assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(l=>l.status==='blocked')));
+    const visited=await executeCompiledArchive(page,scanned.candidate);
+    assert.deepEqual(visited,scanned.candidate.lines);
+    assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),{floor:5001,x:25,y:15});
+    assert.ok(trace.sent.some(m=>m.t==='Move'));
+    archive={path:original.path,sha256:original.sha256,physicalSourceLines:original.lines.slice(index-2,index+expected.length+2).map(l=>l.line),destination:{floor:5001,x:25,y:15}};
+  } else {
+    assert.deepEqual(await executeFixtureScript(page,script),[1,2]);
+  }
   const list=await trace.evt('ShopWindow',m=>m.mode==='buy'&&m.title==='巫女');
   const after=await trace.evt('Inventory',m=>m.items?.some(item=>item.id===13065));
   assert.equal(after.gold,def.gold-2000);
   assert.deepEqual(after.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
   assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===0).map(({id,seq,button,data})=>({id,seq,button,data})),
     [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
-  return {shop:list.title,item:13065,goldBefore:def.gold,goldAfter:after.gold,purchases:1};
+  return {shop:list.title,item:13065,goldBefore:def.gold,goldAfter:after.gold,purchases:1,...(archive?{archive}:{})};
 }
 
 async function checkStwCount(page,trace,def) {
@@ -1560,7 +1621,7 @@ async function runCase(id, opts) {
       const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
-        : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
+        : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${geyaEventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
@@ -1589,7 +1650,9 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind==='assistant-mail-shortcut') {
+    if (def.kind === 'assa-fight-round') {
+      turn = await checkAssaFightRound(page, trace);
+    } else if (def.kind==='assistant-mail-shortcut') {
       await page.locator('#assistant-open').click();
       await page.locator('#assistant-tab-pets').click();
       const shortcut=page.getByRole('button',{name:'名片与宠物邮件',exact:true});
@@ -1648,7 +1711,7 @@ async function runCase(id, opts) {
       assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
       archiveStw.verifiedRelog=true;
     } else if (def.kind === 'stw-buy') {
-      purchase=await checkStwBuy(page,trace,def);
+      purchase=await checkStwBuy(page,trace,def,opts);
       if(def.relogFloor !== undefined) {
         await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
         await login(page,url,trace,def.relogFloor);
@@ -2077,7 +2140,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'battle' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
+        : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
         : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
@@ -2160,7 +2223,7 @@ function prepare(args) {
   try { release = JSON.parse(readFileSync(join(client, 'release.json'), 'utf8')); } catch {}
   const sha256 = path => createHash('sha256').update(readFileSync(path)).digest('hex');
   const artifactHashes = {clientMainSha256:sha256(join(client,'dist','main.js')), serverSha256:sha256(server)};
-  return {source, runDir, client, server, revision, release, artifactHashes, stwProgram, stwProbes, data:join(source,'gamedata'), assets:join(source,'assets'),
+  return {source, runDir, client, server, revision, release, artifactHashes, stwProgram, stwProbes, archive, data:join(source,'gamedata'), assets:join(source,'assets'),
     chromium:require(resolve(playwright)).chromium, chrome:resolve(chrome), sqlite:o['--sqlite'] || process.env.STONEAGE_E2E_SQLITE || 'sqlite3'};
 }
 async function main() {

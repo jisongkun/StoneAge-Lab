@@ -106,7 +106,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|pause|cls|say|msg|print|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifstone|ifpet|chname|chpet|w|set|ll|check|moveitem|nearpos)$/.test(instruction.command)) {
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|pause|cls|say|msg|print|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifstone|iffight|ifpet|chname|chpet|w|set|ll|check|moveitem|nearpos)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source, {archiveAssa:true});
         const useItemText = instruction.command === "useitem" ? instruction.args[0].replace(/^\?/, "") : "";

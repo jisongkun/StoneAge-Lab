@@ -275,6 +275,8 @@ export class BattleScreen {
   readonly quick: boolean;
   private clock = 0;
 
+  get round() { return this.turns + 1; }
+
   /** lssproto_HL_recv：服务端的求救旗标 */
   setHelp(on: boolean) { this.helpFlag = on; }
 
@@ -337,7 +339,7 @@ export class BattleScreen {
   }
 
   onTurn(m: S2CBattleTurn) {
-    this.menuAt = 0; this.selecting = false; this.turns++;
+    this.menuAt = 0; this.selecting = false; this.turns = m.turn;
     const ev = m.events;
     // 服务端下一回合的时限从现在起约为 turnTime + 1500ms/事件 + 5s。
     // 留两秒网络余量，超时只快进剩下的演出，保留完整手动指令时间。
