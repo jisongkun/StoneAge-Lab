@@ -6,6 +6,7 @@ import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
 import { stwBattleGuard, type StwBattleGuard } from "./quest-stw-guard.ts";
+import { stwWarp } from "./quest-stw-warp.ts";
 
 export interface QuestView {
   floor: number;
@@ -247,6 +248,39 @@ export async function runQuestSteps(
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
           break;
+        case "stwWarp": {
+          const warp = stwWarp(step.floor,step.x,step.y), current = view();
+          if (!warp || current.floor !== step.floor || current.x !== step.x || current.y !== step.y ||
+              current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) {
+            throw new Error("尚未到达传送守卫面前");
+          }
+          const from = anchor(current), npc = port.interact(warp.npc.x,warp.npc.y);
+          if (npc === null) throw new Error("无法确认传送守卫");
+          const window = await wait(() => {
+            const next = view(), dialog = next.dialog;
+            if (!stable(next,from) || next.shop) throw new Error("守卫对话期间角色状态已变化");
+            if (!dialog) return undefined;
+            if (dialog.id !== npc || dialog.kind !== "message" || dialog.seq !== 271 || dialog.buttons !== (buttons.YES | buttons.NO) ||
+                !simplified(dialog.text).includes(warp.prompt)) throw new Error("守卫未允许通行");
+            return dialog;
+          },5000,"未收到传送守卫对话",signal);
+          signal.throwIfAborted();
+          const before = view();
+          if (!stable(before,from) || before.dialog !== window || !port.reply(window,buttons.YES,"")) throw new Error("传送守卫对话已变化");
+          await wait(() => {
+            const next = view();
+            if (next.dialog || next.shop || next.moving || next.fighting || !Number.isSafeInteger(next.floorRevision)) {
+              throw new Error("传送期间角色或窗口已变化");
+            }
+            if (next.floorRevision === from.floorRevision) {
+              if (!stable(next,from)) throw new Error("传送回执前角色状态已变化");
+              return undefined;
+            }
+            if (next.floor !== warp.to.floor || next.x !== warp.to.x || next.y !== warp.to.y) throw new Error("守卫传送落点不符");
+            return true;
+          },5000,"等待守卫传送回执超时",signal);
+          break;
+        }
         case "stwGuard": {
           const guard = stwBattleGuard(step.floor, step.x, step.y);
           const current = view();

@@ -202,3 +202,9 @@ test('guard battle browser scenarios are explicitly selected', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('fixed native WarpMan browser scenarios are opt-in', () => {
+  const cases=['stw-warp-ticket','stw-warp-denied','stw-warp-chain'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

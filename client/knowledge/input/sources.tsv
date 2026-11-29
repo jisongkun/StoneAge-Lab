@@ -455,3 +455,17 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	战斗形象模板	repo:/gamedata/battle/enemybase1.txt	guide-road-guard-ganzo,guide-road-guard-kinzo	ready
 本服实现	战斗守卫交互与复现	repo:/server/internal/world/npcenemy.go	guide-road-guard-ganzo,guide-road-guard-kinzo	ready
 本服浏览器抽查	战斗守卫与普通步行	repo:/client/tools/quest-e2e.cjs	guide-road-guard-ganzo,guide-road-guard-kinzo	ready	覆盖两个守卫各两侧接近点、愿藏拒绝对照，以及加加到多多村试运行。
+本服配置	采石场守门人坐标	repo:/gamedata/npc/genout/31900npc.create	guide-quarry-permission-gate	ready
+本服配置	采石场守门人与钥匙条件	repo:/gamedata/npc/genout/wpm_31903_39_4	guide-quarry-permission-gate	ready	普通角色浏览器抽查有钥匙通行、无钥匙拒绝和重登。
+本服配置	采石场钥匙	repo:/gamedata/item/itemset6.txt	guide-quarry-permission-gate	ready
+本服配置	采石场管理人	repo:/gamedata/npc/giiru/event/event30.create	guide-quarry-permission-gate	needs-check	坐标为配置记录，领取和补发条件及流程尚未由普通角色实测。
+本服配置	采石场任务分支	repo:/gamedata/npc/giiru/event/event30_1	guide-quarry-permission-gate	needs-check	存在给钥匙的条件分支，实际任务流程尚未端到端验证。
+本服配置	漆黑洞窟守门人坐标	repo:/gamedata/npc/genout/sikkoku.create	guide-dark-cave-warp-guards	ready
+本服配置	漆黑洞入口守门人	repo:/gamedata/npc/genout/wpm_300_108_225	guide-dark-cave-warp-guards	ready	预置所需任务事件的隔离普通角色实测通行和重登。
+本服配置	漆黑洞中段守门人	repo:/gamedata/npc/genout/wpm_32016_31_39	guide-dark-cave-warp-guards	needs-check	世界层定向测试，普通角色浏览器验证待完成。
+本服配置	漆黑洞精灵王前守门人	repo:/gamedata/npc/genout/wpm_32021_31_51	guide-dark-cave-warp-guards	needs-check	世界层定向测试，普通角色浏览器验证待完成。
+本服定向测试	漆黑洞守门与战斗测试	repo:/server/internal/world/quest_cave_test.go	guide-dark-cave-warp-guards	ready
+本服实现	守卫条件判定	repo:/server/internal/world/npccond.go	guide-quarry-permission-gate,guide-dark-cave-warp-guards	ready
+本服实现	守卫对话与传送	repo:/server/internal/world/npcs.go	guide-quarry-permission-gate,guide-dark-cave-warp-guards	ready
+本服配置	漆黑洞外侧同楼层通行	repo:/gamedata/npc/genout/wpm_300_103_228	guide-dark-cave-warp-guards	ready
+本服浏览器抽查	采石场与漆黑洞传送守卫	repo:/client/tools/quest-e2e.cjs	guide-quarry-permission-gate,guide-dark-cave-warp-guards	ready	采石场有钥匙和无钥匙对照。漆黑洞同图传送、步行、进洞与重登。

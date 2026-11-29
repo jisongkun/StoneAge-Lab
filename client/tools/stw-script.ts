@@ -148,6 +148,40 @@ export function scanStwScript(text: string): {
     while (commands[next]?.[1] === "延迟") next = nextNonblank(next);
     return next;
   };
+  const isAction = (index: number, command: string, args: string) =>
+    commands[index]?.[1] === command && commands[index]?.[2] === args;
+  const priorFloor = (position: number) => {
+    let index = prevNonblank(position);
+    while (index >= 0 && ["坐标", "延迟", "人物方向"].includes(commands[index]?.[1] ?? "")) index = prevNonblank(index);
+    return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
+  };
+  const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "让开") continue;
+    let position = previousAction(index);
+    const direction = commands[position]?.[1] === "人物方向" ? commands[position]?.[2] : undefined;
+    if (direction !== undefined) position = previousAction(position);
+    const floor = priorFloor(position), point = coordinates(commands[position]?.[2]);
+    if (commands[position]?.[1] !== "坐标") continue;
+    const click = nextAction(index);
+    if (floor === "31903" && point === "39,5" && (direction === undefined || direction === "北") &&
+        isAction(click, "左按", "311 311")) {
+      const map = nextAction(click);
+      if (isAction(map, "地图", "31904") && !flagBranchAfter(map)) {
+        combinedLines.add(index);
+        gateLines.set(click, "stwwarp(31903,39,5)");
+      }
+    }
+    if (floor !== "300" || point !== "102,228" || direction !== "东" || !isAction(click, "左按", "241 311")) continue;
+    const walk = nextAction(click), turn = nextAction(walk), say = nextAction(turn), click2 = nextAction(say), map = nextAction(click2);
+    if (!isAction(walk, "坐标", "108 226") || !isAction(turn, "人物方向", "北") ||
+        !isAction(say, "对话", "让开") || !isAction(click2, "左按", "241 311") ||
+        !isAction(map, "地图", "32001") || flagBranchAfter(map)) continue;
+    combinedLines.add(index);
+    combinedLines.add(say);
+    gateLines.set(click, "stwwarp(300,102,228)");
+    gateLines.set(click2, "stwwarp(300,108,226)");
+  }
   // These are fixed NPCEnemy crossings, not general STW wall walking.
   // Keep the original walks after the guard has been defeated or is absent.
   const battleGuards = [

@@ -1,6 +1,7 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
 import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
 import { stwBattleGuard } from "./quest-stw-guard.ts";
+import { stwWarp } from "./quest-stw-warp.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -13,6 +14,7 @@ export type QuestStep =
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
+  | { kind: "stwWarp"; floor: number; x: number; y: number }
   | { kind: "stwNotice"; text: string }
   | { kind: "assaPrint"; text: string }
   | { kind: "stwClearChat" }
@@ -55,7 +57,7 @@ type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap
 type Literal = string | number | null;
 const buttons: readonly ButtonName[] = ["OK", "CANCEL", "YES", "NO", "NEXT", "PREVIOUS"];
 const maxSteps = 128;
-export const maxArchiveTravelSteps = 512;
+export const maxArchiveTravelSteps = 1024;
 const maxSource = 32768;
 
 function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedStep | undefined {
@@ -344,6 +346,12 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
       if (!stwBattleGuard(floor, x, y)) fail("STW 战斗守卫站位无效");
       return {kind:"stwGuard", floor, x, y};
     }
+    case "stwwarp": {
+      count(3);
+      const floor = integer(0, 1, 65535), x = integer(1, 0, 1499), y = integer(2, 0, 1499);
+      if (!stwWarp(floor,x,y)) fail("STW 传送守卫站位无效");
+      return {kind:"stwWarp",floor,x,y};
+    }
     case "walkpos":
     case "findpath": {
       const find = name === "findpath";
@@ -381,8 +389,10 @@ export function validateQuestLineSyntax(source: string, {archiveAssa = false} = 
 
 /** Retain physical source lines for progress and runtime errors. */
 export function parseQuestProgram(source: string, { archiveTravel = false, archiveStw = false, archiveAssa = false } = {}): { steps: QuestStep[]; lines: number[] } {
-  if (source.length > maxSource) throw new Error(`脚本最多 ${maxSource} 个字符`);
-  const limit = archiveTravel || archiveStw || archiveAssa ? maxArchiveTravelSteps : maxSteps;
+  const archive = archiveTravel || archiveStw || archiveAssa;
+  const sourceLimit = archive ? 2 * maxSource : maxSource;
+  if (source.length > sourceLimit) throw new Error(`脚本最多 ${sourceLimit} 个字符`);
+  const limit = archive ? maxArchiveTravelSteps : maxSteps;
   const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {

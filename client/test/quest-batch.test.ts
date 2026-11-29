@@ -146,12 +146,12 @@ test("never promotes an oversized script or unverified STW text to a candidate",
   try {
     const assa = join(root, "assa"), stw = join(root, "stw"), out = join(root, "out");
     mkdirSync(assa); mkdirSync(stw);
-    writeFileSync(join(assa, "long.txt"), "walkpos 1,2\n".repeat(513));
+    writeFileSync(join(assa, "long.txt"), "walkpos 1,2\n".repeat(1025));
     writeFileSync(join(stw, "plain.sec"), "walkpos 1,2\n");
     execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
     const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
     assert.equal(report.files[0].status, "blocked");
-    assert.match(report.files[0].reason, /512/);
+    assert.match(report.files[0].reason, /1024/);
     assert.equal(report.files[0].candidate, undefined);
     assert.equal(report.files[1].status, "blocked");
     assert.equal(report.files[1].candidate, undefined);
@@ -166,7 +166,7 @@ test("admits completely converted longer STW programs and keeps the archive limi
     const movements = "坐标 1 2\n".repeat(140);
     writeFileSync(join(stw, "a.txt"), `地图 1000\n${movements}结束\n`);
     writeFileSync(join(stw, "b.txt"), `地图 1000\n标记 起点\n${movements}跳转 起点\n结束\n`);
-    writeFileSync(join(stw, "c.txt"), `地图 1000\n${"坐标 1 2\n".repeat(511)}结束\n`);
+    writeFileSync(join(stw, "c.txt"), `地图 1000\n${"坐标 1 2\n".repeat(1023)}结束\n`);
     const before = "地图 1000\n" + "延迟 1\n".repeat(140);
     writeFileSync(join(stw, "d.txt"), before + "结束\n");
 
@@ -178,7 +178,7 @@ test("admits completely converted longer STW programs and keeps the archive limi
     assert.equal(branch.status, "candidate");
     assert.equal(branch.candidate.steps.at(-2).kind,"goto");
     assert.equal(huge.status, "blocked");
-    assert.match(huge.reason, /512/);
+    assert.match(huge.reason, /1024/);
     assert.equal(stationary.status, "candidate");
   } finally { rmSync(root, {recursive: true, force: true}); }
 });

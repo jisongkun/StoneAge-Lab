@@ -13,6 +13,13 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-warp-ticket': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',relogFloor:31904,ticket:true},
+  'stw-warp-denied': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',denied:true},
+  'stw-warp-chain': {floor:300,x:102,y:228,level:80,kind:'stw-fixed-warp',relogFloor:32001,warpEvents:[39,40,42,46]},
+  'trial-quarry-entire': {floor:5106,x:16,y:17,level:80,gold:500,ticket:true,kind:'trial',relogFloor:31904,trial:{
+    title:'抓玛恩摩（达那）',entry:{floor:5106,x:16,y:16},destination:{floor:31904,x:21,y:15},
+    floors:[5106,5100,300,30201,30202,30203,30204,30205,300,31901,31903,31904],chats:['石器就是我的家，大家都要爱护她'],fee:0,
+  }},
   'stw-ganzo': {floor:100,x:472,y:298,level:140,kind:'stw-guard-battle',relogFloor:100,
     battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-kinzo': {floor:200,x:479,y:508,level:140,kind:'stw-guard-battle',relogFloor:200,
@@ -700,6 +707,39 @@ async function checkBattleGuard(page, trace, def) {
   return {guardId,npc,enemies,attacks:attacks.length,battle:'win',guardDisappeared:true,moves:moves.length,destination:position};
 }
 
+async function checkFixedWarp(page, trace, def) {
+  const chain=def.floor===300;
+  const npc=chain ? [103,228] : [39,4];
+  await page.waitForFunction(([x,y])=>[...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===x&&a.y===y),npc,{timeout:10000});
+  const guardId=await page.evaluate(([x,y])=>[...window.sa.field.actors.values()].find(a=>a.kind==='npc'&&a.x===x&&a.y===y).id,npc);
+  const start=`stwwarp(${def.floor},${def.x},${def.y})`;
+  if (def.denied) {
+    await assert.rejects(executeFixtureScript(page,`${start}\nend`),/守卫未允许通行/);
+    const denial=await trace.evt('NpcWindow',m=>m.id===guardId && m.seq===271 && m.buttons===1,10000);
+    assert.ok(denial);
+    assert.ok(!trace.sent.some(m=>m.t==='NpcWindowReply'&&m.id===guardId&&m.button===4));
+    assert.equal(trace.received.filter(m=>m.t==='EnterFloor').length,1);
+    return {denied:true,npc,guardId};
+  }
+  const script=chain ? `${start}\nwalkpos 108,226\nstwwarp(300,108,226)\nend` : `${start}\nend`;
+  assert.deepEqual(await executeFixtureScript(page,script),chain ? [1,2,3,4] : [1,2]);
+  const expected=chain ? [{floor:300,x:105,y:228},{floor:32001,x:29,y:3}] : [{floor:31904,x:7,y:3}];
+  const arrivals=trace.received.filter(m=>m.t==='EnterFloor').slice(1).map(coordinates);
+  assert.deepEqual(arrivals,expected);
+  const replies=trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.button===4);
+  assert.equal(replies.length,expected.length);
+  assert.equal(replies[0].id,guardId);
+  if(chain) {
+    assert.notEqual(replies[1].id,guardId);
+    assert.ok(trace.sent.some(m=>m.t==='Move'&&m.x===105&&m.y===228),'No ordinary walking after same-floor teleport');
+  }
+  assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+  assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
+  const destination=expected.at(-1);
+  assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),destination);
+  return {npc,guardId,arrivals,confirmations:replies.length,destination};
+}
+
 async function checkItemBranch(page, text, expected) {
   const visited = await executeFixtureScript(page, `ifitem ?,=,${text},+2\nend\nend`);
   assert.deepEqual(visited, expected ? [1,3] : [1,2], text);
@@ -1186,11 +1226,15 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.ticket) {
+      const bag=Array(54).fill(null); bag[9]={id:2549,n:1};
+      itemSql=`,items='${JSON.stringify(bag)}'`;
+    }
     if (def.kind.startsWith('noenemy-')) {
       const bag = Array(54).fill(null);
       bag[def.kind==='noenemy-equipped' ? 3 : 9] = {id:18546,n:1};
@@ -1241,7 +1285,7 @@ async function runCase(id, opts) {
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
-      const eventSql = def.adult ? ",endevent='4'" : '';
+      const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
@@ -1266,7 +1310,19 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'stw-guard-battle' || def.kind === 'stw-guard-deny') {
+    if (def.kind === 'stw-fixed-warp') {
+      if(def.ticket) assert.ok((await trace.evt('Inventory')).items.some(i=>i.id===2549));
+      fixedWarp=await checkFixedWarp(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if(def.relogFloor !== undefined) {
+        await page.close();
+        page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),fixedWarp.destination);
+        if(def.ticket) assert.ok((await trace.evt('Inventory')).items.some(i=>i.id===2549));
+        fixedWarp.verifiedRelog=true;
+      }
+    } else if (def.kind === 'stw-guard-battle' || def.kind === 'stw-guard-deny') {
       fightGuard=await checkBattleGuard(page,trace,def);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
       if (def.kind === 'stw-guard-battle') {
@@ -1682,6 +1738,7 @@ async function runCase(id, opts) {
       ...(noEnemy ? {noEnemy} : {}),
       ...(guardRun ? {guard:guardRun} : {}),
       ...(fightGuard ? {battleGuard:fightGuard} : {}),
+      ...(fixedWarp ? {fixedWarp} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(trial ? {trial} : {}),
       ...(chatColor ? {chatColor} : {}),
