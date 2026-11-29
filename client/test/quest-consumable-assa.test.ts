@@ -137,3 +137,11 @@ test("does not accept an unrelated message as confirmation or resend after cance
   await assert.rejects(run(fruit, cancelled.port, controller.signal), /cancelled/);
   assert.equal(sends, 1);
 });
+
+test('bare names consume only the exact known consumable and verify the actual decrement', async () => {
+  const fixture=setup([item()]);
+  fixture.port.useConsumableItem=(_bag,chosen)=>{fixture.update({inventory:bag([{...chosen,pile:1}])});return true;};
+  await run('useitem 智慧之果2',fixture.port);
+  const ambiguous=setup([item(),item(24145,'智慧之果2',1,10)]);
+  await assert.rejects(run('useitem 智慧之果2',ambiguous.port),/唯一/);assert.equal(ambiguous.sends(),0);
+});

@@ -13,6 +13,7 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'trial-assa-consumables': {floor:1400,x:70,y:92,kind:'trial-assa-consumables',relogFloor:1400},
   'nearpos-fish-start': {floor:2000,x:72,y:35,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2000,x:73,y:35},floors:[2000,100,2030]},
   'nearpos-fish-main': {floor:100,x:80,y:611,kind:'nearpos-ui',relogFloor:2030,goal:{floor:100,x:81,y:611},floors:[100,2030]},
   'nearpos-fish-manor': {floor:2030,x:60,y:61,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2030,x:60,y:62},floors:[2030]},
@@ -40,6 +41,7 @@ const CASES = {
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
+  'warp-item-stw': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000, stwItemSyntax:true },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   'npc-pages-assa': { floor: 10408, x: 33, y: 25, kind: 'npc-pages-assa' },
   'npc-board-assa': { floor: 1000, x: 93, y: 93, kind: 'npc-board-assa' },
@@ -453,6 +455,23 @@ async function checkStwProbe(page, trace, probe) {
 const movedSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id]).sort((a,b) => a[0]-b[0]);
 const consumableSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id,item.pile]).sort((a,b) => a[0]-b[0]);
 const consumableRemaining = [[9,20579,1],[11,1723,1]];
+const trialConsumableItems = [[9,20579,1],[10,20580,1],[11,1721,1]];
+
+async function checkTrialConsumables(page, trace) {
+  assert.deepEqual(consumableSlots(await trace.evt('Inventory')), trialConsumableItems);
+  await page.locator('#assistant-tab-tasks').click();
+  await page.getByRole('button',{name:'试运行',exact:true}).click();
+  await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill('吃东西');
+  await page.getByRole('button',{name:'试运行吃东西',exact:true}).click();
+  await trace.evt('ChatMsg', message => /水中呼吸时间增加60分/.test(message.text));
+  await page.locator(questStatus).filter({hasText:'第 3 行：背包中没有唯一匹配的道具'}).waitFor({timeout:12000});
+  assert.deepEqual(trace.sent.filter(message => message.t === 'ItemUse').map(message => [message.slot,message.target ?? 0]), [[9,0],[10,0],[11,0]]);
+  assert.equal(trace.received.filter(message => message.t === 'ChatMsg' && /学习经验的能力提升了/.test(message.text)).length, 2);
+  assert.deepEqual(consumableSlots(trace.received.findLast(message => message.t === 'Inventory')), []);
+  assert.ok(!trace.sent.some(message => message.t === 'Move' || message.t === 'GmCommand'));
+  return {usedItems:trialConsumableItems.map(([,id])=>id), stoppedOnEmptyBag:true};
+}
+
 async function checkAssaConsumables(page, trace) {
   assert.deepEqual(consumableSlots(await trace.evt('Inventory')), [[9,20579,2],[10,1721,3],[11,1723,1]]);
   const script = 'useitem ?智慧之果2\nuseitem ?鱼鳃草\nend';
@@ -538,11 +557,19 @@ async function checkShopBuy(page, trace, gold, stoneBranch) {
     verifiedDescriptionBranch:true,...(stoneBranch ? {verifiedStoneBranch:true} : {})};
 }
 
-async function checkWarpItem(page, trace) {
+async function checkWarpItem(page, trace, stwItemSyntax) {
   const feather = (await trace.evt('Inventory', m => m.items?.some(item => item.id === 13065)))
     .items.find(item => item.id === 13065);
   const before = trace.received.length;
-  const lines = await executeFixtureScript(page, 'useitem ?福爾德村\nwaitmap 5000,4\nend');
+  let lines;
+  if (stwItemSyntax) {
+    const {scanStwScript} = require('./stw-script.ts');
+    const {candidate} = scanStwScript('使用道具 可单人瞬间飞行至福尔德村,0,1\n地图 5000\n结束');
+    assert.ok(candidate, 'The STW converter did not recognize the supported feather');
+    lines = await executeCompiledArchive(page, candidate);
+  } else {
+    lines = await executeFixtureScript(page, 'useitem ?福爾德村\nwaitmap 5000,4\nend');
+  }
   assert.deepEqual(lines,[1,2,3]);
   const arrival = trace.received.slice(before).find(m => m.t === 'EnterFloor');
   assert.ok(arrival);
@@ -962,9 +989,10 @@ async function runCase(id, opts) {
       for (const [slot,id] of [[9,13065],[10,11807],[22,11863]]) bag[slot] = {id,n:1};
       itemSql = `,items='${JSON.stringify(bag)}'`;
     }
-    if (def.kind === 'consumable-assa') {
+    if (def.kind === 'consumable-assa' || def.kind === 'trial-assa-consumables') {
       const bag = Array(54).fill(null);
-      for (const [slot,id,n] of [[9,20579,2],[10,1721,3],[11,1723,1]]) bag[slot] = {id,n};
+      const items = def.kind === 'trial-assa-consumables' ? trialConsumableItems : [[9,20579,2],[10,1721,3],[11,1723,1]];
+      for (const [slot,id,n] of items) bag[slot] = {id,n};
       itemSql = `,items='${JSON.stringify(bag)}'`;
     }
     if (def.kind === 'cucumber-juice') {
@@ -1120,6 +1148,12 @@ async function runCase(id, opts) {
       page = await context.newPage(); trace = traceSocket(page, errors, port);
       await login(page, url, trace, def.relogFloor);
       assert.deepEqual(movedSlots(await trace.evt('Inventory')), movedItemResult);
+    } else if (def.kind === 'trial-assa-consumables') {
+      consumable = await checkTrialConsumables(page, trace);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor);
+      assert.deepEqual(consumableSlots(await trace.evt('Inventory')), []);
     } else if (def.kind === 'consumable-assa') {
       consumable = await checkAssaConsumables(page, trace);
       await page.close();
@@ -1133,7 +1167,7 @@ async function runCase(id, opts) {
     } else if (def.kind === 'shop-buy' || def.kind === 'warp-item') {
       purchase = await checkShopBuy(page, trace, def.gold, def.stoneBranch);
       if (def.kind === 'warp-item') {
-        purchase.warp = await checkWarpItem(page, trace);
+        purchase.warp = await checkWarpItem(page, trace, def.stwItemSyntax);
         initialMoves = trace.sent.filter(m => m.t === 'Move').length;
         assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
         assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));

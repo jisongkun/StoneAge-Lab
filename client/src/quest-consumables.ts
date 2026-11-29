@@ -12,6 +12,6 @@ export function consumableMode(id: number, name: string, literal: string): 'one'
   const entry = items[id];
   return entry && entry[0] === simplifyCharacters(name) && entry[0] === simplifyCharacters(literal) ? entry[1] : undefined;
 }
-export function mayMatchConsumable(literal: string): boolean {
-  return Object.values(items).some(([name]) => name === simplifyCharacters(literal));
+export function mayMatchConsumable(literal: string, mode?: 'one' | 'stack'): boolean {
+  return Object.values(items).some(([name, itemMode]) => name === simplifyCharacters(literal) && (mode === undefined || mode === itemMode));
 }

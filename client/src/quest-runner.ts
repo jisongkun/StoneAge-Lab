@@ -1,9 +1,9 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
-import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
-import { featherDestinations } from "./quest-feathers.ts";
+import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
 
 export interface QuestView {
@@ -590,15 +590,22 @@ export async function runQuestSteps(
           break;
         }
         case "assaUseItem": {
-          if (!isPlainAssaItemText(step.text)) throw new Error("useitem 文字无效");
+          if (!isPlainAssaItemText(step.text) || (step.exact !== undefined && step.exact !== true) ||
+              (step.exact && !isSupportedBareAssaUseItem(step.text))) throw new Error("useitem 文字无效");
           const current = view(), before = current.inventory;
           if (!before || current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) throw new Error("使用道具需要背包和空闲角色");
           const text = simplifyCharacters(step.text);
-          const matches = (before.items ?? []).filter(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
-            (simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text)));
+          const consumable = mayMatchConsumable(step.text);
+          const matches = (before.items ?? []).filter(item => {
+            if (!Number.isInteger(item.slot) || item.slot < EQUIP_SLOTS || item.slot >= EQUIP_SLOTS + 15) return false;
+            if (!step.exact) return simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text);
+            if (consumable || text === "精灵的羽毛") return simplifyCharacters(item.name ?? "") === text;
+            const place = featherDestinations[item.id]?.[3];
+            return !!place && isFeatherPlaceText(text, place);
+          });
           if (matches.length !== 1) throw new Error("背包中没有唯一匹配的道具");
           const item = matches[0];
-          if (mayMatchConsumable(step.text)) {
+          if (consumable) {
             const mode = consumableMode(item.id, item.name ?? "", step.text);
             if (before.t !== "Inventory" || !validInventory(before) || !mode || !item.usable || item.type !== (mode === "one" ? 20 : 16) || (item.field ?? 0) !== 0 || (item.target ?? 0) !== 0 || item.equip !== -1) throw new Error("匹配的道具不是受支持的消耗品");
             const position = anchor(current);

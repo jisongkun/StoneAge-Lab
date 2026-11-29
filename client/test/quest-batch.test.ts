@@ -399,3 +399,19 @@ test('batch admits only bare ASSA pause and clear while preserving source lines'
     assert.equal(invalid.status,'blocked'); assert.deepEqual(invalid.blockers.map((x:{line:number})=>x.line),[1,2,3]);
   } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+test('batch treats bare item names as exact and blocks unknown abbreviations', () => {
+  const root=mkdtempSync(join(tmpdir(),'assa-bare-useitem-'));
+  try {
+    const input=join(root,'input'),out=join(root,'out');mkdirSync(input);
+    writeFileSync(join(input,'a.txt'),'useitem 智慧之果2\nuseitem 鱼鳃草\nuseitem 福尔德村\nend\n');
+    writeFileSync(join(input,'b.txt'),'useitem 飞行至福\nuseitem 智慧之果\nuseitem 3,1\nend\n');
+    writeFileSync(join(input,'c.txt'),'useitem ?福尔德村\nend\n');
+    execFileSync(process.execPath,[cli,'--assa',input,'--out',out]);
+    const [bare,unknown,question]=JSON.parse(readFileSync(join(out,'report.json'),'utf8')).files;
+    assert.equal(bare.status,'candidate'); assert.deepEqual(bare.candidate.steps.slice(0,3),[
+      {kind:'assaUseItem',text:'智慧之果2',exact:true},{kind:'assaUseItem',text:'鱼鳃草',exact:true},{kind:'assaUseItem',text:'福尔德村',exact:true}]);
+    assert.equal(unknown.status,'blocked'); assert.deepEqual(unknown.blockers.map((line:{line:number})=>line.line),[1,2,3]);
+    assert.deepEqual(question.candidate.steps[0],{kind:'assaUseItem',text:'福尔德村'});
+  } finally {rmSync(root,{recursive:true,force:true});}
+});

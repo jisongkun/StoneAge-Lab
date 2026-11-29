@@ -151,6 +151,26 @@ test("pet battle skill guides connect learning locations and local behavior", ()
   }
 });
 
+test("feather shop guides connect native village entrances, sellers and destinations", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  for (const [id, clues, shop] of [
+    ["guide-feather-shops-jilu", ["5000", "52,30", "5001", "25,12", "13065", "45,53", "5100", "22,31", "5106", "13067", "实测"], "repo:/gamedata/npc/genout/ss_5001_25_12"],
+    ["guide-feather-shops-nis", ["1100", "69,77", "1102", "18,16", "13068", "3100", "83,72", "13069", "3400", "63,46", "13066"], "repo:/gamedata/npc/genout/ss_1102_18_16"],
+  ] as const) {
+    const guide = entries.find(entry => entry.id === id);
+    assert.ok(guide, id);
+    assert.equal(guide.category, "商店");
+    const text = guide.sections.map(section => section.text).join(" ");
+    for (const clue of clues) assert.ok(text.includes(clue), `${id}: ${clue}`);
+    for (const url of [shop, "repo:/gamedata/map/mapwarp.txt", "repo:/client/src/quest-feathers.ts", "repo:/docs/legacy-assistant-compatibility.md"]) {
+      assert.ok(guide.sources.some(source => source.url === url), url);
+      assert.ok(sources.some(source => source.url === url && source.entryIds.includes(id)), url);
+    }
+    assert.ok(sources.some(source => source.entryIds.includes(id) && source.status === "needs-check"));
+  }
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");
@@ -198,7 +218,7 @@ test("unreadable game-map characters are explicitly marked", () => {
 
 test("shop directories expose named goods and skills at their actual locations", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
-  const shops = entries.filter(e => e.category === "商店");
+  const shops = entries.filter(e => e.category === "商店" && e.id.startsWith("game-shops-"));
   const find = (title: string) => shops.flatMap(e => e.sections).find(s => s.title.startsWith(title));
   const items = find("萨姆吉尔的道具店");
   assert.ok(items?.text.includes("萨姆吉尔的道具店 (18,15)"));

@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -21,7 +21,7 @@ export type QuestStep =
   | { kind: "button"; choice: number | ButtonName }
   | { kind: "assaButton"; choice: "confirm" | "OK" | "CANCEL" | "NEXT" | "PREVIOUS" }
   | { kind: "assaBuy"; index: number; quantity: number }
-  | { kind: "assaUseItem"; text: string }
+  | { kind: "assaUseItem"; text: string; exact?: true }
   | { kind: "assaRenamePet"; slot: number; name: string }
   | { kind: "assaBattlePet"; slot: number }
   | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[]; expectedSkill?: 200 | 201 }
@@ -227,6 +227,8 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
   }
   const useItem = /^useitem[ \t]+\?([^\s,]+)[ \t]*$/iu.exec(line.slice(pos));
   if (useItem && isPlainAssaItemText(useItem[1])) return { kind: "assaUseItem", text: useItem[1] };
+  const bareUseItem = /^useitem[ \t]+([^\s,]+)[ \t]*$/iu.exec(line.slice(pos));
+  if (bareUseItem && isSupportedBareAssaUseItem(bareUseItem[1])) return {kind:"assaUseItem", text:bareUseItem[1], exact:true};
   const buy = /^buy[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (buy) {
     const index = Number(buy[1]), quantity = Number(buy[2]);

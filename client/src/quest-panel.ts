@@ -162,6 +162,7 @@ const trialTasks = trialScripts.map(trial => ({
   summary: trial.nearpos ? `已转换 · 从地图 ${[...new Set(trial.nearpos.checkpoints.map(point => point.floor))].join("、")} 的最近可达路点继续。` :
     isInventoryTrial(trial) ? "已转换 · 按提示准备背包。同种道具能否堆叠由本服道具设置决定。" : trial.start ?
     `已转换 · 起始地图 ${trial.start.floor}（${trial.start.x},${trial.start.y}） · ${trial.steps.length} 步。任务结果以游戏内实际情况为准。` :
+    trial.steps.some(step => step.kind === "assaUseItem") ? "已转换 · 会使用背包中的道具。道具缺失或无法确认使用结果时停止。" :
     `已转换 · ${trial.steps.length} 步。请在适用的角色和场景中启动。`,
 }));
 const taskDirectory = [...runnableTasks, ...trialTasks];

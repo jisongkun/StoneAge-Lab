@@ -15,6 +15,9 @@
  * subset, column counts and values are not validated; accepted syntax is not
  * evidence that a line will work in a legacy client.
  */
+import { mayMatchConsumable } from "./quest-consumables.ts";
+import { mayMatchExactFeather } from "./quest-feathers.ts";
+
 export interface AssaInstruction {
   line: number;
   source: string;
@@ -63,6 +66,12 @@ export function isPlainStwSay(text: string): boolean {
 /** Only unquoted, non-numeric literal item text is established. */
 export function isPlainAssaItemText(text: string): boolean {
   return text.length > 0 && text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text) && !/^\d+$/u.test(text);
+}
+
+/** Bare literals are limited to complete known item names or feather descriptions. */
+export function isSupportedBareAssaUseItem(text: string): boolean {
+  if (!isPlainAssaItemText(text)) return false;
+  return mayMatchConsumable(text) || mayMatchExactFeather(text);
 }
 
 /** Literal displayed names can exceed the server's limit for user-assigned names. */

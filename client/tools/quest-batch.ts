@@ -108,7 +108,8 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
     if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|pause|cls|say|msg|print|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifstone|ifpet|chname|chpet|w|set|ll|check|moveitem|nearpos)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source, {archiveAssa:true});
-        if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1)) && !mayMatchConsumable(instruction.args[0].slice(1))) throw new Error("No supported feather or consumable matches this literal.");
+        const useItemText = instruction.command === "useitem" ? instruction.args[0].replace(/^\?/, "") : "";
+        if (instruction.command === "useitem" && !mayMatchFeather(useItemText) && !mayMatchConsumable(useItemText)) throw new Error("No supported feather or consumable matches this literal.");
         return { line, source, status: "supported", command: instruction.command };
       }
       catch (error) { reason = String(error); }

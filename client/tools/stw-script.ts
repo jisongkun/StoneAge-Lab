@@ -1,5 +1,7 @@
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
 import { isPlainAssaSay } from "../src/quest-assa.ts";
+import { mayMatchConsumable } from "../src/quest-consumables.ts";
+import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 
 type StwLine = {
   line: number;
@@ -49,6 +51,15 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
     case "移动道具":
       if (/^\d+\s*,\s*\d+$/.test(args)) return `moveitem ${args}`;
       break;
+    case "使用道具": {
+      // The original default is at most one item. Some local water herbs
+      // consume an entire stack, so only native one-item effects are safe.
+      const match = /^([^,\s]+)(?:\s*,\s*0(?:\s*,\s*1)?)?$/u.exec(args);
+      if (!match) break;
+      const text = match[1];
+      if (mayMatchExactFeather(text) || mayMatchConsumable(text,"one")) return `useitem ${text}`;
+      break;
+    }
     case "设定":
     case "取消": {
       const settings = args.split("|");

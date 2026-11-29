@@ -6888,6 +6888,63 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-311e5b83e3894cedf3eeefd8",
+    "title": "吃东西",
+    "sourcePaths": [
+      "『其它』脚本/吃东西.txt"
+    ],
+    "group": "assa",
+    "start": null,
+    "floor": null,
+    "steps": [
+      {
+        "kind": "label",
+        "name": "xx2"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaUseItem",
+        "text": "智慧之果2",
+        "exact": true
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaUseItem",
+        "text": "聪明的豆子3",
+        "exact": true
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 1000
+      },
+      {
+        "kind": "assaUseItem",
+        "text": "鱼鳃草",
+        "exact": true
+      },
+      {
+        "kind": "goto",
+        "target": 0
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  },
+  {
     "id": "trial-eb749533814fe4116822b5b7",
     "title": "找机暴—卡鲁它那",
     "sourcePaths": [

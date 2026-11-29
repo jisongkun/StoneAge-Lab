@@ -18,3 +18,14 @@ export function mayMatchFeather(text: string): boolean {
   return Object.values(featherDestinations).some(([, , , place]) =>
     "精灵的羽毛".includes(literal) || (`可单人瞬间飞行至${place}`).includes(literal));
 }
+
+/** Complete registered destination phrases only; no truncated place names. */
+export function isFeatherPlaceText(text: string, place: string): boolean {
+  const literal = simplifyCharacters(text), destination = simplifyCharacters(place);
+  return literal === destination || literal === `飞行至${destination}` || literal === `可单人瞬间飞行至${destination}`;
+}
+
+export function mayMatchExactFeather(text: string): boolean {
+  return simplifyCharacters(text) === "精灵的羽毛" ||
+    Object.values(featherDestinations).some(([, , , place]) => isFeatherPlaceText(text, place));
+}

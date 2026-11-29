@@ -17,9 +17,9 @@ async function run(source: string, port: QuestPort, signal = new AbortController
   return runQuestSteps(p.steps, port, signal, progress, p.lines);
 }
 
-test('compiles only the single literal question-mark destination form', () => {
+test('rejects numeric, extra-argument and ambiguous useitem syntax', () => {
   assert.deepEqual(parseQuestProgram('useitem ?薩姆吉爾村\nwaitmap 5000,5').steps[0], {kind: 'assaUseItem', text: '薩姆吉爾村'});
-  for (const s of ['useitem 13065', 'useitem ?', 'useitem ?123', 'useitem 薩姆吉爾村', 'useitem ?薩姆吉爾村,0', 'useitem ?薩姆吉爾村 0', 'useitem ?$name', 'useitem "?村"', 'useitem ?村\' comment']) assert.throws(() => parseQuestProgram(s), /第 1 行/, s);
+  for (const s of ['useitem 13065', 'useitem ?', 'useitem ?123', 'useitem ?薩姆吉爾村,0', 'useitem ?薩姆吉爾村 0', 'useitem ?$name', 'useitem "?村"', 'useitem ?村\' comment']) assert.throws(() => parseQuestProgram(s), /第 1 行/, s);
 });
 
 test('waits for both fresh destination and the consumed inventory before continuing', async () => {
@@ -95,4 +95,20 @@ test('cancellation after sending stops without repeating an unconfirmed use', as
   f.port.useWarpItem = (inv, it) => {f.calls.push([inv, it]); controller.abort(new Error('cancelled')); return true;};
   await assert.rejects(run('useitem ?福尔德村', f.port, controller.signal), /cancelled/);
   assert.equal(f.calls.length, 1);
+});
+
+test('bare useitem allows known complete literals and retains unique native confirmation', async () => {
+  for (const name of ['智慧之果2','聪明的豆子3','鱼鳃草','福尔德村','精灵的羽毛','可单人瞬间飞行至福尔德村','飞行至福尔德村'])
+    assert.deepEqual(parseQuestProgram('useitem '+name).steps[0], {kind:'assaUseItem',text:name,exact:true});
+  for (const name of ['村','智慧之果','飞行至福','不存在','13065','福尔德村,1','福尔德村 1','$name','?'])
+    assert.throws(()=>parseQuestProgram('useitem '+name),/第 1 行/,name);
+  const f=fixture();
+  f.port.useWarpItem=(inv,it)=>{f.calls.push([inv,it]); f.set({...f.get(),floor:5000,x:45,y:53,floorRevision:2,inventory:bag([])});return true;};
+  await run('useitem 福尔德村',f.port);assert.equal(f.calls.length,1);
+  const ambiguous=fixture([feather(),feather(10)]);
+  await assert.rejects(run('useitem 福尔德村',ambiguous.port),/唯一/);assert.equal(ambiguous.calls.length,0);
+  const wrongId=fixture([{...feather(),id:13061}]);
+  await assert.rejects(run('useitem 福尔德村',wrongId.port),/唯一/);assert.equal(wrongId.calls.length,0);
+  const renamed=fixture([{...feather(),name:'大精灵的羽毛'}]);
+  await assert.rejects(run('useitem 精灵的羽毛',renamed.port),/唯一/);assert.equal(renamed.calls.length,0);
 });

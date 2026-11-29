@@ -404,3 +404,16 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	渔村技能店	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-skill-power-balance	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
 本服定向测试	宠物技能店教学	repo:/server/internal/world/petshop_test.go	guide-pet-skill-guard-break	ready
 本服定向测试	宠物技能与破防计算	repo:/server/internal/battle/skill_test.go	guide-pet-skill-guard-break	ready
+本服配置与验证	地图换图配置	repo:/gamedata/map/mapwarp.txt	guide-feather-shops-jilu	ready
+本服配置与验证	本服羽毛落点	repo:/client/src/quest-feathers.ts	guide-feather-shops-jilu	ready
+本服配置与验证	物品配置	repo:/gamedata/item/itemset6.txt	guide-feather-shops-jilu	ready
+本服配置与验证	普通角色购买使用记录	repo:/docs/legacy-assistant-compatibility.md	guide-feather-shops-jilu	ready
+本服配置与验证	地图换图配置	repo:/gamedata/map/mapwarp.txt	guide-feather-shops-nis	ready
+本服配置与验证	本服羽毛落点	repo:/client/src/quest-feathers.ts	guide-feather-shops-nis	ready
+本服配置与验证	物品配置	repo:/gamedata/item/itemset6.txt	guide-feather-shops-nis	ready
+本服配置与验证	普通角色购买使用记录	repo:/docs/legacy-assistant-compatibility.md	guide-feather-shops-nis	ready
+本服商店配置	福尔德羽毛商店	repo:/gamedata/npc/genout/ss_5001_25_12	guide-feather-shops-jilu	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服商店配置	达那羽毛商店	repo:/gamedata/npc/genout/ss_5106_16_12	guide-feather-shops-jilu	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服商店配置	柯奥羽毛商店	repo:/gamedata/npc/genout/ss_1102_18_16	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服商店配置	塔姆羽毛商店	repo:/gamedata/npc/genout/ss_3100_83_72	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服商店配置	奇喀喀羽毛商店	repo:/gamedata/npc/genout/ss_3400_63_46	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
