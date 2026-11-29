@@ -2,6 +2,7 @@ import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.
 import { isPlainAssaSay } from "../src/quest-assa.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { mayMatchExactFeather } from "../src/quest-feathers.ts";
+import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
 
 type StwLine = {
   line: number;
@@ -156,6 +157,9 @@ export function scanStwScript(text: string): {
     return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
   };
   const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  for (const [line, replacement] of knownWarpmanReplacements({normalized, commands, prevNonblank, previousAction, nextAction})) {
+    gateLines.set(line, replacement);
+  }
   const blockedMineEntries = new Set<number>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "地图" || match[2] !== "31201") continue;
@@ -237,6 +241,20 @@ export function scanStwScript(text: string): {
   };
   for (const [index, match] of commands.entries()) {
     if (match?.[1] === "二步") {
+      // The two archived Ab cave variants have a walkable native detour to
+      // the same 10004 -> 10005 warp. This is not a general two-step command.
+      const before = previousAction(index), first = nextAction(index);
+      if (isAction(before, "坐标", "25 28") && priorFloor(before) === "10004") {
+        const via24 = match[2] === "24 29 西南" && isAction(first, "坐标", "23 33");
+        const via25 = match[2] === "25 28 西南" && isAction(first, "坐标", "21 31") &&
+          isAction(nextAction(first), "坐标", "22 33");
+        const last = via24 ? first : via25 ? nextAction(first) : -1;
+        const warp = last < 0 ? -1 : nextAction(last), destination = warp < 0 ? -1 : nextAction(warp);
+        if (isAction(warp, "切换地图", "24 33") && isAction(destination, "地图", "10005") && !flagBranchAfter(destination)) {
+          gateLines.set(index, via24 ? "findpath(24,29)" : "findpath(25,28)");
+          continue;
+        }
+      }
       const prompt = guardPrompt(index), position = prompt?.position ?? previousAction(index);
       const target = nextAction(index), guard = guardAt(position, target);
       if (guard && match[2] === `${guard.x} ${guard.y} ${guard.direction}`) {

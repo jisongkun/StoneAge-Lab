@@ -19,3 +19,18 @@ test("classic guides retain actionable historical routes, disagreements and loca
     }
   }
 });
+
+test("Abu Cave guides distinguish native passage, the two same-name stores and historical enemy levels", () => {
+  const {entries} = JSON.parse(readFileSync(new URL("../knowledge/catalog.json", import.meta.url), "utf8"));
+  for (const [id, clues, evidence] of [
+    ["quest-mission-v182-008", ["(191,365)", "(24,33)", "(47,23)", "2440–2442", "手动打守卫"], "gamedata/map/mapwarp.txt"],
+    ["guide-abu-spring-shops", ["(38,24)", "(39,35)", "暗号", "2400", "100 石币", "500 扣至 400"], "gamedata/npc/genout/ss_10007_38_24"],
+    ["guide-abu-sixth-floor-turtles", ["10006", "28–30 级", "旧练级资料记六楼有 60–70 级", "1734", "1236"], "gamedata/battle/encount.txt"],
+  ] as const) {
+    const entry = entries.find((item: {id: string}) => item.id === id);
+    assert.ok(entry, id);
+    const body = entry.sections.map((section: {text: string}) => section.text).join(" ");
+    for (const clue of clues) assert.ok(body.includes(clue), `${id}: ${clue}`);
+    assert.ok(entry.sources.some((source: {url: string}) => source.url === `repo:/${evidence}`), evidence);
+  }
+});

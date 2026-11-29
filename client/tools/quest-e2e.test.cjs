@@ -214,3 +214,9 @@ test('STW shop and item-count browser scenarios are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('STW Ab cave original movement fixtures are opt-in', () => {
+  const cases=['stw-ab-step-24','stw-ab-step-25','trial-stw-ab-six','trial-stw-ab-seven-pause','abu-water-purchase-probe'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

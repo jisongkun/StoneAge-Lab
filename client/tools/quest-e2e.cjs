@@ -13,6 +13,19 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'abu-water-purchase-probe': {floor:10007,x:38,y:25,level:80,gold:500,kind:'abu-water-purchase-probe'},
+  'stw-ab-step-24': {floor:10004,x:26,y:25,kind:'stw-ab-step',relogFloor:10005,stepOperand:24},
+  'stw-ab-step-25': {floor:10004,x:26,y:25,kind:'stw-ab-step',relogFloor:10005,stepOperand:25},
+  'trial-stw-ab-six': {floor:2000,x:60,y:57,kind:'trial',relogFloor:10006,trial:{
+    title:'15-30鱼村→阿布6楼',questId:'trial-3890dadea0ba00ef8779b9de',entry:{floor:2000,x:60,y:57},destination:{floor:10006,x:14,y:93},
+    floors:[2000,100,10001,10002,10003,10004,10005,10006],pauseAt:{floor:10001,x:36,y:11},timeout:240000,
+    chats:['石器就是我的家，大家都要爱护她','等级10级左右的朋友可以先在这打20左右的乌龟','有朋友带的请继续','直达6楼，中途不停靠了','终途到了下洞就可以买便宜的阿布水哦','目的地到了谢谢使用〖脚指头〗为你制作的脚本'],
+  }},
+  'trial-stw-ab-seven-pause': {floor:2000,x:65,y:63,kind:'trial',relogFloor:10007,trial:{
+    title:'阿布洞（渔村）',entry:{floor:2000,x:65,y:63},destination:{floor:10007,x:29,y:40},
+    floors:[2000,100,10001,10002,10003,10004,10005,10006,10007],pauseAt:{floor:10007,x:29,y:40},pauseOnly:true,timeout:240000,
+    chats:['石器就是我的家，大家都要爱护她','打过NPC后点继续'],
+  }},
   'stw-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001},
   'stw-buy-poor': {floor:5001,x:25,y:13,gold:1999,kind:'stw-buy',poor:true},
   'stw-count-pile3': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{pile:3}},
@@ -467,7 +480,7 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee,guardBattle} = def.trial;
+  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee,guardBattle,pauseAt,pauseOnly,questId,timeout=120000} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
@@ -475,13 +488,26 @@ async function checkTrial(page, trace, def) {
   await run.waitFor();
   await run.click();
   const request = await waitFor(() => trace.sent.find(m => m.t === 'QuestRouteReq' && /^trial-/.test(m.quest)), 'trial route request');
+  if (questId) assert.equal(request.quest,questId);
   const entry = await trace.evt('QuestRouteResult', m => m.request === request.request);
   assert.equal(entry.ok, true, entry.message);
   assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
   assert.deepEqual(entry.segments?.at(-1)?.to ?? entry.origin, goal);
-  const outcome = page.locator(questStatus).filter({hasText:/ · 地图 \d+（/});
-  await outcome.waitFor({timeout:120000});
-  assert.equal(await outcome.textContent(), `脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`);
+  if (pauseAt) {
+    const resume=page.getByRole('button',{name:'继续任务',exact:true});
+    await resume.waitFor({timeout});
+    assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),pauseAt);
+    const sent=trace.sent.length;
+    await delay(150);
+    assert.ok(!trace.sent.slice(sent).some(m=>m.t==='Move'));
+    if(pauseOnly) await page.getByRole('button',{name:'停止任务',exact:true}).click();
+    else { await resume.click(); await resume.waitFor({state:'hidden'}); }
+  }
+  if (!pauseOnly) {
+    const outcome = page.locator(questStatus).filter({hasText:/ · 地图 \d+（/});
+    await outcome.waitFor({timeout});
+    assert.equal(await outcome.textContent(), `脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`);
+  }
   const position = await page.evaluate(() => ({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
   assert.deepEqual(position, destination);
   if (confirmQuest) {
@@ -507,10 +533,29 @@ async function checkTrial(page, trace, def) {
     assert.ok(!trace.sent.some(m => m.t === 'GmCommand') && !trace.received.some(m => m.t === 'PosCorrect'));
   }
   return {title, quest:request.quest, entry:entry.origin, destination:position,
-    moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee }), ...(guardBattle ? {guardBattle} : {})};
+    moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee }), ...(guardBattle ? {guardBattle} : {}),
+    ...(pauseAt ? {pauseAt,pauseOnly:!!pauseOnly} : {})};
 }
 
 const coordinates = floor => ({floor:floor.floor,x:floor.x ?? 0,y:floor.y ?? 0});
+
+async function checkAbStep(page,trace,def) {
+  const original=def.stepOperand===24
+    ? ['地图 10004','坐标 26 27','坐标 25 28','延迟 500','二步 24 29 西南','延迟 300','坐标 23 33','切换地图 24 33','地图 10005','结束']
+    : ['地图 10004','坐标 25 28','二步 25 28 西南','坐标 21 31','坐标 22 33','切换地图 24 33','地图 10005','结束'];
+  const {scanStwScript}=require('./stw-script.ts'), scan=scanStwScript(original.join('\n'));
+  assert.ok(scan.candidate,`Original Ab cave fragment is blocked: ${JSON.stringify(scan.blockers)}`);
+  await executeCompiledArchive(page,scan.candidate);
+  const arrivals=trace.received.filter(m=>m.t==='EnterFloor').map(coordinates);
+  assert.deepEqual(arrivals,[{floor:10004,x:26,y:25},{floor:10005,x:47,y:23}]);
+  const position=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
+  assert.deepEqual(position,arrivals[1]);
+  const moves=trace.sent.filter(m=>m.t==='Move');
+  assert.ok(moves.some(m=>m.x===25&&m.y===28),'Missing ordinary movement from the original approach');
+  assert.ok(!trace.sent.some(m=>['GmCommand','Talk','NpcWindowReply','ItemUse'].includes(m.t)));
+  assert.ok(!trace.received.some(m=>['PosCorrect','GmMenu','BattleStart'].includes(m.t)));
+  return {originalStep:`二步 ${def.stepOperand} ${def.stepOperand===24?29:28} 西南`,moves:moves.length,destination:position};
+}
 
 async function checkStwProbe(page, trace, probe) {
   assert.deepEqual(coordinates(await trace.evt('EnterFloor')), probe.start);
@@ -1348,7 +1393,7 @@ async function runCase(id, opts) {
     }
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
-      const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
+      const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}${def.kind === 'abu-water-purchase-probe' ? ',mp=0' : ''}`;
       const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
@@ -1374,7 +1419,29 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'stw-buy') {
+    if (def.kind === 'abu-water-purchase-probe') {
+      const initialInventory=await trace.evt('Inventory'), initialStatus=await trace.evt('Status');
+      assert.equal(initialInventory.gold,500);
+      assert.equal(initialStatus.mp??0,0);
+      const phrase='给我力量吧神圣之水啊发出耀眼的光芒吧', seller='阿布之泉的卖水人';
+      assert.deepEqual(await executeFixtureScript(page,`say ${phrase}\nwaitdlg ${seller},1,5\nbuy 1,1\nend`),[1,2,3,4]);
+      const shop=await trace.evt('ShopWindow',m=>m.title===seller&&m.mode==='buy');
+      assert.deepEqual(shop.items.map(({name,price})=>[name,price]),[['阿布的水',100]]);
+      const bought=await trace.evt('Inventory',m=>m.gold===400&&m.items?.some(item=>item.id===2400));
+      assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply').map(({data})=>data),['1|1']);
+      const slot=bought.items.find(item=>item.id===2400).slot;
+      await page.evaluate(slot=>window.sa.app.net.send({t:'ItemUse',slot,target:0}),slot);
+      const recovered=await trace.evt('Status',m=>m.mp>=90&&m.mp<=110);
+      await trace.evt('Inventory',m=>m.gold===400&&!m.items?.some(item=>item.id===2400));
+      purchase={shop:shop.title,item:2400,goldBefore:500,goldAfter:400,mpBefore:0,mpAfter:recovered.mp,consumed:1};
+    } else if (def.kind === 'stw-ab-step') {
+      archiveStw=await checkAbStep(page,trace,def);
+      initialMoves=archiveStw.moves;
+      await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
+      archiveStw.verifiedRelog=true;
+    } else if (def.kind === 'stw-buy') {
       purchase=await checkStwBuy(page,trace,def);
       if(def.relogFloor !== undefined) {
         await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);

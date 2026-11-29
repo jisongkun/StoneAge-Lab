@@ -478,3 +478,12 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	宠物料理技能	repo:/gamedata/battle/petskill2.txt	guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服实现	料理战斗效果	repo:/server/internal/battle/item.go	guide-cooking-luxury-sashimi,guide-cooking-roe	ready
 本服实现	异常恢复效果	repo:/server/internal/battle/magic.go	guide-cooking-roe	ready
+本服地图配置	阿布洞七层换图点	repo:/gamedata/map/mapwarp.txt	quest-mission-v182-008,guide-abu-sixth-floor-turtles	ready	地下四到五楼已有隔离浏览器验证。
+本服配置	阿布洞七层查罕守卫出生点	repo:/gamedata/npc/100/sb_uiy.create	quest-mission-v182-008	needs-check	战斗守卫出生区域与对话来自配置。
+本服配置	阿布洞敌群、等级与物品掉落	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-008,guide-abu-sixth-floor-turtles	needs-check	敌群配置已对照，实际战利品尚待端到端核对。
+本服配置	阿布洞六楼遭遇范围	repo:/gamedata/battle/encount.txt	guide-abu-sixth-floor-turtles	needs-check	实际遭遇概率与开启的服务配置有关。
+本服配置	阿布洞敌群分组	repo:/gamedata/battle/group1.txt	guide-abu-sixth-floor-turtles	needs-check	分组 186、191、195。
+本服配置	阿布洞双商店与肉铺	repo:/gamedata/npc/genout/shop_event.create	guide-abu-spring-shops	ready	卖水店已实测，装备店和肉铺列配置。
+本服配置	阿布之泉暗号与水的库存	repo:/gamedata/npc/genout/ss_10007_38_24	guide-abu-spring-shops	ready	暗号、买入 2400 及实际扣款均有隔离角色验证。
+本服物品配置	阿布水和龟类掉落说明	repo:/gamedata/item/itemset6.txt	quest-mission-v182-008,guide-abu-spring-shops,guide-abu-sixth-floor-turtles	ready	阿布水编号 2400。
+本服浏览器抽查	阿布洞步行换图及阿布水交易使用	repo:/client/tools/quest-e2e.cjs	quest-mission-v182-008,guide-abu-spring-shops	ready	四至五楼的两种旧脚本写法普通步行通过。隔离角色验证买水、扣款及使用。
