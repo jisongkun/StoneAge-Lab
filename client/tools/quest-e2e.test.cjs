@@ -208,3 +208,9 @@ test('fixed native WarpMan browser scenarios are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('STW shop and item-count browser scenarios are opt-in', () => {
+  const cases=['stw-buy','stw-buy-poor','stw-count-pile3','stw-count-pile4','stw-count-14','stw-count-15','stw-count-ambiguous'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

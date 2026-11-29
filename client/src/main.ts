@@ -1371,7 +1371,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
     stwGuardActor(guard) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.floor !== guard.at.floor || partyActive()) return undefined;
       const targets = [...f.actors.values()].filter(actor => actor.kind === "npc" && actor.x === guard.at.x && actor.y === guard.at.y);
-      if (!targets.length) return null;
+      if (!targets.length) {
+        // The approach cached the guard as an obstacle before the battle.
+        f.forgetNpcs(guard.at.floor);
+        return null;
+      }
       const [target] = targets;
       return targets.length === 1 && target.sprite === guard.enemy.sprite && target.name === guard.name ? target.id : undefined;
     },
@@ -1398,6 +1402,18 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
       return sendChatText("near", text, color);
+    },
+    openStwShop(x, y, title) {
+      const self = f.self;
+      if (!self || !currentQuestScreen() || partyActive() || modal || Math.max(Math.abs(self.x-x),Math.abs(self.y-y)) !== 1) return null;
+      const targets = [...f.actors.values()].filter(actor => actor.kind === "npc" && actor.x === x && actor.y === y);
+      if (targets.length !== 1 || targets[0].name !== title) return null;
+      const direction = dirTo(x-self.x,y-self.y);
+      if (self.dir !== direction) {
+        self.dir = direction;
+        net.send({t:"Turn",dir:direction});
+      }
+      return sendChatText("near","买") ? targets[0].id : null;
     },
     buy(win, index, quantity) { return ownsShop(win) && shop.buyFromScript(win, index, quantity); },
     moveItem(expected, from, to) {

@@ -7,6 +7,7 @@ import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
 import { stwBattleGuard, type StwBattleGuard } from "./quest-stw-guard.ts";
 import { stwWarp } from "./quest-stw-warp.ts";
+import { stwShopPurchase } from "./quest-stw-shop.ts";
 
 export interface QuestView {
   floor: number;
@@ -37,6 +38,7 @@ export interface QuestPort {
   printNotice?(text: string): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
   say?(text: string, color?: number): boolean;
+  openStwShop?(x: number, y: number, title: string): number | null;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
   useWarpItem?(inventory: S2CInventory, item: InvItem): boolean;
   useConsumableItem?(inventory: S2CInventory, item: InvItem): boolean;
@@ -376,6 +378,21 @@ export async function runQuestSteps(
           if (result === step.expected) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
+        case "stwCount": {
+          const inventory = view().inventory;
+          if (!Number.isInteger(step.first) || !Number.isInteger(step.last) || step.first < 9 || step.last > 23 || step.first > step.last ||
+              typeof step.stack !== "boolean" || (step.stack && step.first !== step.last) ||
+              !Number.isSafeInteger(step.amount) || step.amount < 0 || !inventory) throw new Error("STW 道具数量条件无效");
+          const items = inventory.items ?? [];
+          if (!validInventory({...inventory,items})) throw new Error("背包数据无效");
+          const scoped = items.filter(item => item.slot >= step.first && item.slot <= step.last);
+          if (!step.stack && scoped.some(item => item.pile > 1)) throw new Error("范围内有堆叠道具，无法确定原脚本计数方式");
+          const total = step.stack ? scoped[0]?.pile ?? 0 : scoped.length;
+          const matches = compareAmount(total,step.operator,step.amount);
+          if (matches === undefined) throw new Error("STW 道具数量条件无效");
+          if (matches) { checkJump(step.target,step.relative); index = step.target - 1; }
+          break;
+        }
         case "ifitem": {
           if (!isPlainAssaItemText(step.text)) throw new Error("ifitem 文字无效");
           const inventory = view().inventory;
@@ -654,29 +671,59 @@ export async function runQuestSteps(
           }
           break;
         }
+        case "stwBuy":
         case "assaBuy": {
-          const current = view(), window = buyShop, before = current.inventory;
           if (!Number.isSafeInteger(step.index) || step.index < 1 || step.index > 65535 || !Number.isSafeInteger(step.quantity) || step.quantity < 1 || step.quantity > 45) throw new Error("购买序号或数量无效");
+          const purchase = step.kind === "stwBuy" ? stwShopPurchase(step.floor,step.x,step.y,step.index,step.quantity) : undefined;
+          let window = buyShop, purchaseAnchor: Anchor | undefined;
+          if (step.kind === "stwBuy") {
+            const from = view();
+            if (!purchase || from.floor !== step.floor || from.x !== step.x || from.y !== step.y ||
+                from.moving || from.fighting || from.dialog || from.shop) throw new Error("尚未到达已核对的商店位置");
+            const position = anchor(from);
+            const actor = port.openStwShop?.(purchase.npc.x,purchase.npc.y,purchase.npc.title);
+            if (actor == null) throw new Error("无法打开指定商店");
+            window = await wait(() => {
+              const next = view();
+              if (!stable(next,position) || next.dialog) throw new Error("打开商店期间角色或窗口已变化");
+              if (!next.shop) return undefined;
+              if (next.shop.id !== actor || next.shop.mode !== "buy" || simplified(next.shop.title) !== purchase.npc.title) throw new Error("当前商店与原脚本不符");
+              return next.shop;
+            },5000,"未收到匹配的购买窗口",signal);
+            purchaseAnchor = position;
+          }
+          const current = view(), before = current.inventory;
           if (!window || current.shop !== window || current.dialog || current.moving || current.fighting) throw new Error("购买需要匹配的当前商店及空闲角色");
-          const item = window.items[step.index - 1];
+          const item = window.items?.[step.index - 1];
           if (!before || !item || window.mode !== "buy" || item.sealed || item.fame !== -1 || !item.name || !Number.isSafeInteger(item.image) || item.image <= 0 || !Number.isSafeInteger(item.price) || item.price < 0) throw new Error("商品或背包不支持安全购买");
+          const expected = purchase?.item;
+          if (expected && (simplified(item.name) !== expected.name || simplified(item.info ?? "") !== expected.info || item.image !== expected.image || item.price !== expected.price)) throw new Error("商店商品与原脚本不符");
           const cost = item.price * step.quantity;
-          const free = 45 - before.items.filter(entry => entry.slot >= 9 && entry.slot < 54).length;
-          if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(before.gold) || before.gold < cost || free < step.quantity) throw new Error("金钱或背包空间不足");
-          const count = (inventory: S2CInventory) => inventory.items.filter(entry => entry.name === item.name && entry.image === item.image).reduce((sum, entry) => sum + Math.max(1, entry.pile), 0);
-          const priorCount = count(before), priorGold = before.gold;
+          const free = 45 - (before.items ?? []).filter(entry => entry.slot >= 9 && entry.slot < 54).length;
+          const priorGold = before.gold ?? 0;
+          if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(priorGold) || priorGold < cost || free < step.quantity) throw new Error("金钱或背包空间不足");
+          const count = (inventory: S2CInventory) => (inventory.items ?? []).filter(entry => expected
+            ? entry.id === expected.id && entry.slot >= EQUIP_SLOTS
+            : entry.name === item.name && entry.image === item.image).reduce((sum, entry) => sum + Math.max(1, entry.pile), 0);
+          const priorCount = count(before);
           buyShop = null; purchasedShop = null;
+          signal.throwIfAborted();
           if (!port.buy || !port.buy(window, step.index, step.quantity)) throw new Error("购买不可用或商店已变化");
+          const sentFor = window;
           const refreshed = await wait(() => {
             const next = view();
-            if (next.moving || next.fighting || next.dialog) throw new Error("购买期间角色或窗口已变化");
+            if (next.moving || next.fighting || next.dialog || (purchaseAnchor && !stable(next,purchaseAnchor))) throw new Error("购买期间角色或窗口已变化");
             if (next.inventory && next.inventory !== before) {
-              if (next.inventory.gold !== priorGold - cost || count(next.inventory) !== priorCount + step.quantity) throw new Error("购买结果与预期不符");
+              if ((next.inventory.gold ?? 0) !== priorGold - cost || count(next.inventory) !== priorCount + step.quantity) throw new Error("购买结果与预期不符");
             }
-            if (next.shop && next.shop !== window && (next.shop.id !== window.id || next.shop.mode !== "buy")) throw new Error("购买后商店已变化");
-            return next.inventory && next.inventory !== before && next.shop && next.shop !== window ? next.shop : undefined;
+            if (next.shop && next.shop !== sentFor && (next.shop.id !== sentFor.id || next.shop.mode !== "buy")) throw new Error("购买后商店已变化");
+            return next.inventory && next.inventory !== before && next.shop && next.shop !== sentFor ? next.shop : undefined;
           }, 5000, "等待购买结果超时", signal);
-          buyShop = refreshed; purchasedShop = refreshed;
+          if (purchase) {
+            if (!port.closeShop?.(refreshed)) throw new Error("购买已完成，商店窗口已变化");
+          } else {
+            buyShop = refreshed; purchasedShop = refreshed;
+          }
           break;
         }
         case "assaUseItem": {

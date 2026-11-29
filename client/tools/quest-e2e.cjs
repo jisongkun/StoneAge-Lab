@@ -13,6 +13,13 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001},
+  'stw-buy-poor': {floor:5001,x:25,y:13,gold:1999,kind:'stw-buy',poor:true},
+  'stw-count-pile3': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{pile:3}},
+  'stw-count-pile4': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{pile:4}},
+  'stw-count-14': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{slots:14}},
+  'stw-count-15': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{slots:15}},
+  'stw-count-ambiguous': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{slots:14,ambiguous:true}},
   'stw-warp-ticket': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',relogFloor:31904,ticket:true},
   'stw-warp-denied': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',denied:true},
   'stw-warp-chain': {floor:300,x:102,y:228,level:80,kind:'stw-fixed-warp',relogFloor:32001,warpEvents:[39,40,42,46]},
@@ -120,6 +127,14 @@ const CASES = {
   'trial-stw-dodo-guard': {floor:3000,x:90,y:96,level:140,kind:'trial',relogFloor:3200,trial:{
     title:'加加到多多村',entry:{floor:3000,x:90,y:95},destination:{floor:3200,x:37,y:45},
     floors:[3000,200,3200],chats:['石器就是我的家，大家都要爱护她'],guardBattle:'近藏',
+  }},
+  'trial-stw-ganzo-clearscreen': {floor:1000,x:86,y:98,level:140,kind:'trial',relogFloor:100,trial:{
+    title:'抓奇宝（萨村）',entry:{floor:1000,x:86,y:98},destination:{floor:100,x:608,y:206},floors:[1000,100],guardBattle:'坏心眼的愿藏',
+    chats:['石器就是我的家，大家都要爱护她'],
+  }},
+  'trial-stw-kinzo-clearscreen': {floor:3000,x:90,y:96,level:140,kind:'trial',relogFloor:20301,trial:{
+    title:'2级敏材料（加加）',entry:{floor:3000,x:90,y:96},destination:{floor:20301,x:274,y:129},floors:[3000,200,20301],guardBattle:'近藏',
+    chats:['石器就是我的家，大家都要爱护她'],
   }},
   'trial-gardener': { floor:7000, x:175, y:74, kind:'trial', relogFloor:7000, trial: {
     title:'动物园の菜园到园丁4(伊甸园内175.74)', entry:{floor:7000,x:175,y:74}, destination:{floor:7000,x:184,y:61},
@@ -464,7 +479,9 @@ async function checkTrial(page, trace, def) {
   assert.equal(entry.ok, true, entry.message);
   assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
   assert.deepEqual(entry.segments?.at(-1)?.to ?? entry.origin, goal);
-  await page.locator(questStatus).filter({hasText:`脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`}).waitFor({timeout:120000});
+  const outcome = page.locator(questStatus).filter({hasText:/ · 地图 \d+（/});
+  await outcome.waitFor({timeout:120000});
+  assert.equal(await outcome.textContent(), `脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`);
   const position = await page.evaluate(() => ({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
   assert.deepEqual(position, destination);
   if (confirmQuest) {
@@ -756,6 +773,47 @@ async function checkShopSay(page, trace) {
   assert.equal(trace.sent.filter(m => m.t === 'Chat' && m.channel === 'near' && m.text === 'buy').length, 1);
   assert.ok(!trace.sent.some(m => m.t === 'Talk' || m.t === 'NpcWindowReply'));
   return {shop:purchaseList.title, mode:purchaseList.mode, matched:true};
+}
+
+async function checkStwBuy(page,trace,def) {
+  const before=await trace.evt('Inventory');
+  assert.equal(before.gold,def.gold);
+  assert.ok(!before.items?.some(item=>item.id===13065));
+  const script='stwbuy(5001,25,13,1,1)\nend';
+  if(def.poor) {
+    await assert.rejects(executeFixtureScript(page,script),/金钱或背包空间不足/);
+    assert.ok(!trace.sent.some(m=>m.t==='NpcWindowReply'));
+    assert.equal(trace.received.findLast(m=>m.t==='Inventory').gold,def.gold);
+    return {denied:true,goldBefore:def.gold,goldAfter:def.gold,purchases:0};
+  }
+  assert.deepEqual(await executeFixtureScript(page,script),[1,2]);
+  const list=await trace.evt('ShopWindow',m=>m.mode==='buy'&&m.title==='巫女');
+  const after=await trace.evt('Inventory',m=>m.items?.some(item=>item.id===13065));
+  assert.equal(after.gold,def.gold-2000);
+  assert.deepEqual(after.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
+  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply').map(({id,seq,button,data})=>({id,seq,button,data})),
+    [{id:list.id,seq:list.seq,button:0,data:'1|1'}]);
+  return {shop:list.title,item:13065,goldBefore:def.gold,goldAfter:after.gold,purchases:1};
+}
+
+async function checkStwCount(page,trace,def) {
+  const {pile,slots,ambiguous}=def.countFixture, before=await trace.evt('Inventory');
+  const items=(before.items??[]).filter(item=>item.slot>=9&&item.slot<=23);
+  if(pile) assert.deepEqual(items.map(item=>[item.slot,item.id,item.pile]),[[17,1721,pile]]);
+  else {
+    assert.equal(items.length,slots);
+    assert.deepEqual(items.map(item=>item.slot),Array.from({length:slots},(_,i)=>9+i));
+    assert.deepEqual(items.map(item=>item.pile),Array.from({length:slots},(_,i)=>ambiguous&&i===0?2:1));
+  }
+  const source=[pile?'道具数 9,>=,4':'道具数 1-15,==,15','正确跳转 满足','结束','标记 满足','结束'].join('\n');
+  const {scanStwScript}=require('./stw-script.ts'), scan=scanStwScript(source);
+  assert.ok(scan.candidate,'Original STW condition could not be compiled');
+  if(ambiguous) await assert.rejects(executeCompiledArchive(page,scan.candidate),/范围内有堆叠道具/);
+  else assert.deepEqual(await executeCompiledArchive(page,scan.candidate),pile ? pile>=4?[2,4,5]:[2,3] : slots===15?[2,4,5]:[2,3]);
+  assert.ok(!trace.sent.some(m=>['ItemUse','ItemMove','GmCommand'].includes(m.t)));
+  return {original:source.split('\n')[0],items:items.map(item=>[item.slot,item.id,item.pile]),
+    ...(pile ? {fixture:'seeded pile; not evidence of naturally obtainable stack'} : {}),
+    ...(ambiguous ? {rejectedAmbiguous:true} : {conditionMet:pile ? pile>=4 : slots===15})};
 }
 
 async function checkShopBuy(page, trace, gold, stoneBranch) {
@@ -1226,11 +1284,17 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.countFixture) {
+      const bag=Array(54).fill(null), {pile,slots,ambiguous}=def.countFixture;
+      if (pile) bag[17]={id:1721,n:pile};
+      else for(let i=0;i<slots;i++) bag[9+i]={id:1721,n:ambiguous && i===0 ? 2 : 1};
+      itemSql=`,items='${JSON.stringify(bag)}'`;
+    }
     if (def.ticket) {
       const bag=Array(54).fill(null); bag[9]={id:2549,n:1};
       itemSql=`,items='${JSON.stringify(bag)}'`;
@@ -1310,7 +1374,19 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'stw-fixed-warp') {
+    if (def.kind === 'stw-buy') {
+      purchase=await checkStwBuy(page,trace,def);
+      if(def.relogFloor !== undefined) {
+        await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        const saved=await trace.evt('Inventory');
+        assert.equal(saved.gold,purchase.goldAfter);
+        assert.deepEqual(saved.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
+        purchase.verifiedRelog=true;
+      }
+    } else if (def.kind === 'stw-count') {
+      itemCount=await checkStwCount(page,trace,def);
+    } else if (def.kind === 'stw-fixed-warp') {
       if(def.ticket) assert.ok((await trace.evt('Inventory')).items.some(i=>i.id===2549));
       fixedWarp=await checkFixedWarp(page,trace,def);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
@@ -1739,6 +1815,7 @@ async function runCase(id, opts) {
       ...(guardRun ? {guard:guardRun} : {}),
       ...(fightGuard ? {battleGuard:fightGuard} : {}),
       ...(fixedWarp ? {fixedWarp} : {}),
+      ...(itemCount ? {itemCount} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(trial ? {trial} : {}),
       ...(chatColor ? {chatColor} : {}),

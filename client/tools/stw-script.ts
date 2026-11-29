@@ -156,6 +156,25 @@ export function scanStwScript(text: string): {
     return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
   };
   const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  const blockedMineEntries = new Set<number>();
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "地图" || match[2] !== "31201") continue;
+    const entrance = prevNonblank(index), approach = prevNonblank(entrance);
+    if (isAction(entrance, "坐标", "444 494") && isAction(approach, "坐标", "444 495") &&
+        priorFloor(approach) === "300" && isAction(nextNonblank(index), "坐标", "23 42")) {
+      blockedMineEntries.add(index);
+    }
+  }
+  // The archived Ford route buys exactly one known local feather, then leaves.
+  const purchases = commands.map((match, index) => ({match, index})).filter(({match}) => match?.[1].startsWith("购买"));
+  if (purchases.length === 1) {
+    const {match, index} = purchases[0];
+    const turn = previousAction(index), position = previousAction(turn), next = nextAction(index);
+    if (match?.[1] === "购买道具" && match[2] === "1,1" && isAction(turn, "人物方向", "北") &&
+        isAction(position, "坐标", "25 13") && priorFloor(position) === "5001" && isAction(next, "坐标", "25 15")) {
+      gateLines.set(index, "stwbuy(5001,25,13,1,1)");
+    }
+  }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;
     let position = previousAction(index);
@@ -193,7 +212,12 @@ export function scanStwScript(text: string): {
   const guardAt = (position: number, target: number) => {
     if (commands[position]?.[1] !== "坐标" || commands[target]?.[1] !== "坐标") return undefined;
     let floor = prevNonblank(position);
-    while (floor >= 0 && ["坐标", "延迟"].includes(commands[floor]?.[1] ?? "")) floor = prevNonblank(floor);
+    while (floor >= 0) {
+      const preceding = commands[floor];
+      if (preceding?.[1] !== "坐标" && preceding?.[1] !== "延迟" &&
+          (preceding?.[1] !== "清屏" || preceding[2])) break;
+      floor = prevNonblank(floor);
+    }
     if (commands[floor]?.[1] !== "地图") return undefined;
     return battleGuards.find(g => g.floor === commands[floor]?.[2] &&
       coordinates(commands[position]?.[2]) === `${g.x},${g.y}` && g.targets.includes(coordinates(commands[target]?.[2])));
@@ -276,7 +300,8 @@ export function scanStwScript(text: string): {
     const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
     const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const petHas = match[1] === "宠物有" ? /^(?:(\*)|([1-5])(?:\s*-\s*([1-5]))?)\s*,\s*([\p{L}\p{N}_]+)$/u.exec(match[2] ?? "") : null;
-    if (!condition && !item && !empty && !petCount && !petHas) continue;
+    const itemCount = match[1] === "道具数" ? /^(\*|\d+(?:\s*-\s*\d+)?)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    if (!condition && !item && !empty && !petCount && !petHas && !itemCount) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
@@ -291,6 +316,11 @@ export function scanStwScript(text: string): {
     let content: string;
     if (condition) {
       content = `ifstone ${compare(condition[1])},${condition[2]},${label}`;
+    } else if (itemCount) {
+      const [a,b] = itemCount[1] === "*" ? [1,15] : itemCount[1].split("-").map(Number);
+      const last = b ?? a;
+      if (a < 1 || a > last || last > 15) continue;
+      content = `stwcount ${a + 8},${last + 8},${b === undefined ? "stack" : "slots"},${compare(itemCount[2])},${itemCount[3]},${label}`;
     } else if (petCount) {
       content = `stwpets 0,4,${compare(petCount[2])},${petCount[3]},${petCount[1]},${label}`;
     } else if (petHas) {
@@ -321,6 +351,7 @@ export function scanStwScript(text: string): {
     const match = commands[index], command = match?.[1];
     try {
       if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
+      if (blockedMineEntries.has(index)) throw new Error("此入口现通往 31205，通向原矿坑楼层的路线被走失的格鲁西斯阻挡");
       if (combinedLines.has(index)) return { line, source: raw, status: "supported", command };
       if (command === "切换地图") {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");

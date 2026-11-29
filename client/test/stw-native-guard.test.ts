@@ -20,6 +20,21 @@ test('two-step guards require a proven crossing and retain delays and walking', 
   }
 });
 
+test('guard recognition crosses plain clear-screen while preserving the action and original lines', () => {
+  for (const c of sides) {
+    const source = [`地图 ${c.floor}`, '清屏', `坐标 ${c.x} ${c.y}`,
+      `二步 ${c.x} ${c.y} ${c.direction}`, `坐标 ${c.target}`, '结束'];
+    const {candidate} = scanStwScript(source.join('\n'));
+    assert.ok(candidate, source.join('\n'));
+    assert.deepEqual(candidate.steps.map(step => step.kind), ['waitmap', 'stwClearChat', 'walk', 'stwGuard', 'walk', 'end']);
+    assert.deepEqual(candidate.lines, [1, 2, 3, 4, 5, 6]);
+    for (const barrier of ['清屏 1', '标记 入口', '对话 让开']) {
+      const changed = source.with(1, barrier);
+      assert.equal(scanStwScript(changed.join('\n')).lines[3].status, 'blocked', barrier);
+    }
+  }
+});
+
 test('isolated legacy solar prompt and bounded walk-through setting become a guard interaction', () => {
   for (const c of sides) {
     const text = [`地图 ${c.floor}`,`坐标 ${c.x} ${c.y}`,'道具有 104-105,太阳神','正确跳转 移过','对话 你没有戴太阳首饰，请打完NPC再继续脚本','暂停','标记 移过','设定 穿墙走路',`坐标 ${c.target}`,'取消 穿墙走路','结束'].join('\n');

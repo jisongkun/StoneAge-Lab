@@ -2,6 +2,7 @@
 import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
 import { stwBattleGuard } from "./quest-stw-guard.ts";
 import { stwWarp } from "./quest-stw-warp.ts";
+import { stwShopPurchase } from "./quest-stw-shop.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -15,6 +16,7 @@ export type QuestStep =
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwWarp"; floor: number; x: number; y: number }
+  | { kind: "stwBuy"; floor: number; x: number; y: number; index: number; quantity: number }
   | { kind: "stwNotice"; text: string }
   | { kind: "assaPrint"; text: string }
   | { kind: "stwClearChat" }
@@ -41,11 +43,12 @@ export type QuestStep =
   | { kind: "ifitem"; text: string; target: number; relative?: true }
   | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; target: number; relative?: true }
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
+  | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "ifstone"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -200,6 +203,13 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
     if (first > last || !Number.isSafeInteger(amount) || (text !== "*" && !isPlainAssaPetText(text))) fail("STW 宠物条件无效");
     return {kind: "stwPetCount", first, last, operator: operator as StoneOperator, amount, ...(text === "*" ? {} : {text}), label};
   }
+  const stwCount = /^stwcount[ \t]+(\d+),(\d+),(stack|slots),(!=|<=|>=|=|<|>),(\d+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (stwCount) {
+    const [, start, end, mode, operator, count, label] = stwCount;
+    const first = Number(start), last = Number(end), stack = mode.toLowerCase() === "stack", amount = Number(count);
+    if (first < 9 || first > last || last > 23 || (stack && first !== last) || !Number.isSafeInteger(amount)) fail("STW 道具数量条件无效");
+    return {kind:"stwCount",first,last,stack,operator:operator as StoneOperator,amount,label};
+  }
   const stwItem = /^(stwitem|stwempty)[ \t]+(\d+),(\d+),([01]),(?:("(?:[^"\\]|\\.)*"),)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwItem) {
     const first = Number(stwItem[2]), last = Number(stwItem[3]);
@@ -351,6 +361,13 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
       const floor = integer(0, 1, 65535), x = integer(1, 0, 1499), y = integer(2, 0, 1499);
       if (!stwWarp(floor,x,y)) fail("STW 传送守卫站位无效");
       return {kind:"stwWarp",floor,x,y};
+    }
+    case "stwbuy": {
+      count(5);
+      const floor = integer(0,1,65535), x = integer(1,0,1499), y = integer(2,0,1499);
+      const index = integer(3,1,32), quantity = integer(4,1,45);
+      if (!stwShopPurchase(floor,x,y,index,quantity)) fail("STW 购买商品或站位未核对");
+      return {kind:"stwBuy",floor,x,y,index,quantity};
     }
     case "walkpos":
     case "findpath": {
