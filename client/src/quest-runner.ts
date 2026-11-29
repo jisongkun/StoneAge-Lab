@@ -580,6 +580,47 @@ export async function runQuestSteps(
             index = step.onTimeout - 1;
           }
           break;
+        case "stwWarpBranch": {
+          checkJump(step.target);
+          const start = view();
+          const from = anchor(start), revision = from.floorRevision;
+          if (from.floor !== step.floor || revision === undefined || !Number.isSafeInteger(revision) || start.moving || start.dialog || start.shop) {
+            throw new Error("角色未在指定的换图楼层停下");
+          }
+          let attempted = false;
+          let walking = false;
+          try {
+            await wait(() => {
+              const current = view();
+              if (current.corrected !== from.corrected) throw new Error("服务器修正了角色位置，任务已暂停");
+              if (current.dialog || current.shop) throw new Error("换图时角色窗口已变化");
+              if (current.floor !== from.floor || current.floorRevision !== revision) {
+                if (!walking || current.floorRevision === undefined || current.floorRevision <= revision ||
+                    current.floor !== step.destination || current.x !== step.landingX || current.y !== step.landingY) {
+                  throw new Error("换图后的地图或落点与原脚本不符");
+                }
+                return true;
+              }
+              if (current.fighting) {
+                attempted = false;
+                return undefined;
+              }
+              if (current.moving || attempted || (current.x === step.x && current.y === step.y)) return undefined;
+              const result = port.walk(step.x, step.y);
+              attempted = result !== "loading";
+              walking ||= result === "started";
+              return undefined;
+            }, mapWaitTimeout ?? 180000, "等待换图超时", signal);
+          } catch (error) {
+            if (!(error instanceof QuestTimeout)) throw error;
+            signal.throwIfAborted();
+            const current = view();
+            if (current.moving || current.fighting || current.dialog || current.shop || current.corrected !== from.corrected ||
+                current.floor !== from.floor || current.floorRevision !== revision) throw error;
+            index = step.target - 1;
+          }
+          break;
+        }
         case "walk": {
           const activeShop = view().shop;
           if (activeShop && activeShop === purchasedShop && !view().dialog) {

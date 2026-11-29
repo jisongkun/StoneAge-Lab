@@ -8,6 +8,7 @@ import { mayMatchFeather } from "../src/quest-feathers.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { decodeStwSecPayload } from "./stw-sec.ts";
 import { scanStwScript } from "./stw-script.ts";
+import { indexStwWarps, type StwWarpIndex } from "./stw-warp-index.ts";
 
 type Group = "assa" | "stw";
 type LineReport = { line: number; source: string; status: string; command?: string; reason?: string };
@@ -18,9 +19,9 @@ const secHeaderBytes = 24;
 
 function argumentsForCli(args: string[]) {
   const options: Record<string, string> = {};
-  const allowed = new Set(["--assa", "--stw", "--out", "--assa-encoding", "--stw-encoding"]);
+  const allowed = new Set(["--assa", "--stw", "--out", "--assa-encoding", "--stw-encoding", "--warps"]);
   for (let i = 0; i < args.length; i += 2) {
-    if (!allowed.has(args[i]) || !args[i + 1] || args[i + 1].startsWith("--") || options[args[i]]) throw new Error("Usage: node client/tools/quest-batch.ts [--assa DIR] [--stw DIR] --out DIR [--assa-encoding ENCODING] [--stw-encoding ENCODING]");
+    if (!allowed.has(args[i]) || !args[i + 1] || args[i + 1].startsWith("--") || options[args[i]]) throw new Error("Usage: node client/tools/quest-batch.ts [--assa DIR] [--stw DIR] --out DIR [--assa-encoding ENCODING] [--stw-encoding ENCODING] [--warps WARP_EXPORT]");
     options[args[i]] = args[i + 1];
   }
   if ((!options["--assa"] && !options["--stw"]) || !options["--out"]) throw new Error("Provide at least one input group and --out.");
@@ -53,7 +54,7 @@ function decode(bytes: Buffer, selected?: string): { text: string; encoding: str
   return { text, encoding: chosen.encoding, encodingBasis: selected ? "explicit" : bom ? "bom" : "strict-utf8" };
 }
 
-function inspect(group: Group, root: string, path: string, out: string, encoding?: string): FileReport {
+function inspect(group: Group, root: string, path: string, out: string, encoding?: string, warps?: StwWarpIndex): FileReport {
   const bytes = readFileSync(path);
   const result: FileReport = { group, path: relative(root, path).split(sep).join("/"), bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), status: "blocked", format: group };
   let decoded: ReturnType<typeof decode>;
@@ -89,7 +90,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
   result.encodingBasis = decoded.encodingBasis;
   if (group === "stw") {
     if (!result.decodedPath) result.format = "stw-text";
-    const scanned = scanStwScript(decoded.text);
+    const scanned = scanStwScript(decoded.text, warps);
     result.lines = scanned.lines;
     result.blockers = scanned.lines.filter(line => line.status === "blocked");
     result.instructionLines = scanned.lines.filter(line => line.status !== "ignored").length;
@@ -129,6 +130,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
 
 function main() {
   const options = argumentsForCli(process.argv.slice(2));
+  const warps = options["--warps"] ? indexStwWarps(JSON.parse(readFileSync(options["--warps"], "utf8"))) : undefined;
   const groups = (["assa", "stw"] as Group[]).filter(group => options[`--${group}`]);
   const roots = new Map(groups.map(group => [group, realpathSync(options[`--${group}`])]));
   for (const root of roots.values()) if (!statSync(root).isDirectory()) throw new Error(`Input is not a directory: ${root}`);
@@ -143,7 +145,7 @@ function main() {
   // A fresh output directory prevents stale reports from being mistaken for this run.
   mkdirSync(out, { recursive: true });
   if (readdirSync(out).length) throw new Error("Output directory must be empty.");
-  const files = groups.flatMap(group => filesUnder(roots.get(group)!, group).map(path => inspect(group, roots.get(group)!, path, out, options[`--${group}-encoding`])));
+  const files = groups.flatMap(group => filesUnder(roots.get(group)!, group).map(path => inspect(group, roots.get(group)!, path, out, options[`--${group}-encoding`], warps)));
   const summary: Record<string, any> = { groups: {}, blockingCommands: {} };
   for (const group of groups) {
     const subset = files.filter(file => file.group === group);

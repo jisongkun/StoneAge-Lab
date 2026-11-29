@@ -3,6 +3,7 @@ import { isPlainAssaSay } from "../src/quest-assa.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
+import type { StwWarpIndex } from "./stw-warp-index.ts";
 
 type StwLine = {
   line: number;
@@ -94,7 +95,7 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
   throw new Error("这个 STW 指令或参数还没有本服等效动作");
 }
 
-export function scanStwScript(text: string): {
+export function scanStwScript(text: string, warps?: StwWarpIndex): {
   lines: StwLine[];
   candidate?: ReturnType<typeof parseQuestProgram>;
   reason?: string;
@@ -157,6 +158,34 @@ export function scanStwScript(text: string): {
     return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
   };
   const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  if (warps) for (const [mapIndex, map] of commands.entries()) {
+    if (map?.[1] !== "地图" || !/^\d+$/u.test(map[2] ?? "")) continue;
+    const branchIndex=nextNonblank(mapIndex), branch=commands[branchIndex];
+    if (branch?.[1] !== "错误跳转" || !branch[2] || !labels.get(branch[2]) || flagBranchAfter(branchIndex)) continue;
+    let switchIndex=prevNonblank(mapIndex);
+    if (commands[switchIndex]?.[1] === "设定等待" && /^地图\s*,\s*\d+$/u.test(commands[switchIndex]?.[2] ?? "")) switchIndex=prevNonblank(switchIndex);
+    if (!["切换地图", "坐标"].includes(commands[switchIndex]?.[1] ?? "")) continue;
+    const point=xy.exec(commands[switchIndex]?.[2] ?? "");
+    if (!point) continue;
+    let floorIndex=prevNonblank(switchIndex);
+    while (floorIndex>=0 && commands[floorIndex]?.[1] !== "地图") floorIndex=prevNonblank(floorIndex);
+    const floor=commands[floorIndex]?.[2];
+    if (!floor || !/^\d+$/u.test(floor)) continue;
+    const x=Number(point[1]), y=Number(point[2]), destination=warps.get(`${Number(floor)},${x},${y}`);
+    if (!destination || destination.floor !== Number(map[2]) || destination.floor === Number(floor)) continue;
+    const previous=prevNonblank(switchIndex);
+    let sameTile=-1,unsafe=false;
+    for (let cursor=prevNonblank(switchIndex); cursor>floorIndex; cursor=prevNonblank(cursor)) {
+      if (commands[cursor]?.[1] !== "坐标" || coordinates(commands[cursor]?.[2]) !== `${x},${y}`) continue;
+      if (cursor===previous && sameTile<0) sameTile=cursor;
+      else { unsafe=true;break; }
+    }
+    if (unsafe) continue;
+    combinedLines.add(switchIndex);
+    combinedLines.add(branchIndex);
+    if (sameTile>=0) combinedLines.add(sameTile);
+    gateLines.set(mapIndex, `stwwarpbranch ${floor},${x},${y},${destination.floor},${destination.x},${destination.y},${labels.get(branch[2])}`);
+  }
   for (const [line, replacement] of knownWarpmanReplacements({normalized, commands, prevNonblank, previousAction, nextAction})) {
     gateLines.set(line, replacement);
   }
@@ -376,7 +405,7 @@ export function scanStwScript(text: string): {
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
       const content = gateLines.get(index) ?? fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
-      for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine);
+      for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine, {archiveStw:true});
       native[index] = content;
       return { line, source: raw, status: "supported", command };
     } catch (error) {

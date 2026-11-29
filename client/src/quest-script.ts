@@ -16,6 +16,7 @@ export type QuestStep =
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwWarp"; floor: number; x: number; y: number }
+  | { kind: "stwWarpBranch"; floor: number; x: number; y: number; destination: number; landingX: number; landingY: number; target: number }
   | { kind: "stwBuy"; floor: number; x: number; y: number; index: number; quantity: number }
   | { kind: "stwNotice"; text: string }
   | { kind: "assaPrint"; text: string }
@@ -48,7 +49,7 @@ export type QuestStep =
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -63,7 +64,7 @@ const maxSteps = 128;
 export const maxArchiveTravelSteps = 1024;
 const maxSource = 32768;
 
-function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedStep | undefined {
+function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveStw = false} = {}): ParsedStep | undefined {
   let pos = 0;
   function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
   function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }
@@ -121,6 +122,13 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
     const milliseconds = Number(mapWait[1]);
     if (!Number.isSafeInteger(milliseconds) || milliseconds < 1 || milliseconds > 180000) fail("地图等待需要 1 至 180000 毫秒");
     return { kind: "stwMapWait", milliseconds };
+  }
+  const warpBranch = /^stwwarpbranch[ \t]+(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (archiveStw && warpBranch) {
+    const [floor, x, y, destination, landingX, landingY] = warpBranch.slice(1, 7).map(Number);
+    if (![floor, destination].every(map => Number.isInteger(map) && map >= 1 && map <= 65535) || floor === destination ||
+        ![x, y, landingX, landingY].every(point => Number.isInteger(point) && point >= 0 && point <= 1499)) fail("STW 换图参数无效");
+    return {kind:"stwWarpBranch", floor, x, y, destination, landingX, landingY, label:warpBranch[7]};
   }
   const turn = /^w[ \t]+0[ \t]*,[ \t]*0[ \t]*,[ \t]*(北|東北|东北|東|东|東南|东南|南|西南|西|西北)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (turn) {
@@ -402,7 +410,7 @@ export function parseQuestScript(source: string): QuestStep[] {
 }
 
 /** Check one physical line's syntax without resolving cross-line targets. */
-export function validateQuestLineSyntax(source: string, {archiveAssa = false} = {}): void { parseLine(source, 1, archiveAssa); }
+export function validateQuestLineSyntax(source: string, options?: {archiveAssa?: boolean; archiveStw?: boolean}): void { parseLine(source, 1, options); }
 
 /** Retain physical source lines for progress and runtime errors. */
 export function parseQuestProgram(source: string, { archiveTravel = false, archiveStw = false, archiveAssa = false } = {}): { steps: QuestStep[]; lines: number[] } {
@@ -413,7 +421,7 @@ export function parseQuestProgram(source: string, { archiveTravel = false, archi
   const parsed: ParsedStep[] = [];
   const lines: number[] = [];
   for (const [index, line] of source.replace(/^\uFEFF/, "").split(/\r\n|[\r\n]/).entries()) {
-    const step = parseLine(line, index + 1, archiveAssa);
+    const step = parseLine(line, index + 1, {archiveAssa, archiveStw});
     if (!step) continue;
     if (parsed.length === limit) throw new Error(`第 ${index + 1} 行：脚本最多 ${limit} 步`);
     parsed.push(step);

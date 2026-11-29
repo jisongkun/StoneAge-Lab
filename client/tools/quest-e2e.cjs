@@ -13,6 +13,15 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-implicit-warp-airline': {floor:5540,x:594,y:467,kind:'stw-implicit-warp-airline',relogFloor:5570},
+  'stw-warp-retry': {floor:10004,x:26,y:27,kind:'stw-warp-retry',relogFloor:10005},
+  'stw-warp-wrong-floor': {floor:10004,x:25,y:28,kind:'stw-warp-wrong-floor'},
+  'stw-warp-wrong-start': {floor:10004,x:25,y:28,kind:'stw-warp-wrong-start'},
+  'trial-stw-zoo-flag': {floor:60041,x:7,y:29,kind:'trial',relogFloor:60044,trial:{
+    title:'★动物园★拿黑色的旗子(伊甸地下通道7.29)',questId:'trial-9caf91ddce586d4fb83ae10c',noStart:true,entry:{floor:60041,x:7,y:29},destination:{floor:60044,x:6,y:7},
+    floors:[60041,60042,60043,60044],arrivals:[{floor:60041,x:7,y:29},{floor:60042,x:0,y:17},{floor:60043,x:16,y:3},{floor:60044,x:0,y:6}],
+    chats:['石器就是我的家，大家都要爱护她','此脚本是由飞天御剑流重新整理'],timeout:240000,
+  }},
   'abu-water-purchase-probe': {floor:10007,x:38,y:25,level:80,gold:500,kind:'abu-water-purchase-probe'},
   'stw-ab-step-24': {floor:10004,x:26,y:25,kind:'stw-ab-step',relogFloor:10005,stepOperand:24},
   'stw-ab-step-25': {floor:10004,x:26,y:25,kind:'stw-ab-step',relogFloor:10005,stepOperand:25},
@@ -480,19 +489,24 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee,guardBattle,pauseAt,pauseOnly,questId,timeout=120000} = def.trial;
+  const {title,entry:goal,destination,floors,arrivals,confirmQuest,chats,chatAck,fee,guardBattle,pauseAt,pauseOnly,questId,noStart,timeout=120000} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
   const run = page.getByRole('button', {name:`试运行${title}`, exact:true});
   await run.waitFor();
   await run.click();
-  const request = await waitFor(() => trace.sent.find(m => m.t === 'QuestRouteReq' && /^trial-/.test(m.quest)), 'trial route request');
-  if (questId) assert.equal(request.quest,questId);
-  const entry = await trace.evt('QuestRouteResult', m => m.request === request.request);
-  assert.equal(entry.ok, true, entry.message);
-  assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
-  assert.deepEqual(entry.segments?.at(-1)?.to ?? entry.origin, goal);
+  let request,entry;
+  if(noStart) {
+    assert.deepEqual(coordinates(await trace.evt('EnterFloor')),goal);
+  } else {
+    request = await waitFor(() => trace.sent.find(m => m.t === 'QuestRouteReq' && /^trial-/.test(m.quest)), 'trial route request');
+    if (questId) assert.equal(request.quest,questId);
+    entry = await trace.evt('QuestRouteResult', m => m.request === request.request);
+    assert.equal(entry.ok, true, entry.message);
+    assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
+    assert.deepEqual(entry.segments?.at(-1)?.to ?? entry.origin, goal);
+  }
   if (pauseAt) {
     const resume=page.getByRole('button',{name:'继续任务',exact:true});
     await resume.waitFor({timeout});
@@ -516,6 +530,8 @@ async function checkTrial(page, trace, def) {
     assert.deepEqual(confirmed.origin,position);
   }
   assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), floors);
+  if(arrivals) assert.deepEqual(trace.received.filter(m=>m.t==='EnterFloor').map(coordinates),arrivals);
+  if(noStart) assert.ok(!trace.sent.some(m=>m.t==='QuestRouteReq'),'A startless trial unexpectedly requested an entry route');
   assert.ok(trace.sent.filter(m => m.t === 'Move').length > 0, 'The trial did not move the character');
   assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => m.text), chats);
   if (chatAck) await trace.evt('ChatMsg', message => message.text === chatAck);
@@ -532,12 +548,59 @@ async function checkTrial(page, trace, def) {
     assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
     assert.ok(!trace.sent.some(m => m.t === 'GmCommand') && !trace.received.some(m => m.t === 'PosCorrect'));
   }
-  return {title, quest:request.quest, entry:entry.origin, destination:position,
+  return {title, quest:request?.quest ?? questId, entry:entry?.origin ?? goal, destination:position,
     moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee }), ...(guardBattle ? {guardBattle} : {}),
     ...(pauseAt ? {pauseAt,pauseOnly:!!pauseOnly} : {})};
 }
 
 const coordinates = floor => ({floor:floor.floor,x:floor.x ?? 0,y:floor.y ?? 0});
+
+async function checkImplicitAirlineWarp(page,trace,opts) {
+  const source=['地图 5540','标记 1','坐标 594 467','坐标 598 468','延迟 300','坐标 599 469',
+    '设定等待 地图,8000','地图 5570','错误跳转 1','结束'].join('\n');
+  const expected='NONE:NULL:5540,599,469:5570,0,55:NULL';
+  assert.ok(readFileSync(join(opts.data,'map','mapwarp.txt'),'utf8').split(/\r?\n/).some(line=>line.trim()===expected));
+  const {indexStwWarps}=require('./stw-warp-index.ts'), {scanStwScript}=require('./stw-script.ts');
+  const warps=indexStwWarps([{Floor:5540,X:599,Y:469,ToFloor:5570,ToX:0,ToY:55,Free:''}]);
+  const scan=scanStwScript(source,warps);
+  assert.ok(scan.candidate,`Original airline fragment is blocked: ${JSON.stringify(scan.blockers)}`);
+  const branches=scan.candidate.steps.filter(step=>step.kind==='stwWarpBranch');
+  assert.equal(branches.length,1);
+  const {floor,x,y,destination,landingX,landingY}=branches[0];
+  assert.deepEqual({floor,x,y,destination,landingX,landingY},{floor:5540,x:599,y:469,destination:5570,landingX:0,landingY:55});
+  const visited=await executeCompiledArchive(page,scan.candidate);
+  assert.equal(visited.filter(line=>line===2).length,1,'The success path unexpectedly retried');
+  assert.deepEqual(trace.received.filter(m=>m.t==='EnterFloor').map(coordinates),[{floor:5540,x:594,y:467},{floor:5570,x:0,y:55}]);
+  assert.ok(trace.sent.some(m=>m.t==='Move'),'Original airline fragment did not move');
+  assert.ok(!trace.sent.some(m=>['GmCommand','Talk','NpcWindowReply','ItemUse'].includes(m.t)));
+  assert.ok(!trace.received.some(m=>['PosCorrect','GmMenu','BattleStart'].includes(m.t)));
+  return {source:'§金飞航空—PC团老大§.sec lines 84–91',nativeWarp:expected,retried:false,
+    moves:trace.sent.filter(m=>m.t==='Move').length,destination:{floor:5570,x:0,y:55}};
+}
+
+async function checkWarpRetry(page,trace,def) {
+  const retry=def.kind==='stw-warp-retry', wrongFloor=def.kind==='stw-warp-wrong-floor';
+  const branch=retry ? 'stwwarpbranch 10004,25,28,10005,47,23,retry'
+    : wrongFloor ? 'stwwarpbranch 10004,26,25,10005,47,23,retry' : 'stwwarpbranch 10003,25,28,10005,47,23,retry';
+  const source=[`stwmapwait ${retry ? 1000 : 2000}`,branch,'end','label retry',
+    ...(retry ? ['findpath(24,33)','waitmap 10005,2','end'] : ['say 准备重试','end'])].join('\n');
+  const {parseQuestProgram}=require('../src/quest-script.ts');
+  const program=parseQuestProgram(source,{archiveStw:true});
+  if(retry) {
+    assert.deepEqual(await executeCompiledArchive(page,program),[1,2,4,5,6,7]);
+    const arrivals=trace.received.filter(m=>m.t==='EnterFloor').map(coordinates);
+    assert.deepEqual(arrivals,[{floor:10004,x:26,y:27},{floor:10005,x:47,y:23}]);
+    assert.ok(trace.sent.some(m=>m.t==='Move'&&m.x===25&&m.y===28),'Retry did not walk from the non-warp timeout tile');
+    return {fixture:'synthetic non-warp target; native map and server',timeoutBranch:true,destination:arrivals[1],moves:trace.sent.filter(m=>m.t==='Move').length};
+  }
+  await assert.rejects(executeCompiledArchive(page,program),/地图|楼层|位置/);
+  assert.ok(!trace.sent.some(m=>m.t==='Chat'),'Wrong-floor/start unexpectedly entered the retry branch');
+  if(wrongFloor) {
+    await trace.evt('EnterFloor',m=>m.floor===10003&&m.x===36&&m.y===3);
+    assert.ok(trace.sent.some(m=>m.t==='Move'));
+  } else assert.ok(!trace.sent.some(m=>m.t==='Move'));
+  return {fixture:'synthetic wrong floor declaration; native map and server',wrongFloor,stoppedWithoutRetry:true};
+}
 
 async function checkAbStep(page,trace,def) {
   const original=def.stepOperand===24
@@ -1419,7 +1482,23 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'abu-water-purchase-probe') {
+    if (def.kind==='stw-implicit-warp-airline') {
+      archiveStw=await checkImplicitAirlineWarp(page,trace,opts);
+      initialMoves=archiveStw.moves;
+      await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
+      archiveStw.verifiedRelog=true;
+    } else if (def.kind.startsWith('stw-warp-retry') || def.kind==='stw-warp-wrong-floor' || def.kind==='stw-warp-wrong-start') {
+      archiveStw=await checkWarpRetry(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if(def.relogFloor !== undefined) {
+        await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
+        archiveStw.verifiedRelog=true;
+      }
+    } else if (def.kind === 'abu-water-purchase-probe') {
       const initialInventory=await trace.evt('Inventory'), initialStatus=await trace.evt('Status');
       assert.equal(initialInventory.gold,500);
       assert.equal(initialStatus.mp??0,0);

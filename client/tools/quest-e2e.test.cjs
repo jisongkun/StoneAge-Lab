@@ -220,3 +220,9 @@ test('STW Ab cave original movement fixtures are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('STW warp retry browser scenarios are opt-in', () => {
+  const cases=['stw-warp-retry','stw-warp-wrong-floor','stw-warp-wrong-start','trial-stw-zoo-flag','stw-implicit-warp-airline'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

@@ -487,3 +487,19 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	阿布之泉暗号与水的库存	repo:/gamedata/npc/genout/ss_10007_38_24	guide-abu-spring-shops	ready	暗号、买入 2400 及实际扣款均有隔离角色验证。
 本服物品配置	阿布水和龟类掉落说明	repo:/gamedata/item/itemset6.txt	quest-mission-v182-008,guide-abu-spring-shops,guide-abu-sixth-floor-turtles	ready	阿布水编号 2400。
 本服浏览器抽查	阿布洞步行换图及阿布水交易使用	repo:/client/tools/quest-e2e.cjs	quest-mission-v182-008,guide-abu-spring-shops	ready	四至五楼的两种旧脚本写法普通步行通过。隔离角色验证买水、扣款及使用。
+本服配置	伊甸动物园园长与员工出生区	repo:/gamedata/npc/add80/eden1/zoo1/eden_zoo.create	quest-mission-v30-001	needs-check	出生区为配置，完整任务尚未端到端验证。
+本服配置	动物园委托、交宠与奖励条件	repo:/gamedata/npc/add80/eden1/zoo1/manager82_01	quest-mission-v30-001	needs-check	交宠条件和奖励为静态配置。
+本服地图配置	伊甸动物园及幻影界换图	repo:/gamedata/map/mapwarp.txt	quest-mission-v30-001,quest-mission-v30-004	needs-check	列示的入口与楼层为静态地图配置。
+本服配置	神秘老人、守门人、小孩和精灵王出生点	repo:/gamedata/npc/add80/eden1/saveking.create	quest-mission-v30-004	needs-check	初始点和出生区不保证 NPC 保持原位。
+本服配置	老人任务与奖励	repo:/gamedata/npc/add80/eden1/saveking/saveking1	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	小孩交宠与迁移	repo:/gamedata/npc/add80/eden1/saveking/saveking7	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	幻影界守门条件	repo:/gamedata/npc/add80/eden1/saveking/saveking6	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	石柱换图与消耗	repo:/gamedata/npc/add80/eden1/saveking/saveking4	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	奇特石头及迁移	repo:/gamedata/npc/add80/eden1/saveking/saveking5	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	精灵王阶段奖励	repo:/gamedata/npc/add80/eden1/saveking/saveking2	quest-mission-v30-004	needs-check	条件和奖励为静态配置，完整流程待验证。
+本服配置	黑暗精灵王战斗与任务条件	repo:/gamedata/npc/add80/eden1/saveking2pk.arg	quest-mission-v30-004	needs-check	战斗与通关条件为静态配置。
+本服配置	伊甸地下通道少年及席格的出生区	repo:/gamedata/npc/add80/eden1/zoo2/event83a.create	quest-mission-v30-001	needs-check	入口与挑战配置未端到端实测。
+本服配置	伊甸地下通道单人入口	repo:/gamedata/npc/add80/eden1/zoo2/event83_17	quest-mission-v30-001	needs-check	少年检查白萝卜和进行中事件。
+本服配置	席格挑战的黑旗与战后落点	repo:/gamedata/npc/add80/eden1/zoo2/event83_18.arg	quest-mission-v30-001	needs-check	战后消耗与传送由 NPCEnemy 原生处理。
+本服配置	伊甸地下通道黑旗掉落	repo:/gamedata/battle/enemy1.txt	quest-mission-v30-001	needs-check	不良少年 A 的战利品配置，结合 encount 和 group1 核对楼层。
+本服浏览器抽查	伊甸地下通道实际原档跑图	repo:/client/tools/quest-e2e.cjs	quest-mission-v30-001	ready	验证三个换图、终点与重登。
