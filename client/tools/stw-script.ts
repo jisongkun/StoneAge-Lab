@@ -5,6 +5,7 @@ import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
 import type { StwWarpIndex } from "./stw-warp-index.ts";
 import { stwUnderseaWarp } from "./stw-undersea-warps.ts";
+import { stwMazeExit, stwMazeWarp } from "./stw-maze-warps.ts";
 
 type StwLine = {
   line: number;
@@ -310,6 +311,37 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const floor = Number(floorText), landing = warps.get(`${floor},${x},${y}`);
     if (!landing || landing.floor === floor || !nearbyWarpWaypoint(after,landing.x,landing.y)) continue;
     gateLines.set(index, `waitmap(${floor},180000)\nfindpath(${x},${y})\nwaitmap(${landing.floor},180000)`);
+  }
+  // Recover only specific old map-click routes that match both waypoints and
+  // the current unambiguous native warp. Never interpret a click in isolation.
+  if (warps) for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "左按" || flagBranchAfter(index)) continue;
+    const from = previousAction(index), following = nextAction(index);
+    if (commands[from]?.[1] !== "坐标") continue;
+    let cursor = prevNonblank(from);
+    const priorWalks: number[] = [];
+    while (cursor >= 0 && commands[cursor]?.[1] !== "地图") {
+      const command = commands[cursor]?.[1];
+      // Only a proven same-floor maze crossing may be crossed. Other fused
+      // actions can change floors, including an already translated map warp.
+      if (command === "坐标") priorWalks.push(cursor);
+      else if (command === "左按" && gateLines.get(cursor)?.startsWith("stwtilewarp ")) { /* same floor */ }
+      else if (command === "错误跳转" && combinedLines.has(cursor)) { /* consumed map check */ }
+      else if (!["延迟", "对话", "人物方向"].includes(command ?? "")) break;
+      cursor = prevNonblank(cursor);
+    }
+    const floorText = commands[cursor]?.[1] === "地图" ? commands[cursor]?.[2] : undefined;
+    if (!floorText || !/^\d+$/u.test(floorText)) continue;
+    const floor = Number(floorText), point = coordinates(commands[from][2]), pixel = coordinates(match[2]);
+    if (priorWalks.some(line => {
+      const key = `${floor},${coordinates(commands[line]?.[2])}`;
+      const destination = warps.get(key);
+      return warps.has(key) && (!destination || destination.floor !== floor);
+    })) continue;
+    const move = commands[following]?.[1] === "坐标" ?
+      stwMazeWarp(floor, point, pixel, coordinates(commands[following][2]), warps) :
+      isAction(following, "对话", "已经到达目的地") ? stwMazeExit(floor, point, pixel, warps) : undefined;
+    if (move) gateLines.set(index, move);
   }
   for (const [line, replacement] of knownWarpmanReplacements({normalized, commands, prevNonblank, previousAction, nextAction})) {
     gateLines.set(line, replacement);

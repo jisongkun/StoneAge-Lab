@@ -461,3 +461,29 @@ test('batch recognizes an archive walkpos with the missing separator', () => {
     assert.deepEqual(entry.candidate.lines, [1,2]);
   } finally { rmSync(root, {recursive:true, force:true}); }
 });
+
+test('ASSA numeric and button instructions accept trailing fullwidth spaces without changing actions', () => {
+  const root = mkdtempSync(join(tmpdir(), 'quest-batch-fullwidth-space-'));
+  try {
+    const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+    const original = 'walkpos 220,251　　　　　　　　　\nW 0,0,东北　\nend\n';
+    writeFileSync(join(assa, 'a.txt'), original);
+    writeFileSync(join(assa, 'b.txt'), 'walkpos 220,251　extra\nW 0,0,*C　\nbutton *确定　\n');
+    writeFileSync(join(assa, 'c.txt'), 'say 我IQ200　　\n');
+    writeFileSync(join(assa, 'd.txt'), 'button 确定　　\n');
+    execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+    const [valid, malformed, text, button] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    assert.equal(valid.status, 'candidate');
+    assert.deepEqual(valid.candidate.steps, [
+      {kind:'walk', x:220, y:251, timeout:5000}, {kind:'assaTurn', direction:5},
+      {kind:'end'},
+    ]);
+    assert.deepEqual(valid.candidate.lines, [1,2,3]);
+    assert.equal(valid.lines[0].source, original.split('\n')[0]);
+    assert.deepEqual(malformed.blockers.map((line: {command:string}) => line.command), ['walkpos','w','button']);
+    assert.equal(text.status, 'blocked');
+    assert.equal(text.blockers[0].source, 'say 我IQ200　　');
+    assert.equal(button.lines[0].status, 'supported');
+    assert.equal(button.lines[0].source, 'button 确定　　');
+  } finally { rmSync(root, {recursive:true, force:true}); }
+});

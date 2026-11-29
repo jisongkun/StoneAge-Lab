@@ -75,7 +75,13 @@ export const maxArchiveTravelSteps = 1024;
 const maxSource = 32768;
 
 function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveStw = false} = {}): ParsedStep | undefined {
-  if (archiveAssa) line = normalizeAssaSettingLine(line);
+  if (archiveAssa) {
+    line = normalizeAssaSettingLine(line);
+    // Some archived action lines end in ideographic padding. Only strip it
+    // for commands with non-text operands; speech and notices retain text.
+    if (/^[ \t]*(?:walkpos(?=[ \t\d])|w(?=[ \t])|button(?=[ \t]))/i.test(line))
+      line = line.replace(/[ \t\u3000]+$/u, "");
+  }
   let pos = 0;
   function fail(message: string): never { throw new Error(`第 ${lineNo} 行：${message}`); }
   function space() { while (line[pos] === " " || line[pos] === "\t") pos++; }

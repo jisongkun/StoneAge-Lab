@@ -14,6 +14,8 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
   'stw-undersea-clicks': {floor:817,x:145,y:22,kind:'stw-undersea-clicks',relogFloor:817},
+  'stw-seal-maze-portal': {floor:30621,x:8,y:23,kind:'stw-maze-click',relogFloor:30621,sourceHash:'da02c11a0c24c44a84a6edafdcf8f12af4d75c135325aa34ef7ee279d55c263c',sourceLines:[11,12],destination:{floor:30621,x:8,y:4}},
+  'stw-seal-maze-exit': {floor:30628,x:43,y:41,kind:'stw-maze-click',relogFloor:30620,sourceHash:'da02c11a0c24c44a84a6edafdcf8f12af4d75c135325aa34ef7ee279d55c263c',sourceLines:[240,240],destination:{floor:30620,x:34,y:20}},
   'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
   'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
@@ -806,6 +808,21 @@ async function checkUnderseaClicks(page, trace, opts) {
   assert.deepEqual(destination,{floor:817,x:366,y:210});
   assert.ok(!trace.sent.some(m=>['Talk','NpcWindowReply','GmCommand'].includes(m.t)));
   return {archiveSteps:program.lines.length, destination, arrivals, source:source.path, sha256:source.sha256};
+}
+
+async function checkMazeClick(page, trace, opts, def) {
+  const source = opts.archive?.files.find(file => file.group === 'stw' && file.sha256 === def.sourceHash);
+  assert.ok(source?.candidate, 'Provide the compiled maze archive with --stw-report');
+  const [first, last] = def.sourceLines;
+  const from = source.candidate.lines.indexOf(first), to = source.candidate.lines.lastIndexOf(last);
+  assert.ok(from >= 0 && to >= from, 'Original maze lines are missing from the compiled program');
+  const program = {steps:source.candidate.steps.slice(from,to+1), lines:source.candidate.lines.slice(from,to+1)};
+  assert.deepEqual(await executeCompiledArchive(page,program),program.lines);
+  const origin = {floor:def.floor,x:def.x,y:def.y};
+  assert.deepEqual(trace.received.filter(message => message.t === 'EnterFloor').map(coordinates), [origin,def.destination]);
+  assert.ok(trace.sent.some(message => message.t === 'Move'));
+  assert.ok(!trace.sent.some(message => ['Talk','NpcWindowReply','GmCommand','ItemUse'].includes(message.t)));
+  return {source:source.path, sha256:source.sha256, lines:program.lines, destination:def.destination};
 }
 
 async function checkAssaArchiveChatColor(page, trace, opts) {
@@ -2428,8 +2445,8 @@ async function runCase(id, opts) {
         assert.equal((await trace.evt('QuestLog')).quests?.find(q=>q.id===6)?.state,def.questState);
         geyaRefill.verifiedRelog=true;
       }
-    } else if (def.kind === 'stw-undersea-clicks') {
-      fixedWarp=await checkUnderseaClicks(page,trace,opts);
+    } else if (def.kind === 'stw-undersea-clicks' || def.kind === 'stw-maze-click') {
+      fixedWarp=await (def.kind === 'stw-maze-click' ? checkMazeClick(page,trace,opts,def) : checkUnderseaClicks(page,trace,opts));
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);

@@ -20,6 +20,13 @@ const otherGuides: Partial<Record<QuestPreset, string>> = {
   "marinus-sashimi": "guide-cooking-luxury-sashimi",
   "marinus-roe": "guide-cooking-roe",
 };
+const archiveGuidesByFilename = new Map([
+  ["神秘老人の找奇特石头（幻影之界1F）.sec", "quest-mission-v30-004"],
+  ["黑乌力→找泰坦文件.sec", "quest-mission-v20-002"],
+  ["封印1F-封印之间【修正】.sec", "quest-mission-v25-003"],
+  ["封印回程【修正】.sec", "quest-mission-v25-003"],
+  ["封印迷宫8F-1F.sec", "quest-mission-v25-003"],
+]);
 
 export function verifiedKnowledgePreset(id: string): QuestPreset | null {
   return verifiedPresets.get(id) ?? null;
@@ -33,7 +40,10 @@ export function presetGuide(preset: QuestPreset): string | undefined {
 export function archiveGuide(trial: QuestTrial): string | undefined {
   if (trial.sourcePaths.some(path => path.split("/").includes("『找机暴』"))) return "guide-mechanical-tyrannosaur-licence";
   if (trial.sourcePaths.some(path => path.split("/").includes("动物园任务"))) return "quest-mission-v30-001";
-  if (trial.sourcePaths.some(path => path.split("/").at(-1) === "神秘老人の找奇特石头（幻影之界1F）.sec")) return "quest-mission-v30-004";
+  for (const path of trial.sourcePaths) {
+    const guide = archiveGuidesByFilename.get(path.split("/").at(-1) ?? "");
+    if (guide) return guide;
+  }
   if (trial.steps.some(step => step.kind === "stwTileWarp" && step.floor === 817)) return "guide-tear-sea-underwater";
   const floors = new Set(trial.steps.flatMap(step => step.kind === "waitmap" ? [step.floor] : []));
   if (floors.has(31705) && floors.has(31706)) return "guide-five-brothers-answers-rewards";

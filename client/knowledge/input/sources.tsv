@@ -655,3 +655,17 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服实现	宠物对话与主人检查	repo:/server/internal/world/pettalk.go	guide-marefia-level-unlock	ready	对话需主人与正确楼层。
 本服定向测试	精灵王宠物转生	repo:/server/internal/world/transmigration_test.go	guide-rebirth	ready	预置事件与宠物后验证转生和灵石收取。
 本服浏览器抽查	从达那沿原档前往机暴候选点	repo:/client/tools/quest-e2e.cjs	guide-mechanical-tyrannosaur-licence	ready
+STW 历史情报	柯尔克采矿与暴龙之路摘记	repo:/client/knowledge/input/stw-v182-classic-notes.md	quest-mission-v182-010,quest-mission-v182-026	needs-check	历史版本与本服条件可能不同。
+本服配置	柯尔克矿工和鉴定家位置	repo:/gamedata/npc/sainasu/event/nevent03.create	quest-mission-v182-010	ready	静态 NPC 坐标。
+本服配置	受困矿工赠矿石	repo:/gamedata/npc/sainasu/event/nevent03_4	quest-mission-v182-010	needs-check	条件为静态配置，领取未实测。
+本服配置	超特级矿石鉴定	repo:/gamedata/npc/sainasu/event/nevent03_3	quest-mission-v182-010,quest-mission-v20-002	needs-check	交换条件为静态配置，未实测。
+本服配置	柯尔克采石权利书商店位置	repo:/gamedata/npc/genout/nevent_03.create	quest-mission-v182-010	ready	静态商店坐标。
+本服配置	采石权利书商店	repo:/gamedata/npc/genout/ss_100_412_337	quest-mission-v182-010	ready	商品及倍率为静态配置。
+本服配置	矿石和证书物品	repo:/gamedata/item/itemset6.txt	quest-mission-v182-010,quest-mission-v182-026,quest-mission-v20-002	ready	名称与基础价格为静态物品记录。
+本服配置	阿斯玛鲁矿山两位团长位置	repo:/gamedata/npc/giiru/event/giruev2.create	quest-mission-v182-026	ready	静态 NPC 坐标。
+本服配置	帖尼姆比赛与入场证	repo:/gamedata/npc/giiru/event/giruev2_1	quest-mission-v182-026	needs-check	条件与交换尚未实测。
+本服配置	巴巴洛比赛材料	repo:/gamedata/npc/giiru/event/giruev2_2	quest-mission-v182-026	needs-check	条件与交换尚未实测。
+本服配置	矿工巴卡斯挑战	repo:/gamedata/npc/300/sb_bac.arg	quest-mission-v182-026	needs-check	战斗尚未实测。
+本服配置	矿工及阿斯玛鲁原石敌人	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-026	needs-check	掉落记录不等于实际掉落验证。
+本服配置	最上层守门人	repo:/gamedata/npc/genout/wpm_31805_22_4	quest-mission-v182-026	needs-check	换图及收券尚未实测。
+历史脚本	黑乌力到泰坦文件	repo:/client/src/quest-trial-catalog.ts	quest-mission-v20-002	needs-check	历史脚本不代表完整任务已验证。
