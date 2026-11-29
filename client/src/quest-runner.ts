@@ -1,7 +1,7 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
-import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem } from "./quest-assa.ts";
+import { isAssaSolarText, isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
@@ -595,6 +595,34 @@ export async function runQuestSteps(
           const current = view(), before = current.inventory;
           if (!before || current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) throw new Error("使用道具需要背包和空闲角色");
           const text = simplifyCharacters(step.text);
+          if (isAssaSolarText(text)) {
+            if (before.t !== "Inventory" || !validInventory({...before,items:before.items ?? []})) throw new Error("背包数据无效");
+            const items = before.items ?? [];
+            const matched = items.filter(item => (item.slot === 3 || item.slot === 4 ||
+              (item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15)) &&
+              (simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text)));
+            if (matched.length !== 1) throw new Error("没有唯一匹配的太阳神首饰");
+            const item = matched[0], rank = item.id - 18545;
+            if (!Number.isInteger(rank) || rank < 1 || rank > 3 || simplifyCharacters(item.name ?? "") !== `太阳神的首饰 Lv ${rank}` ||
+                simplifyCharacters(item.memo ?? "").trim() !== "在特定的地点可以隐藏行踪，  不遇到敌人" ||
+                item.type !== 10 || item.equip !== 3 || item.field !== 2 || (item.target ?? 0) !== 0 || item.usable || item.pile !== 1 || item.level !== rank * 40) {
+              throw new Error("匹配的道具不是受支持的太阳神首饰");
+            }
+            if (item.slot === 3 || item.slot === 4) break;
+            const destination = !items.some(entry => entry.slot === 3) ? 3 : !items.some(entry => entry.slot === 4) ? 4 : -1;
+            if (destination < 0) throw new Error("饰品栏已满，无法安全装备");
+            const position = anchor(current);
+            if (!port.useConsumableItem || !port.useConsumableItem(before,item)) throw new Error("装备首饰不可用或背包已变化");
+            await wait(() => {
+              const next = view();
+              if (!stable(next,position) || next.dialog || next.shop) throw new Error("装备首饰期间角色或窗口已变化");
+              if (!next.inventory || next.inventory === before) return undefined;
+              const updated = {...next.inventory,items:next.inventory.items ?? []};
+              if (!confirmedItemMove(before,updated,item.slot,destination)) throw new Error("首饰装备结果不符");
+              return true;
+            },5000,"等待首饰装备结果超时",signal);
+            break;
+          }
           const consumable = mayMatchConsumable(step.text);
           const matches = (before.items ?? []).filter(item => {
             if (!Number.isInteger(item.slot) || item.slot < EQUIP_SLOTS || item.slot >= EQUIP_SLOTS + 15) return false;

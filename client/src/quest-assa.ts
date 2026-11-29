@@ -17,6 +17,7 @@
  */
 import { mayMatchConsumable } from "./quest-consumables.ts";
 import { mayMatchExactFeather } from "./quest-feathers.ts";
+import { simplifyCharacters } from "./localization.ts";
 
 export interface AssaInstruction {
   line: number;
@@ -71,7 +72,12 @@ export function isPlainAssaItemText(text: string): boolean {
 /** Bare literals are limited to complete known item names or feather descriptions. */
 export function isSupportedBareAssaUseItem(text: string): boolean {
   if (!isPlainAssaItemText(text)) return false;
-  return mayMatchConsumable(text) || mayMatchExactFeather(text);
+  return isAssaSolarText(text) || mayMatchConsumable(text) || mayMatchExactFeather(text);
+}
+
+/** Original scripts use this exact literal to select the solar accessory. */
+export function isAssaSolarText(text: string): boolean {
+  return simplifyCharacters(text) === "不遇到敌人";
 }
 
 /** Literal displayed names can exceed the server's limit for user-assigned names. */

@@ -184,3 +184,9 @@ test('nearpos first-floor fixture is explicitly selectable alongside existing ch
     ['nearpos-fish-start','nearpos-fish-main','nearpos-fish-manor']);
   assert.ok(!parseArgs([]).cases.includes('nearpos-fish-start'));
 });
+
+test('native no-encounter amulet browser scenarios are explicitly selected', () => {
+  const cases=['noenemy-assa','noenemy-low','noenemy-duplicate','noenemy-equipped','noenemy-outside'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

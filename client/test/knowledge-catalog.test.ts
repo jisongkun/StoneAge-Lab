@@ -171,6 +171,25 @@ test("feather shop guides connect native village entrances, sellers and destinat
   }
 });
 
+test("encounter avoidance guides explain local floors, item limits and test evidence", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  for (const [id, clues] of [
+    ["guide-travel-sun-charm", ["18546", "100", "200", "300", "400", "500", "8252", "8256", "40 级普通角色", "重登"]],
+    ["guide-travel-moon-and-ward", ["20126–20128", "2068", "1844", "18544", "分钟", "下线", "定向测试"]],
+  ] as const) {
+    const guide = entries.find(entry => entry.id === id);
+    assert.ok(guide, id);
+    assert.equal(guide.category, "物品装备");
+    const text = guide.sections.map(section => section.text).join(" ");
+    for (const clue of clues) assert.ok(text.includes(clue), `${id}: ${clue}`);
+    for (const url of ["repo:/gamedata/item/itemset6.txt", "repo:/server/internal/world/noenemy.go", "repo:/server/internal/world/fight.go", "repo:/server/internal/world/noenemy_test.go"]) {
+      assert.ok(guide.sources.some(source => source.url === url), url);
+      assert.ok(sources.some(source => source.url === url && source.entryIds.includes(id)), url);
+    }
+  }
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

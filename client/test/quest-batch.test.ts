@@ -415,3 +415,16 @@ test('batch treats bare item names as exact and blocks unknown abbreviations', (
     assert.deepEqual(question.candidate.steps[0],{kind:'assaUseItem',text:'福尔德村'});
   } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+test('batch admits only the established solar accessory description', () => {
+ const root=mkdtempSync(join(tmpdir(),'assa-solar-batch-'));
+ try {
+  const input=join(root,'input'),out=join(root,'out');mkdirSync(input);
+  writeFileSync(join(input,'a.txt'),'useitem ?不遇到敌人\nuseitem 不遇到敌人\nend\n');
+  writeFileSync(join(input,'b.txt'),'useitem ?遇到敌人\nuseitem 不遇到\nuseitem 不遇到敌人,1\nend\n');
+  execFileSync(process.execPath,[cli,'--assa',input,'--out',out]);
+  const [valid,invalid]=JSON.parse(readFileSync(join(out,'report.json'),'utf8')).files;
+  assert.equal(valid.status,'candidate');assert.deepEqual(valid.candidate.steps.slice(0,2),[{kind:'assaUseItem',text:'不遇到敌人'},{kind:'assaUseItem',text:'不遇到敌人',exact:true}]);
+  assert.equal(invalid.status,'blocked');assert.deepEqual(invalid.blockers.map((line:{line:number})=>line.line),[1,2,3]);
+ } finally {rmSync(root,{recursive:true,force:true});}
+});

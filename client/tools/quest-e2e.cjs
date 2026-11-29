@@ -36,6 +36,11 @@ const CASES = {
   'turn-assa': { floor: 1400, x: 70, y: 92, kind: 'turn-assa' },
   'moveitem-assa': { floor: 1400, x: 70, y: 92, kind: 'moveitem-assa', relogFloor: 1400 },
   'consumable-assa': { floor: 1400, x: 70, y: 92, kind: 'consumable-assa', relogFloor: 1400 },
+  'noenemy-assa': { floor:100, x:637, y:491, level:40, kind:'noenemy-assa', relogFloor:100, nativeEncounter:true },
+  'noenemy-low': { floor:100, x:637, y:491, level:1, kind:'noenemy-low', nativeEncounter:true },
+  'noenemy-duplicate': { floor:100, x:637, y:491, level:40, kind:'noenemy-duplicate', nativeEncounter:true },
+  'noenemy-equipped': { floor:100, x:637, y:491, level:40, kind:'noenemy-equipped', nativeEncounter:true },
+  'noenemy-outside': { floor:300, x:170, y:350, level:40, kind:'noenemy-outside', nativeEncounter:true },
   'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
@@ -196,7 +201,7 @@ async function launchGame(opts, def, dir, port) {
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
     '  battleSpeed: 12', `  walkSpeed: ${gather ? 4 : 3}`, '  turnTime: 30',
-    `  encounterRate: ${gather ? 120 : encounter ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
+    `  encounterRate: ${gather ? 120 : encounter || def.nativeEncounter ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
   ].join('\n');
   writeFileSync(join(dir, 'config.yaml'), yaml);
   const log = createWriteStream(join(dir, 'server.log'));
@@ -496,6 +501,56 @@ async function checkAssaMoveItem(page, trace) {
   assert.equal(inventory.gold ?? 0, 0);
   assert.deepEqual(trace.sent.filter(m => m.t === 'ItemMove').map(m => [m.from,m.to]), [[9,23],[10,22]]);
   return {moves:2, finalSlots:movedSlots(inventory)};
+}
+
+async function checkNoEnemyAmulet(page, trace, def) {
+  const amulets = inventory => (inventory.items ?? []).filter(item => item.id === 18546).map(item => item.slot).sort((a,b)=>a-b);
+  const before = await trace.evt('Inventory');
+  const input = 'useitem ?不遇到敌人\nend';
+  if (def.kind === 'noenemy-duplicate') {
+    assert.deepEqual(amulets(before),[9,10]);
+    await assert.rejects(executeFixtureScript(page,input),/唯一匹配/);
+    assert.equal(trace.sent.filter(m=>m.t==='ItemUse').length,0);
+    return {case:'ambiguous',sent:0};
+  }
+  if (def.kind === 'noenemy-low') {
+    assert.deepEqual(amulets(before),[9]);
+    await assert.rejects(executeFixtureScript(page,input),/等待.*超时|等级/);
+    await delay(500);
+    assert.deepEqual(trace.sent.filter(m=>m.t==='ItemUse').map(({slot,target})=>({slot,target:target ?? 0})),[{slot:9,target:0}]);
+    assert.deepEqual(amulets(trace.received.findLast(m=>m.t==='Inventory')), [9]);
+    return {case:'level-rejected',sent:1,slot:9};
+  }
+  if (def.kind === 'noenemy-equipped') {
+    assert.deepEqual(amulets(before),[3]);
+    assert.deepEqual(await executeFixtureScript(page,input),[1,2]);
+    await delay(500);
+    assert.equal(trace.sent.filter(m=>m.t==='ItemUse').length,0);
+    return {case:'already-equipped',sent:0,slot:3};
+  }
+  assert.deepEqual(amulets(before),[9]);
+  assert.deepEqual(await executeFixtureScript(page,input),[1,2]);
+  await trace.evt('Inventory',m=>JSON.stringify(amulets(m))==='[3]');
+  assert.deepEqual(await executeFixtureScript(page,input),[1,2]);
+  await delay(100);
+  assert.deepEqual(trace.sent.filter(m=>m.t==='ItemUse').map(({slot,target})=>({slot,target:target ?? 0})),[{slot:9,target:0}]);
+  const startMoves = trace.sent.filter(m=>m.t==='Move').length;
+  const walking = def.floor===100
+    ? Array.from({length:20},(_,i)=>`walkpos ${i%2 ? '637,491' : '632,492'}`).join('\n')
+    : Array.from({length:80},(_,i)=>`walkpos ${i%2 ? '170,350' : '175,350'}`).join('\n');
+  let walkingError;
+  try { await executeFixtureScript(page,walking); } catch(error) { walkingError=error; }
+  if (def.floor === 100) {
+    if (walkingError) throw walkingError;
+    assert.ok(!trace.received.some(m=>m.t==='BattleStart'),'Encounter occurred on a protected floor');
+  } else {
+    if (!walkingError) throw Error('No natural encounter observed on unprotected floor during bounded walk');
+    await trace.evt('BattleStart',()=>true,5000);
+  }
+  const moves=trace.sent.filter(m=>m.t==='Move').length-startMoves;
+  assert.ok(moves>0);
+  return {case:def.floor===100 ? 'protected-floor' : 'unprotected-floor',item:18546,equippedSlot:3,
+    repeatedUseSent:false,nativeEncounterRate:1,walkMoves:moves,battles:trace.received.filter(m=>m.t==='BattleStart').length};
 }
 
 async function checkItemBranch(page, text, expected) {
@@ -974,11 +1029,17 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.kind.startsWith('noenemy-')) {
+      const bag = Array(54).fill(null);
+      bag[def.kind==='noenemy-equipped' ? 3 : 9] = {id:18546,n:1};
+      if (def.kind==='noenemy-duplicate') bag[10] = {id:18546,n:1};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
     if (def.kind === 'trial-stacking') {
       const bag = Array(54).fill(null);
       bag[19] = {id:1721,n:1}; bag[20] = {id:1721,n:1};
@@ -1047,7 +1108,24 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'trial-stacking') {
+    if (def.kind.startsWith('noenemy-')) {
+      noEnemy = await checkNoEnemyAmulet(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+      assert.ok(!trace.received.some(m=>m.t==='PosCorrect' || m.t==='GmMenu'));
+      if (def.kind === 'noenemy-assa') {
+        await page.close();
+        page = await context.newPage(); trace = traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual((await trace.evt('Inventory')).items.filter(item=>item.id===18546).map(item=>item.slot),[3]);
+        await trace.evt('ChatMsg',m=>/一道奇异的光芒隐藏了你的行踪/.test(m.text));
+        assert.deepEqual(await executeFixtureScript(page,'useitem ?不遇到敌人\nend'),[1,2]);
+        await delay(100);
+        assert.ok(!trace.sent.some(m=>m.t==='ItemUse'));
+        assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+        noEnemy.verifiedRelogAndIdempotence=true;
+      }
+    } else if (def.kind === 'trial-stacking') {
       const slots = m => (m.items ?? []).map(i=>[i.slot,i.id,i.pile]).sort((a,b)=>a[0]-b[0]);
       const exact = want => m => JSON.stringify(slots(m)) === JSON.stringify(want);
       const clickGame = async id => {
@@ -1404,7 +1482,8 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'battle' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
+        : def.kind === 'battle' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
+        : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(def.rewardText ? {verifiedNameBranch:true} : {}),
@@ -1421,6 +1500,7 @@ async function runCase(id, opts) {
       ...(bandit ? {bandit} : {}),
       ...(inventoryMove ? {inventoryMove} : {}),
       ...(consumable ? {consumable} : {}),
+      ...(noEnemy ? {noEnemy} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(trial ? {trial} : {}),
       ...(chatColor ? {chatColor} : {}),

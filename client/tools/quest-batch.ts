@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
-import { scanAssaScript } from "../src/quest-assa.ts";
+import { isAssaSolarText, scanAssaScript } from "../src/quest-assa.ts";
 import { mayMatchFeather } from "../src/quest-feathers.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { decodeStwSecPayload } from "./stw-sec.ts";
@@ -109,7 +109,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
       try {
         validateQuestLineSyntax(source, {archiveAssa:true});
         const useItemText = instruction.command === "useitem" ? instruction.args[0].replace(/^\?/, "") : "";
-        if (instruction.command === "useitem" && !mayMatchFeather(useItemText) && !mayMatchConsumable(useItemText)) throw new Error("No supported feather or consumable matches this literal.");
+        if (instruction.command === "useitem" && !isAssaSolarText(useItemText) && !mayMatchFeather(useItemText) && !mayMatchConsumable(useItemText)) throw new Error("No supported item matches this literal.");
         return { line, source, status: "supported", command: instruction.command };
       }
       catch (error) { reason = String(error); }

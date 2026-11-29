@@ -417,3 +417,17 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服商店配置	柯奥羽毛商店	repo:/gamedata/npc/genout/ss_1102_18_16	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
 本服商店配置	塔姆羽毛商店	repo:/gamedata/npc/genout/ss_3100_83_72	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
 本服商店配置	奇喀喀羽毛商店	repo:/gamedata/npc/genout/ss_3400_63_46	guide-feather-shops-nis	needs-check	商品清单来自静态配置。价格及具体购买路径以实际游戏窗口和角色状态为准。
+本服配置与实现	本服物品配置	repo:/gamedata/item/itemset6.txt	guide-travel-sun-charm	ready
+本服配置与实现	装备与遇敌判定	repo:/server/internal/world/noenemy.go	guide-travel-sun-charm	ready
+本服配置与实现	野外遇敌实现	repo:/server/internal/world/fight.go	guide-travel-sun-charm	ready
+本服配置与实现	装备与道具定向测试	repo:/server/internal/world/noenemy_test.go	guide-travel-sun-charm	ready
+本服配置与实现	本服物品配置	repo:/gamedata/item/itemset6.txt	guide-travel-moon-and-ward	ready
+本服配置与实现	装备与遇敌判定	repo:/server/internal/world/noenemy.go	guide-travel-moon-and-ward	ready
+本服配置与实现	野外遇敌实现	repo:/server/internal/world/fight.go	guide-travel-moon-and-ward	ready
+本服配置与实现	装备与道具定向测试	repo:/server/internal/world/noenemy_test.go	guide-travel-moon-and-ward	ready
+本服商店配置	福尔德商店清单	repo:/gamedata/npc/genout/ss_5001_25_12	guide-travel-sun-charm	needs-check	静态商品清单。首饰购买与游戏窗口条件尚未端到端实测。
+本服实现与测试	驱魔道具效果	repo:/server/internal/world/itemuse2.go	guide-travel-moon-and-ward	ready
+本服实现与测试	驱魔状态定向测试	repo:/server/internal/world/itemuse2_test.go	guide-travel-moon-and-ward	ready
+本服实现与测试	驱魔计时	repo:/server/internal/world/itemuse.go	guide-travel-moon-and-ward	ready
+本服实现	装备等级检查	repo:/server/internal/world/item.go	guide-travel-sun-charm	ready
+本服浏览器抽查	普通角色装备与随机遇敌	repo:/client/tools/quest-e2e.cjs	guide-travel-sun-charm	ready	隔离存档覆盖 Lv1 的装备、重登、地图 100 与 300 以及等级限制。
