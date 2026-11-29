@@ -188,6 +188,7 @@ export async function runQuestSteps(
   const anchor = (v: QuestView): Anchor => ({floor: v.floor, x: v.x, y: v.y, corrected: v.corrected, floorRevision: v.floorRevision});
   const stable = (v: QuestView, a: Anchor) => !v.moving && !v.fighting && v.floor === a.floor && v.x === a.x && v.y === a.y && v.corrected === a.corrected && v.floorRevision === a.floorRevision;
   let observation: { dialog: S2CNpcWindow | null; shop: S2CShopWindow | null; npc: number | null; anchor: Anchor } | null = null;
+  let npcAnchor: Anchor | null = null;
   let assaAnchor: Anchor | null = null;
   let mapWaitTimeout: number | undefined;
   function view() {
@@ -519,7 +520,8 @@ export async function runQuestSteps(
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能对话", signal);
           const before = view();
           if (before.dialog || before.shop) throw new Error("请先关闭当前对话或商店");
-          observation = { dialog: before.dialog, shop: before.shop ?? null, npc: null, anchor: anchor(before) };
+          npcAnchor = anchor(before);
+          observation = { dialog: before.dialog, shop: before.shop ?? null, npc: null, anchor: npcAnchor };
           npc = port.interact(step.x, step.y);
           observation.npc = npc;
           matched = null;
@@ -673,13 +675,17 @@ export async function runQuestSteps(
           }, 5000, "等待羽毛传送和消耗结果超时", signal);
           break;
         }
-        case "waitdlg":
-          if (npc === null) throw new Error("请先用 dir 与 NPC 对话");
+        case "waitdlg": {
+          const origin = npcAnchor;
+          if (npc === null || !origin) throw new Error("请先用 dir 与 NPC 对话");
           matched = await wait(() => {
-            const current = view().dialog;
-            return current && current.id === npc && matchesDialog(current, step.match) ? current : undefined;
+            const current = view();
+            if (!stable(current, origin)) throw new Error("对话期间角色状态或位置已变化");
+            const dialog = current.dialog;
+            return dialog && dialog.id === npc && matchesDialog(dialog, step.match) ? dialog : undefined;
           }, step.timeout, "未收到匹配的 NPC 对话", signal);
           break;
+        }
         case "assaButton": {
           const current = view();
           if (!assaMatched || !assaAnchor || !stable(current, assaAnchor) || current.dialog !== assaMatched || current.shop) throw new Error("按钮需要本次 dir 后匹配且未变化的 NPC 窗口");
@@ -692,7 +698,9 @@ export async function runQuestSteps(
           break;
         }
         case "button": {
-          if (!matched || view().dialog !== matched) throw new Error("button 前必须有匹配当前窗口的 waitdlg");
+          const current = view();
+          if (!matched || current.dialog !== matched) throw new Error("button 前必须有匹配当前窗口的 waitdlg");
+          if (!npcAnchor || !stable(current, npcAnchor)) throw new Error("对话期间角色状态或位置已变化");
           const [button, data] = dialogReply(matched, step.choice);
           if (!port.reply(matched, button, data)) throw new Error("对话已变化，停止发送");
           matched = null;

@@ -47,6 +47,15 @@ const wrongButton = game();
 await assert.rejects(runQuestSteps([...steps.slice(0, -1), { kind: "button", choice: "NEXT" }], wrongButton.port, wrongButton.controller.signal), /没有/);
 assert.deepEqual(wrongButton.replies, ["stop"]);
 
+for (const changedAt of ["waitdlg", "button"]) {
+  const moved = game();
+  const readView = moved.port.view;
+  await assert.rejects(runQuestSteps(steps, moved.port, moved.controller.signal, (_index, step) => {
+    if (step.kind === changedAt) moved.port.view = () => ({...readView()!, corrected: 1});
+  }), /位置已变化/);
+  assert.deepEqual(moved.replies, ["stop"]);
+}
+
 const sourceFailure = game();
 await assert.rejects(
   runQuestSteps([{ kind: "button", choice: "OK" }], sourceFailure.port, sourceFailure.controller.signal, undefined, [7]),

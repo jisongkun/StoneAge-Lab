@@ -431,3 +431,9 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服实现与测试	驱魔计时	repo:/server/internal/world/itemuse.go	guide-travel-moon-and-ward	ready
 本服实现	装备等级检查	repo:/server/internal/world/item.go	guide-travel-sun-charm	ready
 本服浏览器抽查	普通角色装备与随机遇敌	repo:/client/tools/quest-e2e.cjs	guide-travel-sun-charm	ready	隔离存档覆盖 Lv1 的装备、重登、地图 100 与 300 以及等级限制。
+本服配置与实现	关卡守卫坐标	repo:/gamedata/npc/genout/40npc.create	guide-chinuyi-sea-passage	ready
+本服配置与实现	吉鲁岛海底通路	repo:/gamedata/npc/genout/wpm_40_13_1	guide-chinuyi-sea-passage	ready
+本服配置与实现	萨伊那斯岛海底通路	repo:/gamedata/npc/genout/wpm_40_1_8	guide-chinuyi-sea-passage	ready
+本服配置与实现	加鲁卡岛海底通路	repo:/gamedata/npc/genout/wpm_40_12_18	guide-chinuyi-sea-passage	ready
+本服配置与实现	原生守卫收费测试	repo:/server/internal/world/npcs_test.go	guide-chinuyi-sea-passage	ready
+本服浏览器抽查	普通角色确认与扣款	repo:/client/tools/quest-e2e.cjs	guide-chinuyi-sea-passage	ready	隔离存档验证三处守卫、重登以及余额不足分支。

@@ -190,6 +190,20 @@ test("encounter avoidance guides explain local floors, item limits and test evid
   }
 });
 
+test("Chinuyi underwater guide identifies three same-name guards by destination", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const guide = entries.find(entry => entry.id === "guide-chinuyi-sea-passage");
+  assert.ok(guide);
+  assert.equal(guide.category, "地图");
+  const text = guide.sections.map(section => section.text).join(" ");
+  for (const clue of ["地图 40", "300 石币", "31301 (10,104)", "31401 (92,27)", "31501 (32,2)"]) {
+    assert.ok(text.includes(clue), clue);
+  }
+  for (const suffix of ["40npc.create", "wpm_40_13_1", "wpm_40_1_8", "wpm_40_12_18"]) {
+    assert.ok(guide.sources.some(source => source.url === `repo:/gamedata/npc/genout/${suffix}`), suffix);
+  }
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

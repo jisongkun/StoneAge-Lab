@@ -118,6 +118,54 @@ export function scanStwScript(text: string): {
     while (++index < source.length && !normalized[index].trim()) { /* skip blank rows */ }
     return index;
   };
+  const prevNonblank = (index: number) => {
+    while (--index >= 0 && !normalized[index].trim()) { /* skip blank rows */ }
+    return index;
+  };
+  const gateLines = new Map<number, string>();
+  const gate40 = [
+    { point: "13,2", direction: "北", click: "237,312", floor: "31301", npc: [13, 1], text: "这里是通往吉鲁岛的海底通路。" },
+    { point: "1,9", direction: "北", click: "236,313", floor: "31401", npc: [1, 8], text: "这里是通往萨伊那斯岛的海底通路。" },
+    { point: "11,18", direction: "东", click: "238,313", floor: "31501", npc: [12, 18], text: "这里是通往加鲁卡岛的海底通路。" },
+  ];
+  const coordinates = (args: string | undefined) => {
+    const match = xy.exec(args ?? "");
+    return match ? `${Number(match[1])},${Number(match[2])}` : "";
+  };
+  const previousAction = (index: number) => {
+    let previous = prevNonblank(index);
+    while (commands[previous]?.[1] === "延迟") previous = prevNonblank(previous);
+    return previous;
+  };
+  const nextAction = (index: number) => {
+    let next = nextNonblank(index);
+    while (commands[next]?.[1] === "延迟") next = nextNonblank(next);
+    return next;
+  };
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "让开") continue;
+    const clickIndex = nextAction(index), click = commands[clickIndex];
+    const mapIndex = nextAction(clickIndex), map = commands[mapIndex];
+    if (click?.[1] !== "左按" || map?.[1] !== "地图") continue;
+    let posIndex = previousAction(index), direction: string | undefined;
+    if (commands[posIndex]?.[1] === "人物方向") {
+      direction = commands[posIndex]?.[2];
+      posIndex = previousAction(posIndex);
+    }
+    const pos = commands[posIndex];
+    if (pos?.[1] !== "坐标") continue;
+    let floorIndex = prevNonblank(posIndex);
+    while (floorIndex >= 0 && ["坐标", "延迟", "人物方向"].includes(commands[floorIndex]?.[1] ?? "")) floorIndex = prevNonblank(floorIndex);
+    if (commands[floorIndex]?.[1] !== "地图" || commands[floorIndex]?.[2] !== "40") continue;
+    const following = commands[nextAction(mapIndex)];
+    if (following && /^(?:正确|错误)(?:跳转|调用)$/u.test(following[1])) continue;
+    const gate = gate40.find(g => g.point === coordinates(pos[2]) && g.click === coordinates(click[2]) &&
+      g.floor === map[2] && (direction === undefined || direction === g.direction));
+    if (!gate) continue;
+    gateLines.set(index, `dir(${gate.npc[0]},${gate.npc[1]})`);
+    gateLines.set(clickIndex, `waitdlg(${JSON.stringify(gate.text)},5000)\nbutton("YES")`);
+    gateLines.set(mapIndex, `waitmap(${gate.floor},5000)`);
+  }
   const inverse: Record<string, string> = {"<": ">=", "<=": ">", ">=": "<", ">": "<="};
   for (const [index, match] of commands.entries()) {
     if (match?.[1] === "坐标") {
@@ -175,7 +223,7 @@ export function scanStwScript(text: string): {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
-      const content = fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
+      const content = gateLines.get(index) ?? fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
       for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine);
       native[index] = content;
       return { line, source: raw, status: "supported", command };

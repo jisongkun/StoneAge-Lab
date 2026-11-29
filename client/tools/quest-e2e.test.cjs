@@ -190,3 +190,9 @@ test('native no-encounter amulet browser scenarios are explicitly selected', () 
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('underwater native guard browser scenarios are opt-in', () => {
+  const cases=['stw-guard-ford','stw-guard-hotel','stw-guard-tamtam','stw-guard-poor'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

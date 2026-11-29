@@ -13,6 +13,10 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-guard-ford': {floor:40,x:13,y:2,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31301,guard:{npc:[13,1],direction:'北',pixel:[237,312],destination:{floor:31301,x:10,y:104},source:'奇努伊到福村.sec'}},
+  'stw-guard-hotel': {floor:40,x:1,y:9,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31401,guard:{npc:[1,8],direction:'北',pixel:[236,313],destination:{floor:31401,x:92,y:27},source:'福村到霍特尔.sec'}},
+  'stw-guard-tamtam': {floor:40,x:11,y:18,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31501,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec'}},
+  'stw-guard-poor': {floor:40,x:11,y:18,gold:299,kind:'stw-guard',nativeEncounter:true,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec',poor:true}},
   'trial-assa-consumables': {floor:1400,x:70,y:92,kind:'trial-assa-consumables',relogFloor:1400},
   'nearpos-fish-start': {floor:2000,x:72,y:35,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2000,x:73,y:35},floors:[2000,100,2030]},
   'nearpos-fish-main': {floor:100,x:80,y:611,kind:'nearpos-ui',relogFloor:2030,goal:{floor:100,x:81,y:611},floors:[100,2030]},
@@ -79,6 +83,10 @@ const CASES = {
   'trial-pearl': { floor:5000, x:45, y:49, kind:'trial', relogFloor:31301, trial: {
     title:'珍珠1（福村）', entry:{floor:5000,x:45,y:48}, destination:{floor:31301,x:11,y:16},
     floors:[5000,31301], chats:['石器就是我的家，大家都要爱护她', '脚本目标打珍珠的成份1，海底隧道福村一侧35-38鲨鱼'],
+  } },
+  'trial-stw-sea-chinuyi': { floor:6000, x:43, y:81, gold:500, kind:'trial', relogFloor:5000, trial: {
+    title:'奇努伊到福村', entry:{floor:6000,x:43,y:80}, destination:{floor:5000,x:47,y:30},
+    floors:[6000,40,31301,5000], chats:['石器就是我的家，大家都要爱护她'], fee:300,
   } },
   'trial-gardener': { floor:7000, x:175, y:74, kind:'trial', relogFloor:7000, trial: {
     title:'动物园の菜园到园丁4(伊甸园内175.74)', entry:{floor:7000,x:175,y:74}, destination:{floor:7000,x:184,y:61},
@@ -411,7 +419,7 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck} = def.trial;
+  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
@@ -435,8 +443,14 @@ async function checkTrial(page, trace, def) {
   assert.ok(trace.sent.filter(m => m.t === 'Move').length > 0, 'The trial did not move the character');
   assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => m.text), chats);
   if (chatAck) await trace.evt('ChatMsg', message => message.text === chatAck);
+  if (fee !== undefined) {
+    assert.equal(trace.sent.filter(m => m.t === 'Talk').length, 1);
+    assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button), [4]);
+    await trace.evt('Inventory', m => m.gold === def.gold - fee);
+    assert.ok(!trace.received.some(m => m.t === 'PosCorrect') && !trace.sent.some(m => m.t === 'GmCommand'));
+  }
   return {title, quest:request.quest, entry:entry.origin, destination:position,
-    moves:trace.sent.filter(m => m.t === 'Move').length};
+    moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee })};
 }
 
 const coordinates = floor => ({floor:floor.floor,x:floor.x ?? 0,y:floor.y ?? 0});
@@ -551,6 +565,61 @@ async function checkNoEnemyAmulet(page, trace, def) {
   assert.ok(moves>0);
   return {case:def.floor===100 ? 'protected-floor' : 'unprotected-floor',item:18546,equippedSlot:3,
     repeatedUseSent:false,nativeEncounterRate:1,walkMoves:moves,battles:trace.received.filter(m=>m.t==='BattleStart').length};
+}
+
+async function checkUnderwaterGuard(page, trace, def) {
+  const {scanStwScript} = require('./stw-script.ts');
+  const guard = def.guard, [px,py] = guard.pixel;
+  // Exact contiguous guard lines from the named legacy source, wrapped by a
+  // map check and end to run the original fragment in an isolated account.
+  const source = [`地图 40`,`坐标 ${def.x} ${def.y}`,'延迟 1000',`人物方向 ${guard.direction}`,
+    '对话 让开','延迟 1000',`左按 ${px} ${py}`,'延迟 1000',`地图 ${guard.destination.floor}`,'结束'].join('\n');
+  const scanned = scanStwScript(source);
+  assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(line=>line.status==='blocked')));
+  const before = await trace.evt('Inventory');
+  assert.equal(before.gold,def.gold);
+  await page.waitForFunction(([x,y])=>[...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===x&&a.y===y),guard.npc,{timeout:8000});
+  const guardId=await page.evaluate(([x,y])=>[...window.sa.field.actors.values()].find(a=>a.kind==='npc'&&a.x===x&&a.y===y).id,guard.npc);
+  let running;
+  if (guard.poor) {
+    running=page.evaluate(async program=>{
+      const entry=document.querySelector('script[type="module"][src*="dist/main.js"]').src;
+      const {openQuestPort}=await import(entry), {runQuestSteps}=await import(new URL('./quest-runner.js',entry));
+      const controller=new AbortController(); window.__guardFixtureAbort=controller;
+      try { await runQuestSteps(program.steps,openQuestPort(false),controller.signal,undefined,program.lines); return {ok:true}; }
+      catch(error) { return {ok:false,message:String(error)}; }
+      finally { delete window.__guardFixtureAbort; }
+    },scanned.candidate);
+  } else {
+    running=executeCompiledArchive(page,scanned.candidate);
+  }
+  const offered=await trace.evt('NpcWindow',m=>m.buttons===12 && /300/.test(m.text),15000);
+  assert.equal(offered.id,guardId);
+  const reply=await waitFor(()=>trace.sent.find(m=>m.t==='NpcWindowReply'&&m.id===offered.id),'native guard confirmation',15000);
+  assert.equal(reply.button,4);
+  if (guard.poor) {
+    const denied=await trace.evt('NpcWindow',m=>m.id===offered.id && /钱不够/.test(m.text),15000);
+    assert.equal(denied.buttons,1);
+    assert.ok(!trace.received.some(m=>m.t==='EnterFloor'&&m.floor!==40));
+    assert.equal(trace.received.findLast(m=>m.t==='Inventory').gold,299);
+    await page.evaluate(()=>window.__guardFixtureAbort.abort(new Error('test stopped after insufficient funds')));
+    const result=await running;
+    assert.equal(result.ok,false);
+    assert.match(result.message,/test stopped after insufficient funds/);
+  } else {
+    const visited=await running;
+    assert.ok(visited.length>0);
+    const arrival=await trace.evt('EnterFloor',m=>m.floor===guard.destination.floor,15000);
+    assert.deepEqual(coordinates(arrival),guard.destination);
+    await trace.evt('Inventory',m=>m.gold===def.gold-300,15000);
+  }
+  await delay(150);
+  assert.equal(trace.sent.filter(m=>m.t==='Talk').length,1);
+  assert.equal(trace.sent.filter(m=>m.t==='NpcWindowReply').length,1);
+  assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+  assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
+  return {source:guard.source, npc:guard.npc, goldBefore:def.gold, goldAfter:guard.poor ? def.gold : def.gold-300,
+    confirmations:1, ...(guard.poor ? {denied:true} : {destination:guard.destination})};
 }
 
 async function checkItemBranch(page, text, expected) {
@@ -1029,7 +1098,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -1108,7 +1177,18 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind.startsWith('noenemy-')) {
+    if (def.kind === 'stw-guard') {
+      guardRun=await checkUnderwaterGuard(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if (!def.guard.poor) {
+        await page.close();
+        page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),def.guard.destination);
+        assert.equal((await trace.evt('Inventory')).gold,def.gold-300);
+        guardRun.verifiedRelog=true;
+      }
+    } else if (def.kind.startsWith('noenemy-')) {
       noEnemy = await checkNoEnemyAmulet(page,trace,def);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
       assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
@@ -1501,6 +1581,7 @@ async function runCase(id, opts) {
       ...(inventoryMove ? {inventoryMove} : {}),
       ...(consumable ? {consumable} : {}),
       ...(noEnemy ? {noEnemy} : {}),
+      ...(guardRun ? {guard:guardRun} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(trial ? {trial} : {}),
       ...(chatColor ? {chatColor} : {}),
