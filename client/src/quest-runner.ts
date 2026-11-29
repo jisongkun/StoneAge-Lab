@@ -1,7 +1,7 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
-import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
@@ -214,9 +214,9 @@ export async function runQuestSteps(
       const step = steps[index];
       progress?.(index, step);
       signal.throwIfAborted();
-      if (!["label", "delay", "say", "dir", "assaWaitdlg", "assaButton", "assaPrint"].includes(step.kind)) observation = null;
-      if (!["label", "delay", "assaButton", "assaPrint"].includes(step.kind)) assaMatched = null;
-      if (!["label", "delay", "assaBuy", "walk", "assaPrint"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
+      if (!["label", "delay", "say", "dir", "assaWaitdlg", "assaButton", "assaPrint", "stwClearChat"].includes(step.kind)) observation = null;
+      if (!["label", "delay", "assaButton", "assaPrint", "stwClearChat"].includes(step.kind)) assaMatched = null;
+      if (!["label", "delay", "assaBuy", "walk", "assaPrint", "stwClearChat"].includes(step.kind)) { buyShop = null; purchasedShop = null; }
       switch (step.kind) {
         case "assaNearPos": {
           if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
@@ -431,7 +431,8 @@ export async function runQuestSteps(
           await sleep(step.milliseconds, signal);
           break;
         case "say": {
-          if (!isPlainAssaSay(step.text) || (step.color !== undefined && (!Number.isInteger(step.color) || step.color < 0 || step.color > 9))) throw new Error("say 文字或颜色无效");
+          const acceptsText = step.dialect === "stw" ? isPlainStwSay : isPlainAssaSay;
+          if (!acceptsText(step.text) || (step.color !== undefined && (!Number.isInteger(step.color) || step.color < 0 || step.color > 9))) throw new Error("say 文字或颜色无效");
           const current = view();
           if (current.moving || current.fighting || current.dialog || current.shop) throw new Error("角色当前不能发言");
           observation = { dialog: current.dialog, shop: current.shop ?? null, npc: null, anchor: anchor(current) };

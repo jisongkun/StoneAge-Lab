@@ -384,3 +384,18 @@ test('batch compiles guarded transport compatibility and blocks unresolved param
   assert.equal(blocked.status,'blocked'); assert.deepEqual(blocked.blockers.map((line: {line:number})=>line.line),[1,2,3,4]);
  } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+test('batch admits only bare ASSA pause and clear while preserving source lines', () => {
+  const root=mkdtempSync(join(tmpdir(),'assa-clear-batch-'));
+  try {
+    const input=join(root,'input'),out=join(root,'out'); mkdirSync(input);
+    writeFileSync(join(input,'a.txt'),"' start\nprint 旧提示\nCLS\nPAUSE\nend\n");
+    writeFileSync(join(input,'b.txt'),"cls 300\npause 1\nclss\nend\n");
+    execFileSync(process.execPath,[cli,'--assa',input,'--out',out]);
+    const [valid,invalid]=JSON.parse(readFileSync(join(out,'report.json'),'utf8')).files;
+    assert.equal(valid.status,'candidate');
+    assert.deepEqual(valid.candidate.steps,[{kind:'assaPrint',text:'旧提示'},{kind:'stwClearChat'},{kind:'pause'},{kind:'end'}]);
+    assert.deepEqual(valid.candidate.lines,[2,3,4,5]);
+    assert.equal(invalid.status,'blocked'); assert.deepEqual(invalid.blockers.map((x:{line:number})=>x.line),[1,2,3]);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});

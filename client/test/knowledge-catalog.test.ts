@@ -131,6 +131,26 @@ test("cooking guide connects skill learning, materials and variable results", ()
   assert.ok(sources.some(source => source.entryIds.includes(guide.id) && source.status === "needs-check" && source.reason));
 });
 
+test("pet battle skill guides connect learning locations and local behavior", () => {
+  const {entries} = load<{entries: Entry[]}>("catalog.json");
+  const {sources} = load<{sources: Source[]}>("coverage.json");
+  for (const [id, clues, shop] of [
+    ["guide-pet-skill-combo", ["连续攻击", "10", "11", "1003", "2003", "2000", "5000", "两", "三"], "repo:/gamedata/npc/genout/psks_2003_18_14"],
+    ["guide-pet-skill-guard-break", ["破除防御", "1003", "1500", "防御", "未", "实测"], "repo:/gamedata/npc/genout/psks_1003_18_13"],
+    ["guide-pet-skill-power-balance", ["背水", "50", "51", "25%", "35%", "45%", "55%", "说明"], "repo:/gamedata/npc/genout/psks_2003_18_14"],
+  ] as const) {
+    const guide = entries.find(entry => entry.id === id);
+    assert.ok(guide, id);
+    assert.equal(guide.category, "技能");
+    const text = guide.sections.map(section => section.text).join(" ");
+    for (const clue of clues) assert.ok(text.includes(clue), `${id}: ${clue}`);
+    for (const path of [shop, "repo:/gamedata/battle/petskill2.txt", "repo:/server/internal/battle/skill.go"]) {
+      assert.ok(guide.sources.some(source => source.url === path), path);
+      assert.ok(sources.some(source => source.url === path && source.entryIds.includes(id)), path);
+    }
+  }
+});
+
 test("alternate names and source rows resolve to the same sleeping-medicine quest", () => {
   const {entries} = load<{entries: Entry[]}>("catalog.json");
   const coverage = load<{sources: Source[]}>("coverage.json");

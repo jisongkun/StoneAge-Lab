@@ -147,3 +147,14 @@ test('print preserves the verified shop through buying and walking but not a rep
     index => {if (index === 3) replaced.set({...replaced.get(), shop:{...shop}});}), /商店/);
   assert.equal(replaced.buys.length, 0);
 });
+
+test('clear screen preserves verified shop state and still rejects replacement', async () => {
+  const g=game();g.port.clearChat=()=>true;
+  await run('say buy\nwaitdlg 巫女,1,5\ncls\nbuy 1,1\ncls\nwalkpos 2,1',g.port);
+  assert.equal(g.buys.length,1);assert.equal(g.closed.length,1);assert.equal(g.get().x,2);
+  const replaced=game();replaced.port.clearChat=()=>true;
+  await assert.rejects(run('say buy\nwaitdlg 巫女,1,5\ncls\nbuy 1,1',replaced.port,index=>{
+    if(index===3)replaced.set({...replaced.get(),shop:{...shop}});
+  }),/商店/);
+  assert.equal(replaced.buys.length,0);
+});

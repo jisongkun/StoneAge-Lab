@@ -20,12 +20,12 @@ class Element {
   visible(): boolean { return !this.hidden && (!this.parent || this.parent.visible()); }
   all(): Element[] { return [this, ...this.children.flatMap(child => child.all())]; }
 }
-function setup() {
+function setup(clearChat: () => boolean = () => true) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", { value: {createElement: (tag: string) => new Element(tag)}, configurable: true });
   const calls: string[] = [];
   const host = {
-    open: () => ({view: () => ({floor:1006,x:15,y:22,moving:false,fighting:false,corrected:0,dialog:null}), stop() {}}),
+    open: () => ({view: () => ({floor:1006,x:15,y:22,moving:false,fighting:false,corrected:0,dialog:null}), clearChat, stop() {}}),
     adultState: () => ({floor:10202,level:30,items:[],quests:[]}), inParty: () => false,
     route: (quest: string, _port: unknown, signal: AbortSignal) => {
       calls.push(quest);
@@ -207,4 +207,20 @@ test("trial keeps printed text visible while msg waits for continuation", async 
     assert.match(app.root.all().find(e => e.className === "assistant-tool-message")!.textContent, /脚本执行结束/);
     assert.ok(app.root.all().some(e => e.textContent.includes("先带羽毛")));
   } finally { app.restore(); Object.assign(original, saved); }
+});
+
+test('clear removes earlier script notices and pause waits before later steps', async () => {
+  const original=trialScripts[0], saved={steps:original.steps,lines:original.lines,start:original.start,floor:original.floor};
+  Object.assign(original,{steps:[{kind:'assaPrint',text:'旧提示'},{kind:'stwClearChat'},{kind:'assaPrint',text:'新提示'},{kind:'pause'},{kind:'end'}],lines:[1,2,3,4,5],start:null,floor:null});
+  let clears=0; const app=setup(()=>{clears++;return true;});
+  try {
+    app.find('试运行').dispatch('click'); app.find(`试运行${original.title}`).dispatch('click');
+    await new Promise(resolve=>setImmediate(resolve));
+    const notices=app.root.all().find(e=>e.attributes['aria-label']==='脚本提示')!;
+    assert.equal(clears,1); assert.equal(notices.textContent,'新提示');
+    assert.match(app.root.all().find(e=>e.className==='assistant-tool-message')!.textContent,/暂停/);
+    app.find('继续任务').dispatch('click'); await new Promise(resolve=>setImmediate(resolve));
+    assert.match(app.root.all().find(e=>e.className==='assistant-tool-message')!.textContent,/脚本执行结束/);
+    assert.equal(notices.textContent,'新提示');
+  } finally {app.restore();Object.assign(original,saved);}
 });

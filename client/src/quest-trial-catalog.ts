@@ -100614,6 +100614,125 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-91cb46e08138b486a21ca6f8",
+    "title": "动物园の菜园到园丁4(伊甸园内175.74)",
+    "sourcePaths": [
+      "脚本/【任务脚本】/【石器时代1.82→7.5任务】/【3.0任务】/动物园任务/动物园の菜园到园丁4(伊甸园内175.74).sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 7000,
+      "x": 175,
+      "y": 74
+    },
+    "floor": 7000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她"
+      },
+      {
+        "kind": "walk",
+        "x": 175,
+        "y": 74,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 0
+      },
+      {
+        "kind": "walk",
+        "x": 176,
+        "y": 78,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 82,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 182,
+        "y": 82,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 186,
+        "y": 81,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 186,
+        "y": 76,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 186,
+        "y": 72,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 186,
+        "y": 68,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 185,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 184,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "园丁4在吧,换萝卜去",
+        "dialect": "stw"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_14"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
+  },
+  {
     "id": "trial-ce731c5e3e2024a36aef7c4f",
     "title": "席格回伊甸园",
     "sourcePaths": [
@@ -103160,6 +103279,2749 @@ export const trialScripts: readonly QuestTrial[] = [
       301,
       302,
       303
+    ]
+  },
+  {
+    "id": "trial-57fe2bff3d9d876faead470b",
+    "title": "找兔子(112.50)(正)",
+    "sourcePaths": [
+      "脚本/【任务脚本】/【石器时代1.82→7.5任务】/【3.0任务】/动物园任务/找兔子(112.50)(正).sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 7000,
+      "x": 112,
+      "y": 54
+    },
+    "floor": 7000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "stw_00000001"
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 54,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "这里就是兔子的第一站啦"
+      },
+      {
+        "kind": "say",
+        "text": "感想使用飞天御剑流制作的脚本"
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 62,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7016,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 2,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第二站，兔子在不在?",
+        "dialect": "stw"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 2,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 1,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 0,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 105,
+        "y": 62,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 101,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 95,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 92,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 87,
+        "y": 53,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 50,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 86,
+        "y": 47,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 44,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 84,
+        "y": 41,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 40,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第三站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 40,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 40,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 41,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 42,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 71,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 44,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 47,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 68,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7019,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第四站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 62,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 48,
+        "y": 64,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 65,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 45,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第五站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 67,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 71,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 72,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 73,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 74,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 39,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 38,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 74,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7018,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第六站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 12,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 76,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 38,
+        "y": 78,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 79,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 80,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 83,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 86,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 88,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 91,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 92,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 93,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 42,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 38,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 36,
+        "y": 99,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第七站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 105,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 27,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 108,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 24,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 23,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第八站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 115,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 115,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 35,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 36,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 38,
+        "y": 115,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7012,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 21,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第九站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 23,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 24,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 123,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 126,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 128,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 131,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 134,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 47,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 48,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 143,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 145,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 147,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 150,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 153,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 159,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 161,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 163,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 47,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7013,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十一站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 11,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 45,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 44,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 164,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 163,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 162,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 160,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 158,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 53,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 69,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 71,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 157,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 75,
+        "y": 159,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 77,
+        "y": 160,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 161,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 87,
+        "y": 172,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 174,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 174,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 174,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 177,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 179,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十二站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 178,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 106,
+        "y": 177,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 176,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 174,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 172,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 170,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 143,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 117,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 119,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 120,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 121,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十三站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 122,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 124,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 127,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 136,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 140,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7011,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 1,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十四站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 2,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 142,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 146,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十五站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 150,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 154,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7010,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十六站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 12,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 154,
+        "y": 144,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 153,
+        "y": 146,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 151,
+        "y": 148,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 149,
+        "y": 150,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 147,
+        "y": 152,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 146,
+        "y": 153,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 145,
+        "y": 154,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 144,
+        "y": 155,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 144,
+        "y": 157,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 144,
+        "y": 172,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 143,
+        "y": 175,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 141,
+        "y": 177,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 139,
+        "y": 178,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 137,
+        "y": 179,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 180,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 179,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十七站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 138,
+        "y": 180,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 141,
+        "y": 179,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 144,
+        "y": 178,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 147,
+        "y": 176,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 150,
+        "y": 175,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 153,
+        "y": 174,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 156,
+        "y": 173,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 159,
+        "y": 172,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 162,
+        "y": 171,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 164,
+        "y": 169,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 165,
+        "y": 167,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 167,
+        "y": 165,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 163,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 162,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十八站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 170,
+        "y": 162,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 171,
+        "y": 162,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 161,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 174,
+        "y": 160,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 174,
+        "y": 145,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 174,
+        "y": 143,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 173,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 171,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 170,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 170,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 170,
+        "y": 137,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 134,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 133,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7017,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 1,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 11,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第十九站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 2,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 1,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 0,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 129,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 126,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 170,
+        "y": 124,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 122,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 174,
+        "y": 120,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 176,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 177,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第二十站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 115,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 111,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 178,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 177,
+        "y": 107,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 175,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 173,
+        "y": 105,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 104,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第二十一站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 169,
+        "y": 104,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 168,
+        "y": 105,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 168,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 167,
+        "y": 107,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 166,
+        "y": 108,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 165,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 164,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 163,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 140,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 133,
+        "y": 108,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 132,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 131,
+        "y": 104,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 131,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 132,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 132,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第二十二站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 130,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 128,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 126,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 120,
+        "y": 95,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 99,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 107,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第二十三站最后一站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 92,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 106,
+        "y": 91,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 88,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 87,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 86,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 61,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 54,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 53,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 52,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 52,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 52,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "到站了，第一站，兔子在不在？"
+      },
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "goto",
+        "target": 1
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      260,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      272,
+      273,
+      274,
+      275,
+      276,
+      277,
+      278,
+      279,
+      280,
+      281,
+      282,
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289,
+      290,
+      291,
+      292,
+      293,
+      294,
+      295,
+      296,
+      297,
+      298,
+      299,
+      300,
+      301,
+      302,
+      303,
+      304,
+      305,
+      306,
+      307,
+      308,
+      309,
+      310,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      317,
+      318,
+      319,
+      320,
+      321,
+      322,
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      329,
+      330,
+      331,
+      332,
+      333,
+      334,
+      335,
+      336,
+      337,
+      338,
+      339,
+      340,
+      341,
+      342,
+      343,
+      344,
+      345,
+      346,
+      347,
+      348,
+      349,
+      350,
+      351,
+      352,
+      353,
+      354,
+      355,
+      356,
+      357,
+      358,
+      359,
+      360,
+      361,
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370,
+      371,
+      372,
+      373,
+      374,
+      375,
+      376,
+      377,
+      378,
+      379,
+      380,
+      381,
+      382,
+      383,
+      384,
+      385,
+      386,
+      387,
+      388,
+      389,
+      390,
+      391,
+      392,
+      393,
+      394,
+      395,
+      396,
+      397,
+      398,
+      399,
+      400,
+      401,
+      402,
+      403,
+      404,
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      415,
+      416,
+      417,
+      418,
+      419
     ]
   },
   {
@@ -105844,6 +108706,463 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-bc3226d20aa304673b93dc3f",
+    "title": "神秘老人の寻找小妹妹(伊甸园内105.99)",
+    "sourcePaths": [
+      "脚本/【任务脚本】/【石器时代1.82→7.5任务】/【3.0任务】/神秘老人任务/神秘老人の寻找小妹妹(伊甸园内105.99).sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 7000,
+      "x": 105,
+      "y": 99
+    },
+    "floor": 7000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 105,
+        "y": 99,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她"
+      },
+      {
+        "kind": "walk",
+        "x": 107,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 104,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 107,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 115,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 121,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 116,
+        "y": 123,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 131,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 137,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 140,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 146,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 151,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 158,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "看见小妹妹了吗?",
+        "dialect": "stw"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 155,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 151,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 149,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 146,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 134,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 128,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 121,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 112,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 108,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 92,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 107,
+        "y": 88,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 84,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 80,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 107,
+        "y": 75,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 104,
+        "y": 72,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "再没有找到？"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 5000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 72,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 112,
+        "y": 72,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 117,
+        "y": 71,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 117,
+        "y": 77,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 117,
+        "y": 81,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 86,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 91,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 122,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 126,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 131,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 107,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 111,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 135,
+        "y": 114,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 140,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 144,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 149,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 153,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 157,
+        "y": 111,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "终于找到了吗?",
+        "dialect": "stw"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_63"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+    ]
+  },
+  {
     "id": "trial-18fe79992e53dc3c8de1f2a1",
     "title": "４(2).千里寻猪@交小猪（风城记录点）",
     "sourcePaths": [
@@ -107634,6 +110953,490 @@ export const trialScripts: readonly QuestTrial[] = [
       74,
       75,
       76
+    ]
+  },
+  {
+    "id": "trial-cf000314fa9321093b341c04",
+    "title": "§7.5§伊甸园(传送师)→2地牢",
+    "sourcePaths": [
+      "脚本/【任务脚本】/【石器时代1.82→7.5任务】/【7.5任务】/§7.5§伊甸园(传送师)→2地牢.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 7000,
+      "x": 35,
+      "y": 128
+    },
+    "floor": 7000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 7000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 35,
+        "y": 128,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 19,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 19,
+        "y": 122,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 19,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 16,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 13,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 11,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 119,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 700,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 213,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 204,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 195,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 186,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 177,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 168,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 93,
+        "y": 162,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 90,
+        "y": 156,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 149,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 142,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 136,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 93,
+        "y": 131,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 97,
+        "y": 126,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 102,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "say",
+        "text": "这里是做地精灵时队长被困的地牢,需要的请结束脚本",
+        "dialect": "stw"
+      },
+      {
+        "kind": "say",
+        "text": "看不见的,请原登刷新地图",
+        "dialect": "stw"
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 5000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 103,
+        "y": 123,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 113,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 108,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 123,
+        "y": 103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 128,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 133,
+        "y": 93,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 138,
+        "y": 88,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 143,
+        "y": 83,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 148,
+        "y": 78,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 153,
+        "y": 73,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 158,
+        "y": 68,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 163,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 172,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 173,
+        "y": 65,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 183,
+        "y": 65,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 193,
+        "y": 65,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 194,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 204,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 214,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 224,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 234,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 244,
+        "y": 66,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 244,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 251,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 258,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 265,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 273,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 281,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 289,
+        "y": 69,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 291,
+        "y": 67,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 293,
+        "y": 65,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 293,
+        "y": 64,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 293,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "这里是做雷尔任务时的地牢,如果你看不见,请原登刷新地图",
+        "dialect": "stw"
+      },
+      {
+        "kind": "end"
+      },
+      {
+        "kind": "label",
+        "name": "stw_00000068"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69
     ]
   },
   {
@@ -122036,6 +125839,323 @@ export const trialScripts: readonly QuestTrial[] = [
       83,
       84,
       85
+    ]
+  },
+  {
+    "id": "trial-221c38ce833462409a4ec741",
+    "title": "(6.0)抓蓝羊（米兰达机场）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/6.0新增宠物/(6.0)抓蓝羊（米兰达机场）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 5543,
+      "x": 23,
+      "y": 24
+    },
+    "floor": 5543,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 5543,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 23,
+        "y": 24,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "感谢使用Twins为你制作的6.0抓宠脚本！"
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 23,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 21,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 31,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 31,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 5540,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 413,
+        "y": 619,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 415,
+        "y": 616,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 417,
+        "y": 613,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 419,
+        "y": 610,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 421,
+        "y": 607,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 423,
+        "y": 604,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 425,
+        "y": 601,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 427,
+        "y": 598,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 429,
+        "y": 595,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 431,
+        "y": 592,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 433,
+        "y": 589,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 435,
+        "y": 586,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 437,
+        "y": 583,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 439,
+        "y": 580,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 441,
+        "y": 577,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 443,
+        "y": 574,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 444,
+        "y": 570,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 443,
+        "y": 566,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 443,
+        "y": 562,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 444,
+        "y": 557,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 445,
+        "y": 552,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 446,
+        "y": 547,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 447,
+        "y": 542,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 448,
+        "y": 537,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 449,
+        "y": 532,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 450,
+        "y": 527,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 451,
+        "y": 522,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 452,
+        "y": 517,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 453,
+        "y": 512,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 507,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 451,
+        "y": 507,
+        "timeout": 180000
+      },
+      {
+        "kind": "say",
+        "text": "谢谢使用！",
+        "color": 1
+      },
+      {
+        "kind": "say",
+        "text": "在【451,507】可以抓到【不来茲－蓝羊】",
+        "color": 4,
+        "dialect": "stw"
+      },
+      {
+        "kind": "say",
+        "text": "发现有问题请登陆MX论坛发表！",
+        "color": 5
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44
     ]
   },
   {

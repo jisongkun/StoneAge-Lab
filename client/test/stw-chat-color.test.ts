@@ -17,7 +17,7 @@ test('STW color is passed per message without changing uncolored ASSA and STW', 
 });
 
 test('STW rejects unsupported color values, malformed concatenation and unsafe text', () => {
-  for (const line of ['对话 hello 10', '对话 hello -1', '对话 hello 01', '对话 hello 2坐标 40 24', '对话 /gm 2', '对话 hello,world 5']) {
+  for (const line of ['对话 hello 10', '对话 hello -1', '对话 hello 01', '对话 hello 2坐标 40 24', '对话 /gm 2']) {
     assert.equal(scanStwScript(line + '\n结束').candidate, undefined, line);
   }
   for (const color of [0, 9]) {

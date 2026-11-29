@@ -73,6 +73,11 @@ const CASES = {
     title:'珍珠1（福村）', entry:{floor:5000,x:45,y:48}, destination:{floor:31301,x:11,y:16},
     floors:[5000,31301], chats:['石器就是我的家，大家都要爱护她', '脚本目标打珍珠的成份1，海底隧道福村一侧35-38鲨鱼'],
   } },
+  'trial-gardener': { floor:7000, x:175, y:74, kind:'trial', relogFloor:7000, trial: {
+    title:'动物园の菜园到园丁4(伊甸园内175.74)', entry:{floor:7000,x:175,y:74}, destination:{floor:7000,x:184,y:61},
+    floors:[7000], chats:['石器就是我的家，大家都要爱护她', '园丁4在吧,换萝卜去'],
+    chatAck:'园丁4在吧,换萝卜去',
+  } },
   'jaja-tamtam': { title: '运行加加村到塔姆塔姆村', alias: '加加到塔姆塔姆村', floor: 3000, x: 89, y: 95, kind: 'travel', end: {floor:3100,x:77,y:77}, expected: '已到达塔姆塔姆村（77,77）', minMoves: 240, floorSequence: [3000,200,3100], entry: {candidate:0, goal:{floor:3000,x:89,y:94}} },
   'samgir-love-tree': { title: '运行萨姆吉尔村到爱情树', alias: '萨村到爱情树', floor: 1000, x: 86, y: 101, kind: 'travel', end: {floor:100,x:411,y:537}, expected: '已到达爱情树（411,537）', minMoves: 200, floorSequence: [1000,100], entry: {candidate:0, goal:{floor:1000,x:86,y:100}} },
   'samgir-white-wolf': { title: '运行去白狼勇士公会', alias: '白狼就职地点', floor: 1000, x: 87, y: 100, kind: 'travel', end: {floor:8216,x:27,y:23}, expected: '已到达白狼勇士公会（27,23）', minMoves: 120, floorSequence: [1000,100,8216], entry: {candidate:0, goal:{floor:1000,x:87,y:99}} },
@@ -399,7 +404,7 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,confirmQuest,chats} = def.trial;
+  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
@@ -410,7 +415,7 @@ async function checkTrial(page, trace, def) {
   const entry = await trace.evt('QuestRouteResult', m => m.request === request.request);
   assert.equal(entry.ok, true, entry.message);
   assert.deepEqual(entry.origin, {floor:def.floor,x:def.x,y:def.y});
-  assert.deepEqual(entry.segments.at(-1).to, goal);
+  assert.deepEqual(entry.segments?.at(-1)?.to ?? entry.origin, goal);
   await page.locator(questStatus).filter({hasText:`脚本执行结束 · 地图 ${destination.floor}（${destination.x},${destination.y}）`}).waitFor({timeout:120000});
   const position = await page.evaluate(() => ({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
   assert.deepEqual(position, destination);
@@ -422,6 +427,7 @@ async function checkTrial(page, trace, def) {
   assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), floors);
   assert.ok(trace.sent.filter(m => m.t === 'Move').length > 0, 'The trial did not move the character');
   assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => m.text), chats);
+  if (chatAck) await trace.evt('ChatMsg', message => message.text === chatAck);
   return {title, quest:request.quest, entry:entry.origin, destination:position,
     moves:trace.sent.filter(m => m.t === 'Move').length};
 }

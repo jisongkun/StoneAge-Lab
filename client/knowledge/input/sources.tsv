@@ -384,3 +384,23 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服实现	料理任务材料核对	repo:/client/src/quest-cucumber-juice.ts	guide-cooking-first-meal	ready
 本服验证记录	独立角色学习及料理验证	repo:/docs/legacy-assistant-compatibility.md	guide-cooking-first-meal	ready
 本服自动化测试	料理任务行为	repo:/client/test/quest-cucumber-juice.test.ts	guide-cooking-first-meal	needs-check	使用受控测试数据，不表示每次实机料理都会获得目标产物。
+本服配置与实现	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-pet-skill-combo	ready
+本服配置与实现	技能店教学实现	repo:/server/internal/world/petskillshop.go	guide-pet-skill-combo	ready
+本服配置与实现	战斗技能实现	repo:/server/internal/battle/skill.go	guide-pet-skill-combo	ready
+本服配置与实现	战斗伤害与能力变化	repo:/server/internal/battle/battle.go	guide-pet-skill-combo	ready
+本服配置	萨村技能店	repo:/gamedata/npc/genout/psks_1003_18_13	guide-pet-skill-combo	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服配置	渔村技能店	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-skill-combo	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服配置与实现	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-pet-skill-guard-break	ready
+本服配置与实现	技能店教学实现	repo:/server/internal/world/petskillshop.go	guide-pet-skill-guard-break	ready
+本服配置与实现	战斗技能实现	repo:/server/internal/battle/skill.go	guide-pet-skill-guard-break	ready
+本服配置与实现	战斗伤害与能力变化	repo:/server/internal/battle/battle.go	guide-pet-skill-guard-break	ready
+本服配置	萨村技能店	repo:/gamedata/npc/genout/psks_1003_18_13	guide-pet-skill-guard-break	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服配置	渔村技能店	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-skill-guard-break	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服配置与实现	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-pet-skill-power-balance	ready
+本服配置与实现	技能店教学实现	repo:/server/internal/world/petskillshop.go	guide-pet-skill-power-balance	ready
+本服配置与实现	战斗技能实现	repo:/server/internal/battle/skill.go	guide-pet-skill-power-balance	ready
+本服配置与实现	战斗伤害与能力变化	repo:/server/internal/battle/battle.go	guide-pet-skill-power-balance	ready
+本服配置	萨村技能店	repo:/gamedata/npc/genout/psks_1003_18_13	guide-pet-skill-power-balance	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服配置	渔村技能店	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-skill-power-balance	needs-check	静态教学清单。指定技能的实际价格和普通角色完整操作以游戏窗口为准。
+本服定向测试	宠物技能店教学	repo:/server/internal/world/petshop_test.go	guide-pet-skill-guard-break	ready
+本服定向测试	宠物技能与破防计算	repo:/server/internal/battle/skill_test.go	guide-pet-skill-guard-break	ready

@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -28,7 +28,7 @@ export type QuestStep =
   | { kind: "assaMoveItem"; from: number; to: number }
   | { kind: "delay"; milliseconds: number }
   | { kind: "pause" }
-  | { kind: "say"; text: string; color?: number }
+  | { kind: "say"; text: string; color?: number; dialect?: "stw" }
   | { kind: "end" }
   | { kind: "label"; name: string }
   | { kind: "goto"; target: number; relative?: true }
@@ -97,7 +97,8 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
   space();
   if (pos === line.length || comment() || line[pos] === "'") return;
   if (archiveAssa && /^nearpos[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return {kind: "assaNearPos"};
-  if (/^pause[ \t]*$/i.test(line.slice(pos))) return { kind: "pause" };
+  if (/^pause[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return { kind: "pause" };
+  if (/^cls[ \t]*(?:'.*)?$/i.test(line.slice(pos))) return { kind: "stwClearChat" };
   if (/^stwclearchat[ \t]*$/i.test(line.slice(pos))) return { kind: "stwClearChat" };
   if (/^stwrestpet[ \t]*$/i.test(line.slice(pos))) return { kind: "stwRestBattlePet" };
   if (/^(?:msg|print)(?:[ \t]|$)/i.test(line.slice(pos))) {
@@ -310,6 +311,12 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
       count(2);
       if (typeof args[0] !== "string" || !isPlainAssaSay(args[0])) fail("say 需要普通文字");
       return { kind: "say", text: args[0], color: integer(1, 0, 9) };
+    }
+    case "stwsay": {
+      count(1, 2);
+      if (typeof args[0] !== "string" || !isPlainStwSay(args[0])) fail("对话需要普通文字");
+      const color = args.length === 2 ? integer(1, 0, 9) : undefined;
+      return { kind: "say", text: args[0], ...(color === undefined ? {} : { color }), dialect: "stw" };
     }
     case "waitmap":
       count(1, 2);

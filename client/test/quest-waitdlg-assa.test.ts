@@ -209,3 +209,12 @@ test('print preserves the current NPC interaction before and after matching the 
     assert.equal(replies, 1); assert.equal(messages.length, 1);
   }
 });
+
+test('clear screen preserves the current NPC observation and matched window', async () => {
+  for (const source of ['dir(2,1)\ncls\nwaitdlg ?,0,1\nbutton 确定', 'dir(2,1)\nwaitdlg ?,0,1\ncls\nbutton 确定']) {
+    let current: QuestView=idle, replies=0, cleared=0;
+    const port: QuestPort={view:()=>current,walk:()=> 'blocked',stop(){},interact:()=>{current={...current,dialog};return 7;},
+      clearChat:()=>{cleared++;return true;},reply:()=>{replies++;return true;}};
+    await run(source,port); assert.equal(cleared,1);assert.equal(replies,1);
+  }
+});

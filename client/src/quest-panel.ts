@@ -474,6 +474,12 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         scriptNotices.hidden = false;
         scriptNotices.textContent = printed.join("\n");
         return true;
+      }, clearChat() {
+        if (!port.clearChat?.()) return false;
+        printed = [];
+        scriptNotices.textContent = "";
+        scriptNotices.hidden = true;
+        return true;
       } });
       if (typeof selection !== "string") {
         if (host.inParty()) throw new Error("试运行需要单人，请先离开队伍");

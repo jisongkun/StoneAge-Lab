@@ -1,4 +1,5 @@
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
+import { isPlainAssaSay } from "../src/quest-assa.ts";
 
 type StwLine = {
   line: number;
@@ -62,8 +63,8 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       // Do not silently swallow an accidentally concatenated movement command.
       if (/\d(?:坐标|切换地图)\s+\d+\s+\d+/u.test(args)) break;
       const colored = /^(.*?)[ \t]+([0-9])$/u.exec(args);
-      if (colored) return `say(${JSON.stringify(colored[1])},${colored[2]})`;
-      if (args && !/[ \t]+[+-]?\d+$/.test(args)) return `say ${args}`;
+      if (colored) return `${isPlainAssaSay(colored[1]) ? "say" : "stwsay"}(${JSON.stringify(colored[1])},${colored[2]})`;
+      if (args && !/[ \t]+[+-]?\d+$/.test(args)) return isPlainAssaSay(args) ? `say ${args}` : `stwsay(${JSON.stringify(args)})`;
       break;
     case "标记":
     case "跳转": {

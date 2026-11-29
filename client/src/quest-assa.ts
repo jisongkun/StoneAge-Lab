@@ -45,10 +45,19 @@ const knownCommands = new Set([
 const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
 const ambiguousCommands = new Set(["ifitem", "ifstone", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label", "check"]);
 
-/** Only the verified, unquoted literal form is safe to send without substitution. */
-export function isPlainAssaSay(text: string): boolean {
+function isPlainSpeech(text: string): boolean {
   return !!text && text === text.trim() && text.length <= 120 &&
-    !/[\p{Cc}\p{Cf}\p{Cs},;'"\\@$%{}\[\]?#]/u.test(text) && !text.startsWith("/");
+    !/[\p{Cc}\p{Cf}\p{Cs};'"\\@$%{}\[\]#]/u.test(text) && !text.startsWith("/");
+}
+
+/** ASSA uses commas and question marks in its argument syntax. */
+export function isPlainAssaSay(text: string): boolean {
+  return isPlainSpeech(text) && !/[,?]/u.test(text);
+}
+
+/** STW 的对话使用空白分隔，逗号与问号属于正文。 */
+export function isPlainStwSay(text: string): boolean {
+  return isPlainSpeech(text);
 }
 
 /** Only unquoted, non-numeric literal item text is established. */
