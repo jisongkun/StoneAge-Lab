@@ -35,6 +35,28 @@ test('batch admits only compilable useitem destinations', () => {
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
+test("batch translates the verified STW dialect and preserves physical source lines", () => {
+  const root = mkdtempSync(join(tmpdir(), "quest-batch-stw-text-"));
+  try {
+    const stw = join(root, "stw"), out = join(root, "out");
+    mkdirSync(stw);
+    writeFileSync(join(stw, "route.txt"), "地图 1000\n\n标记 路口\n坐标 86 100\n人物方向 西\n对话 这里就是爱情树了\n移动道具 1,15\n结束\n");
+    writeFileSync(join(stw, "wrong.txt"), "标记 路口\n跳转 出口\n左按 90 30\n");
+    writeFileSync(join(stw, "warp.txt"), "切换地图 74 33\n延迟 200\n地图 100\n结束\n");
+    execFileSync(process.execPath, [cli, "--stw", stw, "--out", out]);
+    const {files: [route, warp, wrong]} = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    assert.equal(route.status, "candidate");
+    assert.deepEqual(route.candidate.lines, [1,3,4,5,6,7,8]);
+    assert.deepEqual(route.candidate.steps.map(step => step.kind), ["waitmap","label","walk","assaTurn","say","assaMoveItem","end"]);
+    assert.deepEqual(route.candidate.steps[5], {kind:"assaMoveItem",from:9,to:23});
+    assert.equal(warp.status, "blocked");
+    assert.deepEqual(warp.blockers.map(line => line.line), [1]);
+    assert.equal(wrong.status, "blocked");
+    assert.deepEqual(wrong.blockers.map(line => line.line), [2,3]);
+    assert.equal(wrong.candidate, undefined);
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
 test("reports complete candidates and blocks unsupported lines without partial candidates", () => {
   const root = mkdtempSync(join(tmpdir(), "quest-batch-test-"));
   try {
@@ -42,7 +64,7 @@ test("reports complete candidates and blocks unsupported lines without partial c
     mkdirSync(assa); mkdirSync(stw);
     writeFileSync(join(assa, "a.txt"), "' heading\r\nwalkpos 1,2\r\nwaitmap 100,5\r\n");
     writeFileSync(join(assa, "b.txt"), "walkpos 1,2\ngoto +2\nwaitmap 100,5,-3\n");
-    writeFileSync(join(stw, "a.sec"), secEnvelope(Buffer.from([1, 2])));
+    writeFileSync(join(stw, "a.sec"), secEnvelope(Buffer.from([0, 255])));
     execFileSync(process.execPath, [cli, "--assa", assa, "--stw", stw, "--out", out]);
     const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
     assert.equal(report.files.length, 3);
@@ -53,14 +75,14 @@ test("reports complete candidates and blocks unsupported lines without partial c
     assert.equal(blocked.candidate, undefined);
     assert.deepEqual(blocked.blockers, []);
     assert.match(blocked.reason, /第 2 行/);
-    assert.equal(binary.status, "needs-decoder");
+    assert.equal(binary.status, "decode-error");
     assert.equal(binary.format, "stw-sec-ccddeeff");
     assert.equal(report.summary.groups.assa.total, 2);
     assert.equal(report.summary.groups.stw.total, 1);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
-test("reports valid SEC payload identity without promoting it to a script candidate", () => {
+test("retains envelope identity, exports decoded text and reports corrupt payloads", () => {
   const root = mkdtempSync(join(tmpdir(), "quest-batch-stw-"));
   try {
     const stw = join(root, "stw"), out = join(root, "out");
@@ -70,20 +92,26 @@ test("reports valid SEC payload identity without promoting it to a script candid
     writeFileSync(join(stw, "c.sec"), secEnvelope(Buffer.from("xyz")));
     writeFileSync(join(stw, "d.sec"), secEnvelope(Buffer.from("abc"), 0, 4));
     writeFileSync(join(stw, "e.sec"), Buffer.from([0xcc, 0xdd, 0xee, 0xff]));
+    const payload = Buffer.from("58686e785a0f0d5c0f586a45596b556d796f0d5e0f6d", "hex");
+    writeFileSync(join(stw, "f.sec"), secEnvelope(payload));
     execFileSync(process.execPath, [cli, "--stw", stw, "--out", out]);
-    const { files: [first, second, third, truncated, short], summary } = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
+    const { files: [first, second, third, truncated, short, decoded], summary } = JSON.parse(readFileSync(join(out, "report.json"), "utf8"));
     assert.equal(first.payloadBytes, 3);
     assert.equal(first.payloadSha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     assert.equal(first.payloadSha256, second.payloadSha256);
     assert.notEqual(first.sha256, second.sha256);
     assert.notEqual(third.payloadSha256, first.payloadSha256);
-    assert.equal(first.status, "needs-decoder");
+    assert.equal(first.status, "decode-error");
     assert.equal(first.candidate, undefined);
     assert.equal(truncated.status, "decode-error");
     assert.match(truncated.reason, /payload length/i);
     assert.equal(short.status, "decode-error");
     assert.match(short.reason, /header/i);
-    assert.deepEqual(summary.groups.stw.secPayloads, { valid: 3, distinct: 2, duplicates: 1 });
+    assert.equal(decoded.status, "candidate");
+    assert.equal(decoded.encodingBasis, "sec-xor-radix64");
+    assert.equal(readFileSync(join(out, decoded.decodedPath), "utf8"), "地图 1\n坐标 2 3\n");
+    assert.deepEqual(summary.groups.stw.secPayloads, { valid: 4, distinct: 3, duplicates: 1 });
+    assert.equal(summary.groups.stw.decodedSec, 1);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
@@ -123,7 +151,7 @@ test("never promotes an oversized script or unverified STW text to a candidate",
     assert.equal(report.files[0].status, "blocked");
     assert.match(report.files[0].reason, /128/);
     assert.equal(report.files[0].candidate, undefined);
-    assert.equal(report.files[1].status, "needs-decoder");
+    assert.equal(report.files[1].status, "blocked");
     assert.equal(report.files[1].candidate, undefined);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });

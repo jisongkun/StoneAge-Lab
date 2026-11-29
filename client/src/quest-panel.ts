@@ -5,7 +5,7 @@ import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
-import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd } from "./quest-manors.ts";
+import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
 import { runGeyaShell } from "./quest-geya-shell.ts";
@@ -18,7 +18,7 @@ import { banditRouteGoals, runBandit, type BanditFight, type BanditRoute } from 
 import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "marinas-manor" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit";
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
 
@@ -61,6 +61,9 @@ export const runnableTasks = [
   { id: "samgir-marinas", title: "萨姆吉尔村到玛丽娜丝渔村", action: "运行萨姆吉尔村到玛丽娜丝渔村", name: "萨姆吉尔村到玛丽娜丝渔村", category: "南岛",
     aliases: ["萨村到渔村"], locations: ["萨姆吉尔村", "玛丽娜丝渔村", "萨村", "渔村"], rewards: [],
     summary: "交通路线：从萨姆吉尔村前往玛丽娜丝渔村（67,63），无道具奖励。" },
+  { id: "marinas-manor", title: "渔村到渔村庄园", action: "运行渔村到渔村庄园", name: "渔村到渔村庄园", category: "南岛",
+    aliases: ["渔村→渔村庄园", "鱼村到鱼庄", "玛丽娜丝的庄园"], locations: ["玛丽娜丝渔村", "玛丽娜丝的庄园", "萨伊那斯"], rewards: [],
+    summary: "交通路线：从玛丽娜丝渔村经萨伊那斯到渔村庄园（58,56）。可从途中继续。" },
   { id: "cucumber-juice", title: "小黄瓜汁采购与料理", action: "运行小黄瓜汁采购与料理", name: "小黄瓜汁采购与料理", category: "料理",
     aliases: ["小黄瓜汁", "多多的小黄瓜汁", "多多产的小黄瓜汁"], locations: ["玛丽娜丝渔村", "渔村特产店"], rewards: ["多多产的小黄瓜汁"],
     summary: "需要会料理的宠物。使用第一页背包里的小黄瓜和水，缺料时去渔村特产店购买，最多花 220 石币。完成后显示实际产物。" },
@@ -232,6 +235,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     "samgir-manor": samgirManorCandidates.map(candidate => candidate.start),
     "kakara-manor": kakaraManorCandidates.map(candidate => candidate.start),
     "samgir-marinas": samgirMarinasCandidates.map(candidate => candidate.start),
+    "marinas-manor": marinasManorCandidates.map(candidate => candidate.start),
     "cucumber-juice": [cucumberJuiceEntrance],
     "geya-shell": [{ floor: 20401, x: 11, y: 13 }],
     "geya-merchant": [{ floor: 4000, x: 70, y: 97 }],
@@ -333,7 +337,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       const traffic = quest === "hotel-katan" ? hotelKatanCandidates
         : quest === "samgir-manor" ? samgirManorCandidates
         : quest === "kakara-manor" ? kakaraManorCandidates
-        : quest === "samgir-marinas" ? samgirMarinasCandidates : null;
+        : quest === "samgir-marinas" ? samgirMarinasCandidates
+        : quest === "marinas-manor" ? marinasManorCandidates : null;
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -480,14 +485,16 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
-      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor" || quest === "samgir-marinas") {
-        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd : quest === "kakara-manor" ? kakaraManorEnd : samgirMarinasEnd;
+      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor" || quest === "samgir-marinas" || quest === "marinas-manor") {
+        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd
+          : quest === "kakara-manor" ? kakaraManorEnd : quest === "marinas-manor" ? marinasManorEnd : samgirMarinasEnd;
         status.textContent = "正在向服务器核对终点坐标…";
         const { ok, origin } = await host.route(quest, port, controller.signal);
         if (!ok || origin.floor !== end.floor || origin.x !== end.x || origin.y !== end.y) {
           throw new Error("服务器尚未确认抵达终点");
         }
-        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园" : quest === "kakara-manor" ? "卡庄" : "玛丽娜丝渔村";
+        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园"
+          : quest === "kakara-manor" ? "卡庄" : quest === "marinas-manor" ? "渔村庄园" : "玛丽娜丝渔村";
         status.textContent = `已到达${destination}（${end.x},${end.y}）`;
       } else if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";

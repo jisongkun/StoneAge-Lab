@@ -34,6 +34,7 @@ export interface QuestPort {
   closeShop?(window: S2CShopWindow): boolean;
   renamePet?(pets: S2CPets, slot: number, name: string): boolean;
   setBattlePet?(pets: S2CPets, slot: number): boolean;
+  moveItem?(inventory: S2CInventory, from: number, to: number): boolean;
   mix?(inventory: S2CInventory, pets: S2CPets, petSlot: number, skillSlot: number, slots: readonly number[], signal: AbortSignal): Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>;
   stop(): void;
 }
@@ -87,6 +88,25 @@ function validInventory(inventory: S2CInventory): boolean {
   const slots = inventory.items.map(item => item.slot ?? 0);
   return new Set(slots).size === slots.length && inventory.items.every(item => Number.isInteger(item.slot ?? 0) && (item.slot ?? 0) >= 0 && (item.slot ?? 0) < EQUIP_SLOTS + 45 &&
     Number.isSafeInteger(item.id) && item.id > 0 && Number.isSafeInteger(item.pile) && item.pile >= 1);
+}
+
+// The server swaps slots, or transfers a positive number between matching IDs.
+// Check the entire inventory so unrelated updates cannot masquerade as a reply.
+function confirmedItemMove(before: S2CInventory, after: S2CInventory, from: number, to: number): boolean {
+  if (after.t !== "Inventory" || !validInventory(after) || (after.gold ?? 0) !== (before.gold ?? 0)) return false;
+  const source = before.items.find(item => item.slot === from), target = before.items.find(item => item.slot === to);
+  if (!source) return false;
+  const canonical = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
+  const same = (a: InvItem | undefined, b: InvItem | undefined) => !a || !b ? a === b : canonical(a) === canonical(b);
+  const elsewhere = (inventory: S2CInventory) => inventory.items.filter(item => item.slot !== from && item.slot !== to).map(canonical).sort();
+  if (JSON.stringify(elsewhere(before)) !== JSON.stringify(elsewhere(after))) return false;
+  const resultFrom = after.items.find(item => item.slot === from), resultTo = after.items.find(item => item.slot === to);
+  if (same(resultFrom, target && {...target, slot: from}) && same(resultTo, {...source, slot: to})) return true;
+  if (!target || source.id !== target.id || !resultTo) return false;
+  const transferred = resultTo.pile - target.pile;
+  return Number.isSafeInteger(transferred) && transferred > 0 && transferred <= source.pile &&
+    same(resultTo, {...target, pile: target.pile + transferred}) &&
+    same(resultFrom, transferred === source.pile ? undefined : {...source, pile: source.pile - transferred});
 }
 
 const buttons = { OK: 1, CANCEL: 2, YES: 4, NO: 8, PREVIOUS: 16, NEXT: 32 };
@@ -260,6 +280,23 @@ export async function runQuestSteps(
             if (!result || result.name !== pet.name || result.sprite !== pet.sprite || (next.pets.battle ?? 0) !== step.slot || result.state !== "battle") throw new Error("切换战宠结果不符");
             return true;
           }, 5000, "等待战宠切换结果超时", signal);
+          break;
+        }
+        case "assaMoveItem": {
+          if (!Number.isInteger(step.from) || step.from < 9 || step.from > 23 || !Number.isInteger(step.to) || step.to < 9 || step.to > 23) throw new Error("moveitem 槽位无效");
+          const current = view(), before = current.inventory;
+          if (!idleForPet(current) || !before || before.t !== "Inventory" ||
+              !validInventory({...before, items: before.items ?? []})) throw new Error("移动道具需要有效背包和空闲角色");
+          if (step.from === step.to || !before.items?.some(item => item.slot === step.from)) break;
+          if (!port.moveItem || !port.moveItem(before, step.from, step.to)) throw new Error("移动道具不可用或数据已变化");
+          const start = anchor(current);
+          await wait(() => {
+            const next = view();
+            if (!stable(next, start) || !idleForPet(next)) throw new Error("移动道具期间角色状态已变化");
+            if (!next.inventory || next.inventory === before) return undefined;
+            if (!confirmedItemMove(before, next.inventory, step.from, step.to)) throw new Error("移动道具结果不符");
+            return true;
+          }, 5000, "等待移动道具结果超时", signal);
           break;
         }
         case "assaMix": {

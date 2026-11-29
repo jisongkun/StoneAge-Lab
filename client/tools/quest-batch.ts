@@ -5,10 +5,12 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
 import { scanAssaScript } from "../src/quest-assa.ts";
 import { mayMatchFeather } from "../src/quest-feathers.ts";
+import { decodeStwSecPayload } from "./stw-sec.ts";
+import { scanStwScript } from "./stw-script.ts";
 
 type Group = "assa" | "stw";
 type LineReport = { line: number; source: string; status: string; command?: string; reason?: string };
-type FileReport = { group: Group; path: string; bytes: number; sha256: string; status: string; format: string; encoding?: string; encodingBasis?: string; lines?: LineReport[]; blockers?: LineReport[]; candidate?: ReturnType<typeof parseQuestProgram>; reason?: string; supportedLines?: number; instructionLines?: number; payloadBytes?: number; payloadSha256?: string };
+type FileReport = { group: Group; path: string; bytes: number; sha256: string; status: string; format: string; encoding?: string; encodingBasis?: string; lines?: LineReport[]; blockers?: LineReport[]; candidate?: ReturnType<typeof parseQuestProgram>; reason?: string; supportedLines?: number; instructionLines?: number; payloadBytes?: number; payloadSha256?: string; decodedPath?: string };
 
 const secMagic = Buffer.from([0xcc, 0xdd, 0xee, 0xff]);
 const secHeaderBytes = 24;
@@ -50,9 +52,10 @@ function decode(bytes: Buffer, selected?: string): { text: string; encoding: str
   return { text, encoding: chosen.encoding, encodingBasis: selected ? "explicit" : bom ? "bom" : "strict-utf8" };
 }
 
-function inspect(group: Group, root: string, path: string, encoding?: string): FileReport {
+function inspect(group: Group, root: string, path: string, out: string, encoding?: string): FileReport {
   const bytes = readFileSync(path);
   const result: FileReport = { group, path: relative(root, path).split(sep).join("/"), bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), status: "blocked", format: group };
+  let decoded: ReturnType<typeof decode>;
   if (group === "stw" && bytes.subarray(0, secMagic.length).equals(secMagic)) {
     result.format = "stw-sec-ccddeeff";
     if (bytes.length < secHeaderBytes) {
@@ -66,21 +69,32 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
       result.reason = "SEC payload length does not match the header.";
       return result;
     }
-    result.status = "needs-decoder";
-    result.reason = "Validated SEC envelope; payload has not been decoded.";
     result.payloadBytes = payload.length;
     result.payloadSha256 = createHash("sha256").update(payload).digest("hex");
-    return result;
+    try {
+      const sec = decodeStwSecPayload(payload, encoding);
+      decoded = { text: sec.text, encoding: sec.encoding, encodingBasis: "sec-xor-radix64" };
+    } catch (error) { result.status = "decode-error"; result.reason = String(error); return result; }
+    const decodedPath = `decoded/stw/${result.path}.txt`;
+    const target = join(out, decodedPath);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, decoded.text, { flag: "wx" });
+    result.decodedPath = decodedPath;
+  } else {
+    try { decoded = decode(bytes, encoding); }
+    catch (error) { result.status = "decode-error"; result.reason = String(error); return result; }
   }
-  let decoded: ReturnType<typeof decode>;
-  try { decoded = decode(bytes, encoding); }
-  catch (error) { result.status = "decode-error"; result.reason = String(error); return result; }
   result.encoding = decoded.encoding;
   result.encodingBasis = decoded.encodingBasis;
   if (group === "stw") {
-    result.status = "needs-decoder"; result.format = "stw-unverified-text";
-    result.reason = "Text syntax and semantics have not been established for STW.";
-    result.lines = decoded.text.split(/\r\n|\r|\n/).map((source, i) => ({ line: i + 1, source, status: source.trim() ? "unverified" : "empty" }));
+    if (!result.decodedPath) result.format = "stw-text";
+    const scanned = scanStwScript(decoded.text);
+    result.lines = scanned.lines;
+    result.blockers = scanned.lines.filter(line => line.status === "blocked");
+    result.instructionLines = scanned.lines.filter(line => line.status !== "ignored").length;
+    result.supportedLines = scanned.lines.filter(line => line.status === "supported").length;
+    if (scanned.candidate) { result.candidate = scanned.candidate; result.status = "candidate"; }
+    if (scanned.reason) result.reason = scanned.reason;
     return result;
   }
   const scanned = scanAssaScript(decoded.text);
@@ -90,7 +104,7 @@ function inspect(group: Group, root: string, path: string, encoding?: string): F
     const line = i + 1, instruction = instructionByLine.get(line), content = source.trim();
     if (!content || content.startsWith("'")) return { line, source, status: "ignored" };
     let reason = errorsByLine.get(line);
-    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifpet|chname|chpet|w|set|ll|check)$/.test(instruction.command)) {
+    if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifpet|chname|chpet|w|set|ll|check|moveitem)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source);
         if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1))) throw new Error("No supported feather name or description matches this literal.");
@@ -127,7 +141,7 @@ function main() {
   // A fresh output directory prevents stale reports from being mistaken for this run.
   mkdirSync(out, { recursive: true });
   if (readdirSync(out).length) throw new Error("Output directory must be empty.");
-  const files = groups.flatMap(group => filesUnder(roots.get(group)!, group).map(path => inspect(group, roots.get(group)!, path, options[`--${group}-encoding`])));
+  const files = groups.flatMap(group => filesUnder(roots.get(group)!, group).map(path => inspect(group, roots.get(group)!, path, out, options[`--${group}-encoding`])));
   const summary: Record<string, any> = { groups: {}, blockingCommands: {} };
   for (const group of groups) {
     const subset = files.filter(file => file.group === group);
@@ -138,10 +152,11 @@ function main() {
       const payloads = subset.flatMap(file => file.payloadSha256 ? [file.payloadSha256] : []);
       const distinct = new Set(payloads).size;
       summary.groups[group].secPayloads = { valid: payloads.length, distinct, duplicates: payloads.length - distinct };
+      summary.groups[group].decodedSec = subset.filter(file => file.decodedPath).length;
     }
   }
   for (const file of files) for (const blocker of file.blockers || []) { const key = blocker.command || "<malformed>"; summary.blockingCommands[key] = (summary.blockingCommands[key] || 0) + 1; }
-  const report = { version: 1, notice: "Line coverage checks syntax only; labels and program limits are checked for complete candidates. Candidates do not verify map, quest or runtime correctness. Strict UTF-8 validity does not prove the original encoding. STW remains unverified without a decoder.", summary, files };
+  const report = { version: 1, notice: "Line coverage checks syntax only; labels and program limits are checked for complete candidates. Candidates do not verify map, quest or runtime correctness. SEC decoding checks format and text validity, not script integrity.", summary, files };
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
 }

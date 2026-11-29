@@ -123,6 +123,9 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	case "samgir-manor":
 		traffic = true
 		goals = []data.RoutePoint{{Floor: 1000, X: 93, Y: 101}, {Floor: 100, X: 637, Y: 492}, {Floor: 1040, X: 24, Y: 41}}
+	case "marinas-manor":
+		traffic = true
+		goals = []data.RoutePoint{{Floor: 2000, X: 61, Y: 58}, {Floor: 100, X: 79, Y: 614}, {Floor: 2030, X: 63, Y: 64}}
 	case "kakara-manor":
 		traffic = true
 		goals = []data.RoutePoint{{Floor: 4000, X: 67, Y: 57}, {Floor: 200, X: 304, Y: 600}, {Floor: 4030, X: 61, Y: 34}}

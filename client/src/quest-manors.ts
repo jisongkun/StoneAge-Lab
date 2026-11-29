@@ -1,5 +1,7 @@
 // 改编自旧包「萨村→萨村庄园」「卡村→卡庄」，仅保留移动与地图确认。
 // set、nearpos 的旧版语义未验证，署名发话省略；本服传送格后立即确认地图。
+export const marinasManorStart = { floor: 2000, x: 61, y: 58 } as const;
+export const marinasManorEnd = { floor: 2030, x: 58, y: 56 } as const;
 export const samgirManorStart = { floor: 1000, x: 93, y: 101 } as const;
 export const samgirManorEnd = { floor: 1040, x: 28, y: 41 } as const;
 export const kakaraManorStart = { floor: 4000, x: 67, y: 57 } as const;
@@ -143,4 +145,38 @@ export const kakaraManorCandidates = [
   { start: kakaraManorStart, script: kakaraManorScript },
   { start: { floor: 200, x: 304, y: 600 }, script: kakaraManorScript.slice(kakaraManorScript.indexOf("waitmap 200,10")) },
   { start: { floor: 4030, x: 61, y: 34 }, script: kakaraManorScript.slice(kakaraManorScript.indexOf("waitmap 4030,10")) },
+] as const;
+
+// 原版「Ⅳ渔村→渔村庄园」的移动路线；在本服传送格后确认地图。
+export const marinasManorScript = `waitmap 2000,10
+walkpos 61,58
+walkpos 61,57
+walkpos 61,55
+walkpos 63,53
+walkpos 64,50
+walkpos 65,48
+walkpos 65,45
+walkpos 67,41
+walkpos 69,37
+walkpos 73,34
+walkpos 74,33
+waitmap 100,10
+walkpos 80,613
+walkpos 80,609
+walkpos 80,604
+walkpos 77,601
+walkpos 75,597
+walkpos 72,594
+walkpos 73,591
+walkpos 72,588
+walkpos 71,587
+waitmap 2030,10
+walkpos 60,60
+walkpos 58,56
+end
+`;
+export const marinasManorCandidates = [
+  { start: marinasManorStart, script: marinasManorScript },
+  { start: { floor: 100, x: 79, y: 614 }, script: marinasManorScript.slice(marinasManorScript.indexOf("waitmap 100,10")) },
+  { start: { floor: 2030, x: 63, y: 64 }, script: marinasManorScript.slice(marinasManorScript.indexOf("waitmap 2030,10")) },
 ] as const;

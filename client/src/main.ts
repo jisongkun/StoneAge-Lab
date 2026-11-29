@@ -1334,6 +1334,13 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       return sendChatText("near", text);
     },
     buy(win, index, quantity) { return ownsShop(win) && shop.buyFromScript(win, index, quantity); },
+    moveItem(expected, from, to) {
+      if (!currentQuestScreen() || !inventoryReady || inventory !== expected ||
+          !Number.isInteger(from) || from < 9 || from > 23 || !Number.isInteger(to) || to < 9 || to > 23 ||
+          from === to || !inventory.items?.some(item => item.slot === from)) return false;
+      net.send({ t: "ItemMove", from, to });
+      return true;
+    },
     closeShop(win) {
       if (!ownsShop(win) || !shop.closeFromScript(win)) return false;
       modal = null;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Isolated native browser regression. No archive script is executed by this tool. */
+/* Isolated native browser regression; the optional STW case uses a known archive candidate. */
 const assert = require('node:assert/strict');
 const { spawn, execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
@@ -24,6 +24,7 @@ const CASES = {
   'pet-assa': { floor: 1400, x: 70, y: 92, kind: 'pet-assa', relogFloor: 1400 },
   'pet-batch': { floor: 1400, x: 70, y: 92, kind: 'pet-batch', relogFloor: 1400 },
   'turn-assa': { floor: 1400, x: 70, y: 92, kind: 'turn-assa' },
+  'moveitem-assa': { floor: 1400, x: 70, y: 92, kind: 'moveitem-assa', relogFloor: 1400 },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
@@ -47,14 +48,17 @@ const CASES = {
   'samgir-manor': { title: '运行萨村到萨村庄园', alias: '萨村→萨村庄园', floor: 1000, x: 92, y: 100, kind: 'travel', end: {floor:1040,x:28,y:41}, expected: '已到达萨村庄园（28,41）', minMoves: 136, floorSequence: [1000,100,1040] },
   'samgir-manor-mid': { title: '运行萨村到萨村庄园', alias: '萨村→萨村庄园', floor: 100, x: 637, y: 491, kind: 'travel', end: {floor:1040,x:28,y:41}, expected: '已到达萨村庄园（28,41）', minMoves: 2, floorSequence: [100,1040], entry: {candidate:1, goal:{floor:100,x:637,y:492}} },
   'samgir-marinas': { title: '运行萨姆吉尔村到玛丽娜丝渔村', alias: '萨村到渔村', floor: 1000, x: 92, y: 100, kind: 'travel', end: {floor:2000,x:67,y:63}, expected: '已到达玛丽娜丝渔村（67,63）', minMoves: 640, floorSequence: [1000,100,2000], entry: {candidate:0, goal:{floor:1000,x:92,y:99}} },
+  'marinas-manor': { title: '运行渔村到渔村庄园', alias: '鱼村到鱼庄', floor: 2000, x: 61, y: 59, kind: 'travel', end: {floor:2030,x:58,y:56}, expected: '已到达渔村庄园（58,56）', minMoves: 55, floorSequence: [2000,100,2030], entry: {candidate:0, goal:{floor:2000,x:61,y:58}} },
+  'marinas-manor-mid': { title: '运行渔村到渔村庄园', alias: '渔村到渔村庄园', floor: 100, x: 80, y: 613, kind: 'travel', end: {floor:2030,x:58,y:56}, expected: '已到达渔村庄园（58,56）', minMoves: 30, floorSequence: [100,2030], entry: {candidate:1, goal:{floor:100,x:79,y:614}} },
+  'marinas-manor-stw': { floor: 2000, x: 61, y: 58, kind: 'archive-stw' },
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
 
 function parseArgs(args) {
   const options = {};
-  const allowed = new Set(['--source','--client','--server','--go','--playwright','--chrome','--sqlite','--out','--parallel','--cases']);
+  const allowed = new Set(['--source','--client','--server','--go','--playwright','--chrome','--sqlite','--out','--parallel','--cases','--stw-report']);
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i], value = args[i + 1];
     if (!allowed.has(key) || !value || value.startsWith('--') || key in options) throw Error(`Invalid or duplicate option: ${key}`);
@@ -218,6 +222,38 @@ async function executeFixtureScript(page, source) {
     await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, index => visited.push(lines[index]), lines);
     return visited;
   }, source);
+}
+
+async function checkMarinasArchive(page, trace, knownProgram) {
+  const lines = await page.evaluate(async program => {
+    const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
+    const {openQuestPort} = await import(entry);
+    const {runQuestSteps} = await import(new URL('./quest-runner.js', entry));
+    const visited = [];
+    await runQuestSteps(program.steps, openQuestPort(false), new AbortController().signal, index => visited.push(program.lines[index]), program.lines);
+    window.sa.app.net.send({t:'QuestRouteReq',quest:'marinas-manor',request:32022});
+    return visited;
+  }, knownProgram);
+  assert.deepEqual(lines, knownProgram.lines);
+  const result = await trace.evt('QuestRouteResult', m => m.request === 32022 && m.ok);
+  assert.deepEqual(result.origin, {floor:2030,x:58,y:56});
+  assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor), [2000,100,2030]);
+  const chats = trace.sent.filter(m => m.t === 'Chat');
+  assert.deepEqual(chats.map(m => m.text), knownProgram.steps.filter(step => step.kind === 'say').map(step => step.text));
+  return {archiveSteps:lines.length, moves:trace.sent.filter(m => m.t === 'Move').length,
+    destination:result.origin, chatLines:chats.length};
+}
+
+const movedSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id]).sort((a,b) => a[0]-b[0]);
+const movedItemResult = [[10,11863],[22,11807],[23,13065]];
+async function checkAssaMoveItem(page, trace) {
+  assert.deepEqual(movedSlots(await trace.evt('Inventory')), [[9,13065],[10,11807],[22,11863]]);
+  const script = 'moveitem 1,15\nmoveitem 2,14\nmoveitem 1,4\nmoveitem 15,15\nend';
+  assert.deepEqual(await executeFixtureScript(page, script), [1,2,3,4,5]);
+  const inventory = await trace.evt('Inventory', m => JSON.stringify(movedSlots(m)) === JSON.stringify(movedItemResult));
+  assert.equal(inventory.gold ?? 0, 0);
+  assert.deepEqual(trace.sent.filter(m => m.t === 'ItemMove').map(m => [m.from,m.to]), [[9,23],[10,22]]);
+  return {moves:2, finalSlots:movedSlots(inventory)};
 }
 
 async function checkItemBranch(page, text, expected) {
@@ -664,11 +700,16 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, archiveStw, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
     let petSql = '', itemSql = '';
+    if (def.kind === 'moveitem-assa') {
+      const bag = Array(54).fill(null);
+      for (const [slot,id] of [[9,13065],[10,11807],[22,11863]]) bag[slot] = {id,n:1};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
     if (def.kind === 'cucumber-juice') {
       const pet = {temp:1, enemy:9, name:'乌力', owner:charId, sprite:100250, lv:1, hp:20,
         vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,201,-1,-1,-1,-1,-1], slot:6, limit:140};
@@ -720,7 +761,15 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
-    if (def.kind === 'shop-say') {
+    if (def.kind === 'archive-stw') {
+      archiveStw = await checkMarinasArchive(page, trace, opts.stwProgram);
+    } else if (def.kind === 'moveitem-assa') {
+      inventoryMove = await checkAssaMoveItem(page, trace);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor);
+      assert.deepEqual(movedSlots(await trace.evt('Inventory')), movedItemResult);
+    } else if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
     } else if (def.kind === 'shop-buy' || def.kind === 'warp-item') {
       purchase = await checkShopBuy(page, trace, def.gold);
@@ -962,6 +1011,8 @@ async function runCase(id, opts) {
       ...(lumber ? {lumber} : {}),
       ...(fishing ? {fishing} : {}),
       ...(bandit ? {bandit} : {}),
+      ...(inventoryMove ? {inventoryMove} : {}),
+      ...(archiveStw ? {archiveStw} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
@@ -988,6 +1039,16 @@ function prepare(args) {
   const playwright = o['--playwright'] || process.env.STONEAGE_E2E_PLAYWRIGHT;
   const chrome = o['--chrome'] || process.env.STONEAGE_E2E_CHROME;
   if (!playwright || !chrome || !o['--out']) throw Error('Required: --out DIR and --playwright PATH / STONEAGE_E2E_PLAYWRIGHT, --chrome PATH / STONEAGE_E2E_CHROME');
+  let stwProgram;
+  if (args.cases.includes('marinas-manor-stw')) {
+    if (!o['--stw-report']) throw Error('marinas-manor-stw requires --stw-report from the local SEC batch.');
+    const report = JSON.parse(readFileSync(resolve(o['--stw-report']), 'utf8'));
+    const source = report.files.find(file => file.group === 'stw' && file.status === 'candidate' &&
+      file.path.endsWith('/Ⅳ渔村→渔村庄园.sec') && file.sha256 === '1927fb300f181f9840be60e707cf14facf73bb82081ad6df16028b97d27111e5');
+    if (source?.candidate?.steps.length !== 28 ||
+        !source.candidate.steps.every(step => ['waitmap','walk','say','end'].includes(step.kind))) throw Error('Expected the known 28-step archived Marinas route.');
+    stwProgram = source.candidate;
+  }
   const runDir = mkdtempSync(join(tmpdir(), 'stoneage-e2e-'));
   const client = o['--client'] ? resolve(o['--client']) : join(runDir,'client');
   if (!o['--client']) {
@@ -1005,12 +1066,12 @@ function prepare(args) {
   try { release = JSON.parse(readFileSync(join(client, 'release.json'), 'utf8')); } catch {}
   const sha256 = path => createHash('sha256').update(readFileSync(path)).digest('hex');
   const artifactHashes = {clientMainSha256:sha256(join(client,'dist','main.js')), serverSha256:sha256(server)};
-  return {source, runDir, client, server, revision, release, artifactHashes, data:join(source,'gamedata'), assets:join(source,'assets'),
+  return {source, runDir, client, server, revision, release, artifactHashes, stwProgram, data:join(source,'gamedata'), assets:join(source,'assets'),
     chromium:require(resolve(playwright)).chromium, chrome:resolve(chrome), sqlite:o['--sqlite'] || process.env.STONEAGE_E2E_SQLITE || 'sqlite3'};
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,npc-pages-assa,npc-board-assa,npc-yam-assa,lumber,fishing]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases ID,ID] [--stw-report PATH for marinas-manor-stw]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

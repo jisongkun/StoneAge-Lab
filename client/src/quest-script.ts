@@ -17,6 +17,7 @@ export type QuestStep =
   | { kind: "assaRenamePet"; slot: number; name: string }
   | { kind: "assaBattlePet"; slot: number }
   | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[] }
+  | { kind: "assaMoveItem"; from: number; to: number }
   | { kind: "delay"; milliseconds: number }
   | { kind: "say"; text: string }
   | { kind: "end" }
@@ -122,6 +123,12 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
   if (renamePet && isPlainAssaPetName(renamePet[2])) return { kind: "assaRenamePet", slot: Number(renamePet[1]) - 1, name: renamePet[2] };
   const battlePet = /^chpet[ \t]+([1-5])[ \t]*$/iu.exec(line.slice(pos));
   if (battlePet) return { kind: "assaBattlePet", slot: Number(battlePet[1]) - 1 };
+  const moveItem = /^moveitem[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (moveItem) {
+    const from = Number(moveItem[1]), to = Number(moveItem[2]);
+    if (!Number.isSafeInteger(from) || from < 1 || from > 15 || !Number.isSafeInteger(to) || to < 1 || to > 15) fail("moveitem 需要 1 至 15 的背包格");
+    return { kind: "assaMoveItem", from: from + 8, to: to + 8 };
+  }
   const mix = /^ll[ \t]+([1-5])[ \t]*,[ \t]*([1-7])[ \t]*,[ \t]*(\d+(?:[ \t]*\|[ \t]*\d+)+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (mix) {
     const slots = mix[3].split("|").map(value => Number(value.trim()));

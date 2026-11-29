@@ -10,6 +10,7 @@ test("traffic route candidates run the original script suffix on the matching la
     [(marinas as any).samgirMarinasCandidates, marinas.samgirMarinasScript, [[1000,92,99],[100,637,493],[2000,107,80]], [[92,99],[636,493],[106,80]]],
     [(hotel as any).hotelKatanCandidates, hotel.hotelKatanScript, [[1300,27,23],[100,621,192],[1400,71,115]], [[27,23],[621,192],[71,114]]],
     [(manors as any).samgirManorCandidates, manors.samgirManorScript, [[1000,93,101],[100,637,492],[1040,24,41]], [[93,101],[633,492],[26,41]]],
+    [(manors as any).marinasManorCandidates, (manors as any).marinasManorScript, [[2000,61,58],[100,79,614],[2030,63,64]], [[61,58],[80,613],[60,60]]],
     [(manors as any).kakaraManorCandidates, manors.kakaraManorScript, [[4000,67,57],[200,304,600],[4030,61,34]], [[67,57],[306,598],[59,34]]],
   ] as const;
   for (const [candidates, original, positions, firstWalks] of routes) {

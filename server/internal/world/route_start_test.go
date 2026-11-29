@@ -239,6 +239,7 @@ func TestTrafficRouteEntrancesFollowServerWarpLandings(t *testing.T) {
 	}{
 		{"hotel-katan", []data.RoutePoint{{1300, 27, 23}, {100, 621, 192}, {1400, 71, 115}}, []data.RoutePoint{{1300, 23, 61}, {100, 259, 170}}},
 		{"samgir-manor", []data.RoutePoint{{1000, 93, 101}, {100, 637, 492}, {1040, 24, 41}}, []data.RoutePoint{{1000, 49, 117}, {100, 607, 561}}},
+		{"marinas-manor", []data.RoutePoint{{2000, 61, 58}, {100, 79, 614}, {2030, 63, 64}}, []data.RoutePoint{{2000, 74, 33}, {100, 71, 587}}},
 		{"kakara-manor", []data.RoutePoint{{4000, 67, 57}, {200, 304, 600}, {4030, 61, 34}}, []data.RoutePoint{{4000, 104, 56}, {200, 274, 532}}},
 		{"samgir-marinas", []data.RoutePoint{{1000, 92, 99}, {100, 637, 493}, {2000, 107, 80}}, []data.RoutePoint{{1000, 49, 118}, {100, 113, 661}}},
 	} {
@@ -275,6 +276,9 @@ func TestTrafficRouteFromAdjacentPointUsesSameFloorCandidate(t *testing.T) {
 		candidate  int
 	}{
 		{"hotel-katan", data.RoutePoint{100, 620, 192}, data.RoutePoint{100, 621, 192}, 1},
+		{"marinas-manor", data.RoutePoint{2000, 61, 57}, data.RoutePoint{2000, 61, 58}, 0},
+		{"marinas-manor", data.RoutePoint{100, 80, 613}, data.RoutePoint{100, 79, 614}, 1},
+		{"marinas-manor", data.RoutePoint{2030, 62, 64}, data.RoutePoint{2030, 63, 64}, 2},
 		{"samgir-manor", data.RoutePoint{100, 637, 491}, data.RoutePoint{100, 637, 492}, 1},
 		{"kakara-manor", data.RoutePoint{4030, 60, 34}, data.RoutePoint{4030, 61, 34}, 2},
 	} {

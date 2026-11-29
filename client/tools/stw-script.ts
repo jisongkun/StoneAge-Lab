@@ -1,0 +1,88 @@
+import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
+
+type StwLine = {
+  line: number;
+  source: string;
+  status: "ignored" | "supported" | "blocked";
+  command?: string;
+  reason?: string;
+};
+
+function translate(command: string, args: string, labels: ReadonlyMap<string, string | null>): string {
+  const coordinate = /^(\d+)\s+(\d+)$/.exec(args);
+  switch (command) {
+    case "坐标":
+    case "切换地图":
+      if (coordinate) return `findpath(${coordinate[1]},${coordinate[2]})`;
+      break;
+    case "地图":
+      if (/^\d+$/.test(args)) return `waitmap(${args},180000)`;
+      break;
+    case "延迟":
+      if (/^\d+$/.test(args)) return `delay ${args}`;
+      break;
+    case "人物方向":
+      return `W 0,0,${args}`;
+    case "移动道具":
+      if (/^\d+\s*,\s*\d+$/.test(args)) return `moveitem ${args}`;
+      break;
+    case "设定":
+    case "取消":
+      if (args === "快速战斗") return `set 快速战斗,${command === "设定" ? 1 : 0}`;
+      break;
+    case "对话":
+      // The optional trailing color belongs to the legacy client UI.
+      if (args && !/\s+\d+$/.test(args)) return `say ${args}`;
+      break;
+    case "标记":
+    case "跳转": {
+      const label = labels.get(args);
+      if (!label) throw new Error("缺少完全匹配的唯一 STW 标记");
+      return command === "标记" ? `label ${label}` : `goto ${label}`;
+    }
+    case "结束":
+      if (!args) return "end";
+      break;
+  }
+  throw new Error("这个 STW 指令或参数还没有本服等效动作");
+}
+
+export function scanStwScript(text: string): {
+  lines: StwLine[];
+  candidate?: ReturnType<typeof parseQuestProgram>;
+  reason?: string;
+} {
+  const source = text.replace(/^\uFEFF/u, "").split(/\r\n|[\r\n]/);
+  const commands = source.map(line => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(line.trim()));
+  const labels = new Map<string, string | null>();
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "标记" || !match[2]) continue;
+    const name = match[2];
+    labels.set(name, labels.has(name) ? null : `stw_${String(index).padStart(8, "0")}`);
+  }
+  const native = source.map(() => "");
+  const lines = source.map((raw, index): StwLine => {
+    const line = index + 1;
+    if (!raw.trim()) return { line, source: raw, status: "ignored" };
+    const match = commands[index], command = match?.[1];
+    try {
+      if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
+      if (command === "切换地图") {
+        const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
+        if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
+      }
+      const content = translate(match[1], match[2] ?? "", labels);
+      validateQuestLineSyntax(content);
+      native[index] = content;
+      return { line, source: raw, status: "supported", command };
+    } catch (error) {
+      return { line, source: raw, status: "blocked", ...(command ? { command } : {}), reason: String(error) };
+    }
+  });
+  if (lines.some(line => line.status === "blocked")) return { lines };
+  try {
+    return { lines, candidate: parseQuestProgram(native.join("\n")) };
+  } catch (error) {
+    return { lines, reason: String(error) };
+  }
+}
