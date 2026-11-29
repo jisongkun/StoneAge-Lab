@@ -261,6 +261,30 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     if (sameTile>=0) combinedLines.add(sameTile);
     gateLines.set(mapIndex, `stwwarpbranch ${floor},${x},${y},${destination.floor},${destination.x},${destination.y},${labels.get(branch[2])}`);
   }
+  const nearbyWarpWaypoint = (line: number, x: number, y: number) => {
+    const point = commands[line]?.[1] === "坐标" && xy.exec(commands[line]?.[2] ?? "");
+    return point && Math.max(Math.abs(Number(point[1]) - x), Math.abs(Number(point[2]) - y)) <= 8;
+  };
+  if (warps) for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "切换地图" || combinedLines.has(index) || flagBranchAfter(index)) continue;
+    const after = nextAction(index);
+    if (commands[after]?.[1] !== "坐标") continue;
+    const point = xy.exec(match[2] ?? ""), before = previousAction(index);
+    if (!point) continue;
+    const x = Number(point[1]), y = Number(point[2]);
+    if (!nearbyWarpWaypoint(before,x,y) || coordinates(commands[before]?.[2]) === `${x},${y}`) continue;
+    // A straight section supplies the source floor. The live warp table and
+    // first landing waypoint jointly identify an omitted destination check.
+    let floorLine = prevNonblank(before);
+    while (floorLine >= 0 && ["坐标", "延迟", "对话", "暂停", "人物方向", "清屏", "信息"].includes(commands[floorLine]?.[1] ?? "")) {
+      floorLine = prevNonblank(floorLine);
+    }
+    const floorText = commands[floorLine]?.[1] === "地图" ? commands[floorLine]?.[2] : undefined;
+    if (!floorText || !/^\d+$/u.test(floorText)) continue;
+    const floor = Number(floorText), landing = warps.get(`${floor},${x},${y}`);
+    if (!landing || landing.floor === floor || !nearbyWarpWaypoint(after,landing.x,landing.y)) continue;
+    gateLines.set(index, `waitmap(${floor},180000)\nfindpath(${x},${y})\nwaitmap(${landing.floor},180000)`);
+  }
   for (const [line, replacement] of knownWarpmanReplacements({normalized, commands, prevNonblank, previousAction, nextAction})) {
     gateLines.set(line, replacement);
   }
@@ -598,7 +622,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
           destination?.[1] === "地图" && /^\d+$/.test(destination[2] ?? "")) combinedLines.add(switchIndex);
     }
     if (!match || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
-    const condition = match[1] === "人物状态" ? /^石币\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    const condition = match[1] === "人物状态" ? /^(石币|HP|MP|LV|等级)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const item = match[1] === "道具有" ? /^([^,]+),\s*([^,]+)$/u.exec(match[2] ?? "") : null;
     const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
     const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
@@ -628,7 +652,10 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     };
     let content: string;
     if (condition) {
-      content = `ifstone ${compare(condition[1])},${condition[2]},${label}`;
+      const field = condition[1] === "等级" || condition[1] === "LV" ? "level" : condition[1].toLowerCase();
+      content = condition[1] === "石币"
+        ? `ifstone ${compare(condition[2])},${condition[3]},${label}`
+        : `stwstatus ${field},${compare(condition[2])},${condition[3]},${label}`;
     } else if (namedCount && (namedPresent || namedAbsent)) {
       content = `stwitem 9,23,${namedPresent === isTrue ? 1 : 0},${JSON.stringify(namedCount[1])},${label}`;
     } else if (itemCount) {
@@ -671,7 +698,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       const joinedGuardWalk = joinedGuardWalks.get(index);
       if (joinedGuardWalk && !gateLines.get(prevNonblank(index))?.startsWith("stwguard(")) throw new Error("拼接坐标之前没有已验证的守卫动作");
       if (combinedLines.has(index)) return { line, source: raw, status: "supported", command };
-      if (command === "切换地图") {
+      if (command === "切换地图" && !gateLines.has(index)) {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }

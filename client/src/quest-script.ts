@@ -52,10 +52,11 @@ export type QuestStep =
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "ifstone" | "iffight"; operator: StoneOperator; amount: number; target: number; relative?: true }
+  | { kind: "stwStatus"; field: "hp" | "mp" | "level"; operator: StoneOperator; amount: number; target: number }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "stwStatus" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -225,6 +226,12 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind, operator: numberCondition[2] as StoneOperator, amount, ...branch };
+  }
+  const stwStatus = archiveStw && /^stwstatus[ \t]+(hp|mp|level),(!=|<=|>=|=|<|>),(\d+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (stwStatus) {
+    const amount = Number(stwStatus[3]);
+    if (!Number.isSafeInteger(amount)) fail("STW 人物状态数值超出范围");
+    return {kind: "stwStatus", field: stwStatus[1].toLowerCase() as "hp" | "mp" | "level", operator: stwStatus[2] as StoneOperator, amount, label: stwStatus[4]};
   }
   const stwPetCount = /^stwpets[ \t]+([0-4]),([0-4]),(!=|<=|>=|=|<|>),(\d+),(\*|[\p{L}\p{N}_]+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwPetCount) {

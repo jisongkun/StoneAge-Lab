@@ -1370,6 +1370,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
         fighting: battle !== null, battleRound: battle?.round ?? 0, corrected: f.corrections, floorRevision, dialog: modal?.kind === "npc" ? modal.win : null,
         shop: modal?.kind === "shop" && shop.open ? shop.win : null,
         inventory: inventoryReady ? inventory : null,
+        status: selfStatus?.name === self.name ? selfStatus : null,
         pets,
         direction: self.dir,
         quickBattle: settings.quickBattle,

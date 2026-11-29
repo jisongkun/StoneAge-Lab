@@ -10,8 +10,12 @@ const items: Readonly<Record<number, readonly [string, 'one' | 'stack']>> = {
 };
 export function consumableMode(id: number, name: string, literal: string): 'one' | 'stack' | undefined {
   const entry = items[id];
-  return entry && entry[0] === simplifyCharacters(name) && entry[0] === simplifyCharacters(literal) ? entry[1] : undefined;
+  if (!entry || entry[0] !== simplifyCharacters(name)) return;
+  const text = simplifyCharacters(literal);
+  if (entry[0] === text || (id === 1721 && text === '鱼腮草')) return entry[1];
 }
-export function mayMatchConsumable(literal: string, mode?: 'one' | 'stack'): boolean {
-  return Object.values(items).some(([name, itemMode]) => name === simplifyCharacters(literal) && (mode === undefined || mode === itemMode));
+export function mayMatchConsumable(literal: string, mode?: 'one' | 'stack', allowArchiveAlias = false): boolean {
+  const text = simplifyCharacters(literal);
+  return (allowArchiveAlias && text === '鱼腮草' && (mode === undefined || mode === 'stack')) ||
+    Object.values(items).some(([name, itemMode]) => name === text && (mode === undefined || mode === itemMode));
 }

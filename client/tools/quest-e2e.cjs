@@ -161,6 +161,9 @@ const CASES = {
   'assistant-inlay': {floor:1400,x:70,y:92,kind:'assistant-inlay',mix:{pet:1,skill:2,skillId:572,materials:[[9,1780],[10,20288],[11,20289],[12,20290],[13,11900]]}},
   'assa-named-slot': {floor:1400,x:70,y:92,kind:'assa-named-slot',bag:[[9,12175,1],[10,12176,1]]},
   'assa-matching-range': {floor:1400,x:70,y:92,kind:'assa-matching-range',bag:[9,10,11,12,13].map(slot=>[slot,13071,1])},
+  'assa-archived-gill-herb': {floor:200,x:101,y:1018,kind:'assa-archived-gill-herb',bag:[[9,1721,3]]},
+  'stw-character-level': {floor:1400,x:70,y:92,level:100,kind:'stw-character-level'},
+  'stw-inferred-turtle-warp': {floor:100,x:188,y:366,kind:'stw-inferred-turtle-warp'},
   'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
   'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -2055,6 +2058,49 @@ async function runCase(id, opts) {
       assert.deepEqual(await run(opening),[1,2,3]);
       assert.deepEqual(await run(absent),[1,3,4]);
       npc={source:original.path,sha256:original.sha256,matchedItem:12175,emptySlotMismatch:true};
+    } else if (def.kind === 'assa-archived-gill-herb') {
+      const sha256 = '07853d2de1e317c0a9a4b94daf5542984c95542c7ae6d97a36357cd64bbce2c1';
+      const original = opts.archive?.files.find(f=>f.group==='assa' && f.sha256===sha256);
+      const use = original?.lines.find(line=>line.line===75)?.source;
+      assert.equal(use, 'useitem ?鱼腮草');
+      assert.deepEqual(consumableSlots(await trace.evt('Inventory')), [[9,1721,3]]);
+      const visited = await executeFixtureScript(page,[use,'walkpos 101,1021','waitmap 817,5','end'].join('\n'),{archiveAssa:true});
+      assert.deepEqual(visited,[1,2,3,4]);
+      await trace.evt('ChatMsg',m=>/水中呼吸时间增加60分/.test(m.text));
+      assert.deepEqual(trace.sent.filter(m=>m.t==='ItemUse').map(m=>[m.slot,m.target??0]),[[9,0]]);
+      assert.deepEqual(consumableSlots(trace.received.findLast(m=>m.t==='Inventory')),[]);
+      const destination = coordinates(await trace.evt('EnterFloor',m=>m.floor===817));
+      assert.deepEqual(destination,{floor:817,x:146,y:19});
+      npc = {sha256,source:original.path,visited,consumed:3,destination};
+    } else if (def.kind === 'stw-character-level') {
+      const sha256 = '52b6f439e1f35da0885487dddfc4d37a55d9526bc0f338a80ed2448406495646';
+      const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256);
+      const source = original?.lines.filter(line=>line.line>=20 && line.line<=24).map(line=>line.source);
+      assert.equal(source?.[0],'人物状态 等级,>=,100');
+      const {scanStwScript} = require('./stw-script.ts');
+      const {candidate} = scanStwScript([...source,'结束'].join('\n'));
+      assert.ok(candidate);
+      const visited = await executeCompiledArchive(page,candidate);
+      assert.deepEqual(visited,[2,5,6]);
+      assert.ok(!trace.sent.some(m=>m.t==='Chat' || m.t==='Move'));
+      npc = {sha256,source:original.path,level:initial.level,visited:visited.map(line=>line+19)};
+    } else if (def.kind === 'stw-inferred-turtle-warp') {
+      const sha256 = '7dc5ab1837561223af22e34164eaec38fcfe120a58049d35e7b4207bd284c48b';
+      const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256 && f.candidate);
+      assert.ok(original);
+      const {steps,lines} = original.candidate;
+      const selected = lines.flatMap((line,i)=>line>=236 && line<=240 ? [i] : []);
+      const fragment = {steps:[...selected.map(i=>steps[i]),{kind:'end'}],lines:[...selected.map(i=>lines[i]),241]};
+      assert.deepEqual(fragment.lines,[236,237,237,237,238,239,240,241]);
+      const visited = await executeCompiledArchive(page,fragment);
+      assert.deepEqual(visited,fragment.lines);
+      const landing = coordinates(await trace.evt('EnterFloor',m=>m.floor===10001));
+      assert.deepEqual(landing,{floor:10001,x:40,y:3});
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,10001);
+      const destination = coordinates(await trace.evt('EnterFloor'));
+      assert.deepEqual(destination,{floor:10001,x:38,y:9});
+      npc = {sha256,source:original.path,visited,landing,destination,verifiedRelog:true};
     } else if (def.kind === 'assa-matching-range') {
       const sha256 = '3794daac8c45a1ec47f2997e3972ba3d5155d0b575bd4bcdef63ab84d01f121b';
       const original = opts.archive?.files.find(f=>f.group==='assa'&&f.sha256===sha256);

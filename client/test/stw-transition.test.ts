@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { scanStwScript } from "../tools/stw-script.ts";
+import { indexStwWarps } from "../tools/stw-warp-index.ts";
 
 test("a duplicate transition uses one walk and retains both original source lines", () => {
   const source = "地图 7203\n坐标 16 37\n\n切换地图 16   37\n地图 7200\n结束";
@@ -45,4 +46,29 @@ test("joined map recovery requires the surrounding route and does not hide a bra
   const withComments = scanStwScript("切换地图 23 61\n; map\n地图 100坐标 616 194\n；walk\n坐标 612 195\n结束");
   assert.ok(withComments.candidate);
   assert.deepEqual(withComments.candidate.lines, [1, 3, 3, 5, 6]);
+});
+
+const implicitWarp = {Floor:100,X:191,Y:365,ToFloor:10001,ToX:40,ToY:3,Free:""};
+const implicitRoute = "地图 100\n对话 入洞后继续\n暂停\n坐标 189 366\n切换地图 191 365\n延迟 500\n坐标 39 6\n结束";
+
+test("an omitted map is recovered from one native warp and the adjacent waypoints", () => {
+  const {candidate} = scanStwScript(implicitRoute, indexStwWarps([implicitWarp, implicitWarp]));
+  assert.ok(candidate);
+  assert.deepEqual(candidate.lines, [1,2,3,4,5,5,5,6,7,8]);
+  assert.deepEqual(candidate.steps.slice(4,7), [
+    {kind:"waitmap",floor:100,timeout:180000},
+    {kind:"walk",x:191,y:365,timeout:180000},
+    {kind:"waitmap",floor:10001,timeout:180000},
+  ]);
+});
+
+test("implicit transitions require a nearby landing, straight route and unconditional native warp", () => {
+  for (const input of [[], [{...implicitWarp, Free:"LV>0"}], [implicitWarp,{...implicitWarp,ToX:41}], [{...implicitWarp,ToX:400}]]) {
+    assert.equal(scanStwScript(implicitRoute,indexStwWarps(input)).candidate, undefined);
+  }
+  const warps = indexStwWarps([implicitWarp]);
+  for (const source of [implicitRoute.replace("地图 100\n", ""), implicitRoute.replace("暂停", "标记 出发"),
+    implicitRoute.replace("坐标 189 366", "坐标 191 365"), implicitRoute.replace("延迟 500", "错误跳转 出发")]) {
+    assert.equal(scanStwScript(source,warps).candidate, undefined, source);
+  }
 });

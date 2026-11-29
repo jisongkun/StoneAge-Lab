@@ -109,8 +109,11 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
     if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|pause|cls|say|msg|print|buy|useitem|end|label|goto|call|return|ifmap|ifpos|ifitem|ifstone|iffight|ifpet|chname|chpet|w|set|ll|check|moveitem|nearpos)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source, {archiveAssa:true});
-        const useItemText = instruction.command === "useitem" ? instruction.args[0].replace(/^\?/, "") : "";
-        if (instruction.command === "useitem" && !isAssaSolarText(useItemText) && !mayMatchFeather(useItemText) && !mayMatchConsumable(useItemText)) throw new Error("No supported item matches this literal.");
+        if (instruction.command === "useitem") {
+          const name = instruction.args[0];
+          const useItemText = name.replace(/^\?/, "");
+          if (!isAssaSolarText(useItemText) && !mayMatchFeather(useItemText) && !mayMatchConsumable(useItemText, undefined, name.startsWith("?"))) throw new Error("No supported item matches this literal.");
+        }
         return { line, source, status: "supported", command: instruction.command };
       }
       catch (error) { reason = String(error); }

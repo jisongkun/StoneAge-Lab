@@ -616,3 +616,12 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服 NPC 配置	风系魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith4.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
 本服 NPC 配置	毁天灭地魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith5.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
 本服浏览器抽查	精工装备与整格宝石消耗	repo:/client/tools/quest-e2e.cjs	guide-pet-jewel-inlay	ready
+本服地图配置	泪之海入口与返回	repo:/gamedata/map/mapwarp.txt	guide-tear-sea-entry-breath	needs-check	换图格为静态配置，普通角色出入尚未端到端验证。
+本服物品配置	鱼鳃草与碧绿海藻	repo:/gamedata/item/itemset6.txt	guide-tear-sea-entry-breath,guide-tear-sea-gill-herb-sources	ready	呼吸时长为物品参数。
+本服实现	水中呼吸计时与扣耐久	repo:/server/internal/world/itemuse3.go	guide-tear-sea-entry-breath,guide-tear-sea-gill-herb-sources	ready	水中呼吸递减和溺水按静态实现核对。
+本服实现	水中呼吸状态不存档	repo:/server/internal/world/world.go	guide-tear-sea-entry-breath	ready	状态字段注明不存档。
+本服 NPC 配置	鱼王与海藻分支	repo:/gamedata/npc/add80/sa70/closed/closed1.arg	guide-tear-sea-entry-breath	needs-check	交付及获得尚未端到端验证。
+本服战斗配置	海底鱼鳃草敌人	repo:/gamedata/battle/enemy1.txt	guide-tear-sea-gill-herb-sources	needs-check	仅静态掉落配置，未实测。
+本服战斗配置	海底敌人战斗组	repo:/gamedata/battle/group1.txt	guide-tear-sea-gill-herb-sources	needs-check	静态战斗组。
+本服战斗配置	泪之海遭遇区域	repo:/gamedata/battle/encount.txt	guide-tear-sea-gill-herb-sources	needs-check	静态矩形区域；可能与其他区域重叠。
+本服浏览器抽查	鱼鳃草整叠消耗和泪之海入水点	repo:/client/tools/quest-e2e.cjs	guide-tear-sea-entry-breath	ready

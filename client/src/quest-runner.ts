@@ -1,4 +1,4 @@
-import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult } from "./proto.gen.ts";
+import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult, S2CStatus } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
 import { isAssaSolarText, isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem } from "./quest-assa.ts";
@@ -23,6 +23,7 @@ export interface QuestView {
   dialog: S2CNpcWindow | null;
   shop?: S2CShopWindow | null;
   inventory?: S2CInventory | null;
+  status?: S2CStatus | null;
   pets?: S2CPets | null;
 }
 
@@ -386,6 +387,19 @@ export async function runQuestSteps(
           const matches = compareAmount(gold, step.operator, step.amount);
           if (matches === undefined) throw new Error("ifstone 条件无效");
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "stwStatus": {
+          if (!Number.isSafeInteger(step.amount) || step.amount < 0 || !["hp", "mp", "level"].includes(step.field)) throw new Error("人物状态条件无效");
+          const status = view().status;
+          if (!status || status.t !== "Status") throw new Error("人物状态数据不可用");
+          // The server omits zero-valued fields, but null and invalid values are not protocol zeros.
+          const raw = status[step.field];
+          const value = raw === undefined ? 0 : raw;
+          if (!Number.isSafeInteger(value) || value < 0) throw new Error("人物状态数据无效");
+          const matches = compareAmount(value, step.operator, step.amount);
+          if (matches === undefined) throw new Error("人物状态条件无效");
+          if (matches) { checkJump(step.target); index = step.target - 1; }
           break;
         }
         case "iffight": {
@@ -878,10 +892,11 @@ export async function runQuestSteps(
             },5000,"等待首饰装备结果超时",signal);
             break;
           }
-          const consumable = mayMatchConsumable(step.text);
+          const consumable = mayMatchConsumable(step.text, undefined, !step.exact);
           const matches = (before.items ?? []).filter(item => {
             if (!Number.isInteger(item.slot) || item.slot < EQUIP_SLOTS || item.slot >= EQUIP_SLOTS + 15) return false;
-            if (!step.exact) return simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text);
+            if (!step.exact) return simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text) ||
+              (consumable && !!consumableMode(item.id, item.name ?? "", step.text));
             if (consumable || text === "精灵的羽毛") return simplifyCharacters(item.name ?? "") === text;
             const place = featherDestinations[item.id]?.[3];
             return !!place && isFeatherPlaceText(text, place);
