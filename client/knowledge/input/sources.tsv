@@ -447,3 +447,11 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	柯尔克宠物技能店	repo:/gamedata/npc/genout/psks_1203_18_13	guide-pet-status-drunk	needs-check	静态技能清单及倍率。普通角色教学和战斗尚未端到端实测。
 本服配置	尼斯大陆技能店 NPC 坐标	repo:/gamedata/npc/genout/shop_m.create	guide-pet-status-poison,guide-pet-status-stone,guide-pet-status-confusion-sleep,guide-pet-status-drunk	needs-check	静态 NPC 出生点。普通角色现场教学尚未逐项实测。
 本服配置	吉鲁岛技能店 NPC 坐标	repo:/gamedata/npc/genout/shop_m3.create	guide-pet-status-poison	needs-check	静态 NPC 出生点。普通角色现场教学尚未逐项实测。
+本服配置	北岛愿藏 NPC 坐标	repo:/gamedata/npc/100/sb_ganzo.create	guide-road-guard-ganzo	ready
+本服配置	北岛愿藏战斗与对话	repo:/gamedata/npc/100/sb_ganzo.arg	guide-road-guard-ganzo	needs-check	隔离世界层验证相邻位置、战斗及局部通行。完整路线和浏览器验证未完成。
+本服配置	南岛近藏 NPC 坐标	repo:/gamedata/npc/200/sb_kinzo.create	guide-road-guard-kinzo	ready
+本服配置	南岛近藏战斗与对话	repo:/gamedata/npc/200/sb_kinzo.arg	guide-road-guard-kinzo	needs-check	隔离世界层验证相邻位置、战斗及局部通行。完整路线和浏览器验证未完成。
+本服配置	战斗敌人与等级	repo:/gamedata/battle/enemy1.txt	guide-road-guard-ganzo,guide-road-guard-kinzo	ready
+本服配置	战斗形象模板	repo:/gamedata/battle/enemybase1.txt	guide-road-guard-ganzo,guide-road-guard-kinzo	ready
+本服实现	战斗守卫交互与复现	repo:/server/internal/world/npcenemy.go	guide-road-guard-ganzo,guide-road-guard-kinzo	ready
+本服浏览器抽查	战斗守卫与普通步行	repo:/client/tools/quest-e2e.cjs	guide-road-guard-ganzo,guide-road-guard-kinzo	ready	覆盖两个守卫各两侧接近点、愿藏拒绝对照，以及加加到多多村试运行。

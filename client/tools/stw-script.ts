@@ -148,6 +148,57 @@ export function scanStwScript(text: string): {
     while (commands[next]?.[1] === "延迟") next = nextNonblank(next);
     return next;
   };
+  // These are fixed NPCEnemy crossings, not general STW wall walking.
+  // Keep the original walks after the guard has been defeated or is absent.
+  const battleGuards = [
+    { floor: "100", x: 472, y: 298, direction: "北", targets: ["472,291", "472,290", "472,289", "473,289", "474,289", "472,296"] },
+    { floor: "100", x: 472, y: 296, direction: "南", targets: ["470,303", "474,303", "469,304"] },
+    { floor: "200", x: 479, y: 508, direction: "北", targets: ["479,501", "479,502"] },
+    { floor: "200", x: 479, y: 506, direction: "南", targets: ["479,508", "479,512", "481,513", "482,513", "482,514", "484,526"] },
+  ];
+  const guardAt = (position: number, target: number) => {
+    if (commands[position]?.[1] !== "坐标" || commands[target]?.[1] !== "坐标") return undefined;
+    let floor = prevNonblank(position);
+    while (floor >= 0 && ["坐标", "延迟"].includes(commands[floor]?.[1] ?? "")) floor = prevNonblank(floor);
+    if (commands[floor]?.[1] !== "地图") return undefined;
+    return battleGuards.find(g => g.floor === commands[floor]?.[2] &&
+      coordinates(commands[position]?.[2]) === `${g.x},${g.y}` && g.targets.includes(coordinates(commands[target]?.[2])));
+  };
+  const guardPrompt = (index: number) => {
+    const labelIndex = prevNonblank(index), pauseIndex = prevNonblank(labelIndex), promptIndex = prevNonblank(pauseIndex);
+    const branchIndex = prevNonblank(promptIndex), itemIndex = prevNonblank(branchIndex), position = previousAction(itemIndex);
+    const label = commands[labelIndex]?.[2];
+    if (commands[labelIndex]?.[1] !== "标记" || !label || labels.get(label) === null ||
+        commands[pauseIndex]?.[1] !== "暂停" || commands[pauseIndex]?.[2] ||
+        commands[promptIndex]?.[1] !== "对话" || commands[promptIndex]?.[2] !== "你没有戴太阳首饰，请打完NPC再继续脚本" ||
+        commands[branchIndex]?.[1] !== "正确跳转" || commands[branchIndex]?.[2] !== label ||
+        commands[itemIndex]?.[1] !== "道具有" || commands[itemIndex]?.[2] !== "104-105,太阳神") return undefined;
+    // Removing this label is safe only when the old condition is its sole reference.
+    if (commands.some((c, i) => i !== labelIndex && i !== branchIndex && c?.[2]?.includes(label))) return undefined;
+    return { position, skipped: [itemIndex, branchIndex, promptIndex, pauseIndex, labelIndex] };
+  };
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] === "二步") {
+      const prompt = guardPrompt(index), position = prompt?.position ?? previousAction(index);
+      const target = nextAction(index), guard = guardAt(position, target);
+      if (guard && match[2] === `${guard.x} ${guard.y} ${guard.direction}`) {
+        for (const skipped of prompt?.skipped ?? []) combinedLines.add(skipped);
+        gateLines.set(index, `stwguard(${guard.floor},${guard.x},${guard.y})`);
+      }
+      continue;
+    }
+    if (match?.[1] !== "设定" || match[2] !== "穿墙走路") continue;
+    const prompt = guardPrompt(index);
+    if (!prompt) continue;
+    const target = nextNonblank(index), guard = guardAt(prompt.position, target);
+    if (!guard) continue;
+    let cursor = target;
+    while (cursor < commands.length && (commands[cursor]?.[1] === "坐标" && coordinates(commands[cursor]?.[2]) ||
+      commands[cursor]?.[1] === "延迟" && /^\d+$/u.test(commands[cursor]?.[2] ?? ""))) cursor = nextNonblank(cursor);
+    if (commands[cursor]?.[1] !== "取消" || commands[cursor]?.[2] !== "穿墙走路") continue;
+    for (const skipped of [...prompt.skipped, cursor]) combinedLines.add(skipped);
+    gateLines.set(index, `stwguard(${guard.floor},${guard.x},${guard.y})`);
+  }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;
     const clickIndex = nextAction(index), click = commands[clickIndex];

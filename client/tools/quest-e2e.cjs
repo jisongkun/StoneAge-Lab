@@ -13,6 +13,16 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-ganzo': {floor:100,x:472,y:298,level:140,kind:'stw-guard-battle',relogFloor:100,
+    battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
+  'stw-kinzo': {floor:200,x:479,y:508,level:140,kind:'stw-guard-battle',relogFloor:200,
+    battleGuard:{npc:[479,507],end:[479,506],enemies:[['近藏',100407],['小卡',100323]]}},
+  'stw-ganzo-reverse': {floor:100,x:472,y:296,level:140,kind:'stw-guard-battle',relogFloor:100,
+    battleGuard:{npc:[472,297],end:[472,298],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
+  'stw-kinzo-reverse': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,
+    battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
+  'stw-ganzo-deny': {floor:100,x:472,y:298,level:140,kind:'stw-guard-deny',
+    battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-guard-ford': {floor:40,x:13,y:2,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31301,guard:{npc:[13,1],direction:'北',pixel:[237,312],destination:{floor:31301,x:10,y:104},source:'奇努伊到福村.sec'}},
   'stw-guard-hotel': {floor:40,x:1,y:9,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31401,guard:{npc:[1,8],direction:'北',pixel:[236,313],destination:{floor:31401,x:92,y:27},source:'福村到霍特尔.sec'}},
   'stw-guard-tamtam': {floor:40,x:11,y:18,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31501,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec'}},
@@ -100,6 +110,10 @@ const CASES = {
     title:'奇努伊到福村', entry:{floor:6000,x:43,y:80}, destination:{floor:5000,x:47,y:30},
     floors:[6000,40,31301,5000], chats:['石器就是我的家，大家都要爱护她'], fee:300,
   } },
+  'trial-stw-dodo-guard': {floor:3000,x:90,y:96,level:140,kind:'trial',relogFloor:3200,trial:{
+    title:'加加到多多村',entry:{floor:3000,x:90,y:95},destination:{floor:3200,x:37,y:45},
+    floors:[3000,200,3200],chats:['石器就是我的家，大家都要爱护她'],guardBattle:'近藏',
+  }},
   'trial-gardener': { floor:7000, x:175, y:74, kind:'trial', relogFloor:7000, trial: {
     title:'动物园の菜园到园丁4(伊甸园内175.74)', entry:{floor:7000,x:175,y:74}, destination:{floor:7000,x:184,y:61},
     floors:[7000], chats:['石器就是我的家，大家都要爱护她', '园丁4在吧,换萝卜去'],
@@ -431,7 +445,7 @@ async function checkMarinasArchive(page, trace, knownProgram) {
 }
 
 async function checkTrial(page, trace, def) {
-  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee} = def.trial;
+  const {title,entry:goal,destination,floors,confirmQuest,chats,chatAck,fee,guardBattle} = def.trial;
   await page.locator('#assistant-tab-tasks').click();
   await page.getByRole('button', {name:'试运行', exact:true}).click();
   await page.getByRole('searchbox', {name:'搜索任务', exact:true}).fill(title);
@@ -461,8 +475,15 @@ async function checkTrial(page, trace, def) {
     await trace.evt('Inventory', m => m.gold === def.gold - fee);
     assert.ok(!trace.received.some(m => m.t === 'PosCorrect') && !trace.sent.some(m => m.t === 'GmCommand'));
   }
+  if (guardBattle) {
+    await trace.evt('BattleStart', m => m.event && m.fighters.some(f => f.slot >= 10 && f.name === guardBattle));
+    await trace.evt('BattleEnd', m => m.result === 'win');
+    assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button), [4]);
+    assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+    assert.ok(!trace.sent.some(m => m.t === 'GmCommand') && !trace.received.some(m => m.t === 'PosCorrect'));
+  }
   return {title, quest:request.quest, entry:entry.origin, destination:position,
-    moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee })};
+    moves:trace.sent.filter(m => m.t === 'Move').length, ...(fee === undefined ? {} : { fee }), ...(guardBattle ? {guardBattle} : {})};
 }
 
 const coordinates = floor => ({floor:floor.floor,x:floor.x ?? 0,y:floor.y ?? 0});
@@ -640,6 +661,43 @@ async function checkStwGuard(page, trace, def) {
   assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
   return {source:guard.source, npc:guard.npc, goldBefore:def.gold, goldAfter:guard.poor ? def.gold : def.gold-fee,
     confirmations:1, ...(guard.poor ? {denied:true} : {destination:guard.destination})};
+}
+
+async function checkBattleGuard(page, trace, def) {
+  const {npc,end,enemies}=def.battleGuard;
+  await page.waitForFunction(([x,y])=>[...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===x&&a.y===y),npc,{timeout:10000});
+  const guardId=await page.evaluate(([x,y])=>[...window.sa.field.actors.values()].find(a=>a.kind==='npc'&&a.x===x&&a.y===y).id,npc);
+  if (def.kind==='stw-guard-deny') {
+    const source=`dir(${npc[0]},${npc[1]})\nwaitdlg("如果能赢过我的话就让你通过。要决胜负吗？",5000)\nbutton("NO")\nend`;
+    assert.deepEqual(await executeFixtureScript(page,source),[1,2,3,4]);
+    await waitFor(()=>trace.sent.some(m=>m.t==='NpcWindowReply'&&m.id===guardId),'guard refusal');
+    const replies=trace.sent.filter(m=>m.t==='NpcWindowReply');
+    assert.equal(replies.length,1); assert.equal(replies[0].button,8);
+    await delay(500);
+    assert.ok(!trace.received.some(m=>m.t==='BattleStart'||m.t==='ObjDisappear'&&m.ids?.includes(guardId)));
+    assert.ok(!trace.sent.some(m=>m.t==='BattleCommand'||m.t==='Move'||m.t==='GmCommand'));
+    assert.ok(await page.evaluate(id=>window.sa.field.actors.has(id),guardId));
+    return {guardId,npc,declined:true,dialogReplies:1};
+  }
+  const source=`stwguard(${def.floor},${def.x},${def.y})\nwalkpos ${npc[0]},${npc[1]}\nwalkpos ${end[0]},${end[1]}\nend`;
+  assert.deepEqual(await executeFixtureScript(page,source),[1,2,3,4]);
+  const battle=await trace.evt('BattleStart',m=>m.event && !m.watch,30000);
+  for (const [name,sprite] of enemies) assert.ok(battle.fighters.some(f=>f.slot>=10&&f.name===name&&f.sprite===sprite),`Missing enemy ${name} (${sprite})`);
+  const ended=await trace.evt('BattleEnd',m=>m.result==='win',30000);
+  assert.equal(ended.result,'win');
+  await trace.evt('ObjDisappear',m=>m.ids?.includes(guardId),10000);
+  assert.ok(!await page.evaluate(id=>window.sa.field.actors.has(id),guardId));
+  const attacks=trace.sent.filter(m=>m.t==='BattleCommand'&&m.kind==='attack');
+  assert.ok(attacks.length>0,'The guard battle received no ordinary player attacks');
+  assert.equal(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.id===guardId&&m.button===4).length,1);
+  const moves=trace.sent.filter(m=>m.t==='Move');
+  assert.ok(moves.some(m=>m.x===def.x&&m.y===def.y),'No ordinary step from guard approach');
+  assert.ok(moves.some(m=>m.x===npc[0]&&m.y===npc[1]),'No ordinary step across guard tile');
+  assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+  assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
+  const position=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
+  assert.deepEqual(position,{floor:def.floor,x:end[0],y:end[1]});
+  return {guardId,npc,enemies,attacks:attacks.length,battle:'win',guardDisappeared:true,moves:moves.length,destination:position};
 }
 
 async function checkItemBranch(page, text, expected) {
@@ -1128,7 +1186,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -1184,8 +1242,8 @@ async function runCase(id, opts) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
       const eventSql = def.adult ? ",endevent='4'" : '';
-      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31'
-        : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') ? ',vital=100,str=180,tgh=90,dex=67' : '';
+      const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
+        : def.kind === 'fishing' || def.kind === 'bandit' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
@@ -1208,7 +1266,17 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'stw-guard') {
+    if (def.kind === 'stw-guard-battle' || def.kind === 'stw-guard-deny') {
+      fightGuard=await checkBattleGuard(page,trace,def);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if (def.kind === 'stw-guard-battle') {
+        await page.close();
+        page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),fightGuard.destination);
+        fightGuard.verifiedRelog=true;
+      }
+    } else if (def.kind === 'stw-guard') {
       guardRun=await checkStwGuard(page,trace,def);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;
       if (def.relogFloor !== undefined) {
@@ -1613,6 +1681,7 @@ async function runCase(id, opts) {
       ...(consumable ? {consumable} : {}),
       ...(noEnemy ? {noEnemy} : {}),
       ...(guardRun ? {guard:guardRun} : {}),
+      ...(fightGuard ? {battleGuard:fightGuard} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(trial ? {trial} : {}),
       ...(chatColor ? {chatColor} : {}),
@@ -1630,6 +1699,7 @@ async function runCase(id, opts) {
       writeFileSync(join(dir, 'diagnostic.json'), JSON.stringify({state, errors,
         sentTypes:trace?.sent.slice(-30).map(m => m.t), receivedTypes:trace?.received.slice(-30).map(m => m.t),
         recentMoves:trace?.sent.filter(m => m.t === 'Move').slice(-20).map(({x,y,dir}) => ({x,y,dir})),
+        recentBattleStarts:trace?.received.filter(m => m.t === 'BattleStart').slice(-2).map(({event,fighters}) => ({event,fighters})),
         recentBattleCommands:trace?.sent.filter(m => m.t === 'BattleCommand').slice(-4).map(({kind,target}) => ({kind,target})),
         recentBattleResults:trace?.received.filter(m => m.t === 'BattleEnd').slice(-4).map(({result,items}) => ({result,items})),
         recentCorrections:trace?.received.filter(m => m.t === 'PosCorrect').slice(-20).map(({x,y,dir}) => ({x,y,dir}))}, null, 2));

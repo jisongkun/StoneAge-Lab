@@ -196,3 +196,9 @@ test('underwater native guard browser scenarios are opt-in', () => {
   assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
   for (const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
 });
+
+test('guard battle browser scenarios are explicitly selected', () => {
+  const cases=['stw-ganzo','stw-kinzo','stw-ganzo-reverse','stw-kinzo-reverse','stw-ganzo-deny'];
+  assert.deepEqual(parseArgs(['--cases',cases.join(',')]).cases,cases);
+  for(const id of cases) assert.ok(!parseArgs([]).cases.includes(id));
+});

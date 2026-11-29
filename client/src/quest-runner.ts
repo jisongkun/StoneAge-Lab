@@ -5,6 +5,7 @@ import { isAssaSolarText, isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPe
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
+import { stwBattleGuard, type StwBattleGuard } from "./quest-stw-guard.ts";
 
 export interface QuestView {
   floor: number;
@@ -29,6 +30,8 @@ export interface QuestPort {
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
   setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
+  stwGuardActor?(target: StwBattleGuard): number | null | undefined;
+  fightStwGuard?(target: StwBattleGuard, start: () => Promise<void>, signal: AbortSignal): Promise<void>;
   clearChat?(): boolean;
   printNotice?(text: string): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
@@ -244,6 +247,35 @@ export async function runQuestSteps(
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
           break;
+        case "stwGuard": {
+          const guard = stwBattleGuard(step.floor, step.x, step.y);
+          const current = view();
+          if (!guard || current.floor !== step.floor || current.x !== step.x || current.y !== step.y ||
+              current.moving || current.fighting || current.dialog || current.shop) throw new Error("尚未到达战斗守卫面前");
+          const actor = port.stwGuardActor?.(guard);
+          if (actor === null) break;
+          if (actor === undefined || !port.fightStwGuard || port.interact(guard.at.x, guard.at.y) !== actor) throw new Error("无法确认战斗守卫");
+          const from = anchor(current);
+          const window = await wait(() => {
+            const next = view();
+            if (!stable(next, from) || next.shop) throw new Error("守卫对话期间角色状态已变化");
+            const dialog = next.dialog;
+            if (!dialog) return undefined;
+            if (dialog.id !== actor || dialog.seq !== 281 || dialog.kind !== "message" || dialog.buttons !== (buttons.YES | buttons.NO) ||
+                simplified(dialog.text).trim() !== guard.prompt) throw new Error("守卫未打开预期的挑战对话");
+            return dialog;
+          }, 5000, "未收到守卫挑战对话", signal);
+          await port.fightStwGuard(guard, async () => {
+            signal.throwIfAborted();
+            const latest = view();
+            if (!stable(latest, from) || latest.dialog !== window || !port.reply(window, buttons.YES, "")) throw new Error("守卫挑战对话已变化");
+          }, signal);
+          await wait(() => {
+            if (!stable(view(), from)) throw new Error("确认守卫让路时角色状态已变化");
+            return port.stwGuardActor?.(guard) === null ? true : undefined;
+          }, 5000, "未确认守卫让路", signal);
+          break;
+        }
         case "stwMapWait":
           mapWaitTimeout = step.milliseconds;
           break;

@@ -1,5 +1,6 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
 import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine } from "./quest-assa.ts";
+import { stwBattleGuard } from "./quest-stw-guard.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -11,6 +12,7 @@ export type QuestStep =
   | { kind: "assaNearPos" }
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
+  | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwNotice"; text: string }
   | { kind: "assaPrint"; text: string }
   | { kind: "stwClearChat" }
@@ -336,6 +338,12 @@ function parseLine(line: string, lineNo: number, archiveAssa = false): ParsedSte
     case "dir":
       count(2);
       return { kind: "dir", x: integer(0, 0, 1499), y: integer(1, 0, 1499) };
+    case "stwguard": {
+      count(3);
+      const floor = integer(0, 1, 65535), x = integer(1, 0, 1499), y = integer(2, 0, 1499);
+      if (!stwBattleGuard(floor, x, y)) fail("STW 战斗守卫站位无效");
+      return {kind:"stwGuard", floor, x, y};
+    }
     case "walkpos":
     case "findpath": {
       const find = name === "findpath";
