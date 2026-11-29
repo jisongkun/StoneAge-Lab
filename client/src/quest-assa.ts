@@ -43,10 +43,10 @@ export interface AssaScanResult {
 const knownCommands = new Set([
   "ifitem", "ifstone", "iffight", "ifpet", "ifpos", "ifmap", "print", "msg", "end", "set", "say", "nearpos",
   "walkpos", "delay", "waitmap", "w", "waitdlg", "button", "pause", "goto",
-  "label", "cls", "call", "useitem", "buy", "doffitem", "sellitem", "lclick",
+  "label", "cls", "call", "return", "useitem", "buy", "doffitem", "sellitem", "lclick",
   "moveitem", "chname", "chmap", "chpet", "ll", "check",
 ]);
-const noOperands = new Set(["end", "pause", "cls", "nearpos"]);
+const noOperands = new Set(["end", "pause", "cls", "nearpos", "return"]);
 const ambiguousCommands = new Set(["ifitem", "ifstone", "iffight", "ifpet", "ifpos", "ifmap", "waitmap", "waitdlg", "w", "goto", "call", "label", "check"]);
 
 function isPlainSpeech(text: string): boolean {

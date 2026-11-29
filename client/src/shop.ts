@@ -56,6 +56,10 @@ export class Shop {
 
   get open() { return this.win !== null; }
 
+  get sellWindow(): S2CShopWindow | null {
+    return this.step === "list" && this.win?.mode === "sell" ? this.win : null;
+  }
+
   /** 收到 ShopWindow：选单从头开始；同一种清单（买完、卖完后服务端再发）留在原来那页 */
   show(m: S2CShopWindow) {
     const same = this.win?.mode === m.mode;
@@ -79,6 +83,20 @@ export class Shop {
     const total = item.price * quantity;
     if (!Number.isSafeInteger(total) || total < 0 || total > this.host.gold()) return false;
     this.send(`${index}|${quantity}`);
+    return true;
+  }
+
+  sellFromAssistant(win: S2CShopWindow, slot: number, quantity: number): boolean {
+    if (this.sellWindow !== win || !Number.isSafeInteger(slot) || (slot < 9 || slot >= 54)
+        || !Number.isSafeInteger(quantity) || quantity < 1) return false;
+    const matches = win.items.filter(item => item.slot === slot);
+    if (matches.length !== 1) return false;
+    const item = matches[0], gold = this.host.gold(), total = item.price * quantity;
+    if (item.sealed || !Number.isSafeInteger(item.pile) || quantity > item.pile
+        || !Number.isSafeInteger(item.price) || item.price < 0 || !Number.isSafeInteger(total)
+        || !Number.isSafeInteger(gold) || gold < 0 || !Number.isSafeInteger(win.maxGold)
+        || !Number.isSafeInteger(gold + total) || gold + total >= win.maxGold) return false;
+    this.send(`${slot}|${quantity}`);
     return true;
   }
 

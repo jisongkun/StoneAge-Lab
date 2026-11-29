@@ -561,3 +561,17 @@ We Love SA	五兄弟之谜	https://welovesa.com/mission.php?mission_id=17&missio
 本地资料	五兄弟 NPC 位置	repo:/gamedata/npc/giiru/event/ev28.create	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态坐标不证明路径或完整任务可用。
 本地资料	五兄弟答案交付	repo:/gamedata/npc/giiru/event/ev28_end	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态交付和重领条件尚未端到端验证。
 本地资料	五兄弟选奖配置	repo:/gamedata/npc/giiru/event	quest-mission-v182-029,guide-five-brothers-answers-rewards,quest-dragon-evolution	needs-check	选奖脚本为静态配置，未验证取得全部奖品的途径。
+本服配置	渔村商店坐标	repo:/gamedata/npc/genout/shop_m.create	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	静态 NPC 坐标，商店购买未端到端验证。
+本服配置	渔村便利店入口	repo:/gamedata/npc/genout/warp_y.create	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	静态换图配置，入口未端到端验证。
+本服配置	料理材料物品表	repo:/gamedata/item/itemset6.txt	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	静态物品名称及基础价格。
+本服实现	商店价格和清单上限	repo:/server/internal/world/shop.go	guide-marinus-vegetables,guide-marinus-root-vegetables,guide-marinus-fruit,guide-marinus-rice-seasoning,guide-marinus-regional-produce	ready	价格按基础价和倍率计算；最多 32 个有效商品。
+本服配置	商店货品及购买倍率	repo:/gamedata/npc/genout/ss_2009_27_23	guide-marinus-vegetables	needs-check	静态商品与倍率，购买未端到端验证。
+本服配置	商店货品及购买倍率	repo:/gamedata/npc/genout/ss_2009_27_26	guide-marinus-root-vegetables	needs-check	静态商品与倍率，购买未端到端验证。
+本服配置	商店货品及购买倍率	repo:/gamedata/npc/genout/ss_2009_27_29	guide-marinus-fruit	needs-check	静态商品与倍率，购买未端到端验证。
+本服配置	商店货品及购买倍率	repo:/gamedata/npc/genout/ss_2009_27_34	guide-marinus-rice-seasoning	needs-check	静态商品与倍率，购买未端到端验证。
+本服配置	商店货品及购买倍率	repo:/gamedata/npc/genout/ss_2009_27_37	guide-marinus-regional-produce	needs-check	静态商品与倍率，购买未端到端验证。
+本服配置	福尔德的肉店收购规则	repo:/gamedata/npc/genout/lbis_5003_13_13	guide-loot-shop-sale	ready	对应批量出售兽肉样本。
+本服配置	萨姆吉尔素材屋收购规则	repo:/gamedata/npc/genout/ss_1009_27_17	guide-loot-shop-sale	ready	对应海的三连贝与年代久远的壳。
+本服配置	玛丽娜丝庄园素材店收购规则	repo:/gamedata/npc/family/npc/shop2_2	guide-loot-shop-sale	ready	对应未知的壳。
+本服实现	原生商店按格结算	repo:/server/internal/world/shop.go	guide-loot-shop-sale	ready	收购道具、购买价格和石币上限由本服处理。
+本服浏览器抽查	兽肉与怪物壳批量出售	repo:/client/tools/quest-e2e.cjs	guide-loot-shop-sale	ready	三个隔离普通角色样本核对商店、余额、剩余物品和重登。

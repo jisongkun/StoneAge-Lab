@@ -128,6 +128,12 @@ const CASES = {
   'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
+  'assistant-loot-meat': {floor:5003,x:12,y:13,gold:1000,kind:'assistant-loot-sale',category:'meat',shop:'福尔德的肉店',relogFloor:5003,
+    bag:[[0,1,1],[9,1234,2],[10,1234,1],[11,1235,1],[12,2414,1],[13,12871,1]], sales:[[9,2,14],[10,1,14]], keep:11},
+  'assistant-loot-shell': {floor:2035,x:6,y:8,gold:1000,kind:'assistant-loot-sale',category:'shell',shop:'贩卖服务员',relogFloor:2035,
+    bag:[[0,1,1],[9,13081,1],[10,11879,1],[11,2414,1]], sales:[[9,1,17000]]},
+  'assistant-loot-shell-village': {floor:1009,x:25,y:17,gold:1000,kind:'assistant-loot-sale',category:'shell',shop:'素材屋(石、木)',relogFloor:1009,
+    bag:[[0,1,1],[9,11868,1],[10,11878,1],[11,11879,1],[12,2414,1]], sales:[[9,1,9540],[10,1,9540]]},
   'stw-ford-feather-named': {floor:5001,x:20,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'named'},
   'stw-ford-feather-click': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'click'},
   'stw-ford-feather-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'buy'},
@@ -373,17 +379,52 @@ function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !
 function hasEvents(m, def) { return def.events.every(id => m.quests?.some(q => q.id === id && q.state === '已完成')); }
 async function checkComplete(trace, def) { await trace.evt('Inventory', m => hasReward(m,def)); await trace.evt('QuestLog', m => hasEvents(m,def)); }
 
-async function executeFixtureScript(page, source) {
-  return page.evaluate(async text => {
+async function executeFixtureScript(page, source, options) {
+  return page.evaluate(async ({text,options}) => {
     const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
     const { openQuestPort } = await import(entry);
     const { parseQuestProgram } = await import(new URL('./quest-script.js', entry));
     const { runQuestSteps } = await import(new URL('./quest-runner.js', entry));
-    const { steps, lines } = parseQuestProgram(text);
+    const { steps, lines } = parseQuestProgram(text,options);
     const visited = [];
     await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, index => visited.push(lines[index]), lines);
     return visited;
-  }, source);
+  }, {text:source,options});
+}
+
+async function checkAssistantLootSale(page, trace, def) {
+  const initial = await trace.evt('Inventory');
+  const slots = msg => (msg.items ?? []).map(({slot,id,pile}) => [slot??0,id,pile]);
+  assert.deepEqual(slots(initial),def.bag);
+  const pane = page.locator('#assistant');
+  const card = pane.locator('section.assistant-tool').filter({has:page.getByRole('heading',{name:'卖战利品',exact:true})});
+  const sale = card.getByRole('button',{name:'出售清单中的战利品',exact:true});
+  assert.ok(await sale.isHidden());
+  assert.deepEqual(await executeFixtureScript(page,'call 商店\nend\nlabel 商店\nW 0,0,东北\nsay 卖\nreturn',{archiveAssa:true}),[1,3,4,5,6,2]);
+  const shop = await trace.evt('ShopWindow',m => m.mode === 'sell' && m.title === def.shop);
+  const category = card.getByRole('combobox',{name:'战利品类型'});
+  await category.selectOption(def.category);
+  for (const [slot,quantity,price] of def.sales) {
+    const row = shop.items.find(item => item.slot === slot);
+    assert.deepEqual([row.pile,row.price,!!row.sealed],[quantity,price,false]);
+  }
+  const boxes = card.getByRole('checkbox');
+  assert.equal(await boxes.count(),def.sales.length+(def.keep === undefined ? 0 : 1));
+  if (def.keep !== undefined) await boxes.last().uncheck();
+  assert.equal(trace.sent.filter(m => m.t==='NpcWindowReply').length,0);
+  const money = def.sales.reduce((sum,[,quantity,price])=>sum+quantity*price,0);
+  const count = def.sales.reduce((sum,[,quantity])=>sum+quantity,0);
+  await card.getByText(new RegExp(`收购 ${count} 件，预计 ${money} 石币`)).waitFor();
+  await sale.click();
+  await card.getByRole('status').filter({hasText:`已出售 ${count} 件，收到 ${money} 石币。`}).waitFor();
+  const goldAfter = def.gold+money;
+  const final = await trace.evt('Inventory', m => m.gold === goldAfter);
+  const remaining = def.bag.filter(([slot]) => !def.sales.some(([sold]) => sold === slot));
+  assert.deepEqual(slots(final),remaining);
+  const orders = trace.sent.filter(m => m.t==='NpcWindowReply');
+  assert.deepEqual(orders.map(m => [m.id,m.seq,m.data]),def.sales.map(([slot,quantity]) => [shop.id,shop.seq,`${slot}|${quantity}`]));
+  assert.ok(await sale.isDisabled());
+  return {shop:def.shop,category:def.category,orders:orders.map(m=>m.data),goldAfter,remaining};
 }
 
 async function checkGuideNativeProgress(page, trace) {
@@ -1761,6 +1802,11 @@ async function runCase(id, opts) {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.kind === 'assistant-loot-sale') {
+      const bag = Array(54).fill(null);
+      for (const [slot,id,n] of def.bag) bag[slot] = {id,n};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
     if (def.countFixture) {
       const bag=Array(54).fill(null), {pile,slots,ambiguous}=def.countFixture;
       if (pile) bag[17]={id:1721,n:pile};
@@ -1855,6 +1901,14 @@ async function runCase(id, opts) {
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
     if (def.kind === 'assa-fight-round') {
       turn = await checkAssaFightRound(page, trace);
+    } else if (def.kind === 'assistant-loot-sale') {
+      purchase = await checkAssistantLootSale(page,trace,def);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      const saved = await trace.evt('Inventory');
+      assert.equal(saved.gold,purchase.goldAfter);
+      assert.deepEqual((saved.items ?? []).map(({slot,id,pile}) => [slot??0,id,pile]),purchase.remaining);
+      purchase.verifiedRelog = true;
     } else if (def.kind === 'guide-native-progress') {
       npc = await checkGuideNativeProgress(page,trace);
     } else if (def.kind==='assistant-mail-shortcut') {

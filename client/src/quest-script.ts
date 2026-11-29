@@ -40,6 +40,8 @@ export type QuestStep =
   | { kind: "end" }
   | { kind: "label"; name: string }
   | { kind: "goto"; target: number; relative?: true }
+  | { kind: "assaCall"; target: number }
+  | { kind: "assaReturn" }
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
@@ -52,9 +54,10 @@ export type QuestStep =
 
 type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
-type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "waitmap" | "assaWaitdlg" }>
+type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
+  | { kind: "assaCall"; label: string }
   | WithoutTarget<ConditionalStep> & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; failureLabel?: string; offset?: number };
@@ -170,6 +173,9 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   }
   const named = /^(label|goto)[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (named) return named[1].toLowerCase() === "label" ? { kind: "label", name: named[2] } : { kind: "goto", label: named[2] };
+  const call = archiveAssa && /^call[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (call) return {kind: "assaCall", label: call[1]};
+  if (archiveAssa && /^return[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return {kind: "assaReturn"};
   const relativeGoto = /^goto[ \t]+([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (relativeGoto) {
     const offset = Number(relativeGoto[1]);
@@ -479,6 +485,7 @@ export function parseQuestProgram(source: string, { archiveTravel = false, archi
     return target;
   };
   const steps: QuestStep[] = parsed.map((step, index) => {
+    if (step.kind === "assaCall") return {kind: "assaCall", target: resolveLabel(step.label, index)};
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };

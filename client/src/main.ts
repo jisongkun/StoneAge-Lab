@@ -3,6 +3,7 @@
 import { Assets } from "./assets.ts";
 import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from "./assistant.ts";
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
+import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
@@ -486,6 +487,7 @@ const app: App = {
       stwAutoEscape = null;
       questReady = false;
       knowledgeReader?.refreshQuestProgress();
+      lootSale.reset();
     }
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
@@ -728,8 +730,12 @@ class FieldScreen implements Screen {
   get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
 
   canUseAssistantControls() {
-    return !!field?.self && !!selfStatus && !battle && !modal
+    return !!field?.self && !!selfStatus && !battle && !modal && !lootSale.running
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
+  }
+
+  canSellLoot() {
+    return !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
   }
 
   private pickUpNearby() {
@@ -987,8 +993,9 @@ class FieldScreen implements Screen {
       (ui.hovered("tb-item") || this.menus.items.hoveringBagControl());
     if (!battle && (f.wantDir >= 0 || (mouse.clicked && !bagClick) || mouse.rightClicked || keyPressed.has("Escape"))) {
       questPanel.cancel("已接管角色操作，任务停止");
+      lootSale.cancel();
     }
-    this.encountFrame(f, now);
+    if (!lootSale.running) this.encountFrame(f, now);
 
     // 鼠标操作（原版 map.cpp moveProc / drawGrid / turnAround）
     const onField = mouse.x >= 0 && !modal && !ui.overUi() && f.self !== null && !battle;
@@ -1615,6 +1622,29 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     signal.throwIfAborted();
   },
 });
+function viewLootSale() {
+  if (!app.net || !field?.self || !inventoryReady || battle || !(screen instanceof FieldScreen) || !screen.canSellLoot() ||
+      field.follower || field.locked || field.questMoving(performance.now()) || questPanel.companionSnapshot().running ||
+      (modal && modal.kind !== "shop")) return null;
+  return { window: modal?.kind === "shop" ? shop.sellWindow : null, inventory };
+}
+const lootSale = mountAssistantLootSale(document.getElementById("assistant-items") ?? assistant.panes.character, () => {
+  return modal?.kind === "shop" && shop.sellWindow ? viewLootSale() : null;
+}, before => {
+  const net = app.net, f = field, self = f?.self;
+  const current = viewLootSale();
+  if (!net || !f || !self || !current?.window || current.window !== before.window || current.inventory !== before.inventory) return null;
+  const { id, x, y } = self, revision = floorRevision, corrections = f.corrections;
+  const view = () => {
+    if (app.net !== net || field !== f || floorRevision !== revision || f.corrections !== corrections ||
+        f.self?.id !== id || f.self.x !== x || f.self.y !== y) return null;
+    return viewLootSale();
+  };
+  return {
+    view,
+    sell: (window, slot, quantity) => view()?.window === window && shop.sellFromAssistant(window, slot, quantity),
+  };
+});
 mountCompanionOwner(assistant.panes.tasks, () => {
   if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
   return {
@@ -1660,6 +1690,7 @@ function updateAssistant() {
     capture: assistantFieldScreen?.autoCapture ?? false,
     sound: !settings.mute,
   });
+  lootSale.refresh();
 }
 updateAssistant();
 

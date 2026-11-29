@@ -225,6 +225,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
+    const returns: number[] = [];
     const hasJumps = steps.some(step => "target" in step || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
@@ -343,6 +344,17 @@ export async function runQuestSteps(
           checkJump(step.target, step.relative);
           index = step.target - 1;
           break;
+        case "assaCall":
+          checkJump(step.target);
+          returns.push(index + 1);
+          index = step.target - 1;
+          break;
+        case "assaReturn": {
+          const next = returns.pop();
+          if (next === undefined) throw new Error("没有可返回的调用");
+          index = next - 1;
+          break;
+        }
         case "ifmap":
         case "ifpos": {
           const current = view();
