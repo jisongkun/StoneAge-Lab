@@ -93,20 +93,58 @@ test("the capture preset loads old saves and keeps filters separate by character
   assert.equal(old.captureName, "");
   assert.equal(old.captureMinHp, null);
   assert.equal(old.captureMaxHp, null);
-  saveAi("新角色", { ...old, captureName: "紅虎", captureMinHp: 55, captureMaxHp: 70 });
+  assert.equal(old.captureMinLevel, 1);
+  assert.equal(old.captureMaxLevel, 1);
+  saveAi("新角色", { ...old, captureName: "紅虎", captureMinHp: 55, captureMaxHp: 70, captureMinLevel: 2, captureMaxLevel: 3 });
   saveAi("旧角色", { ...old, captureName: "绿虎", captureMinHp: null, captureMaxHp: 64 });
   const restored = loadAi("新角色");
-  assert.equal(choose(restored, [fighter(10, "绿虎", 1, 64), fighter(11, "红虎", 1, 70)]).target, 11);
+  assert.equal(restored.captureMinLevel, 2);
+  assert.equal(restored.captureMaxLevel, 3);
+  assert.equal(choose(restored, [fighter(10, "绿虎", 2, 64), fighter(11, "红虎", 2, 70)]).target, 11);
   assert.equal(choose(loadAi("旧角色"), [fighter(10, "绿虎", 1, 64)]).target, 10);
   assert.equal(choose(loadAi("旧角色"), [fighter(10, "红虎", 1, 64)]).kind, "escape");
 });
 
 test("capture filter editing accepts open bounds and rejects invalid edits as a unit", () => {
-  assert.deepEqual(parseCaptureFilters(" 紅虎 ", "", "65"), { captureName: "紅虎", captureMinHp: null, captureMaxHp: 65 });
-  assert.deepEqual(parseCaptureFilters("红虎", "60", ""), { captureName: "红虎", captureMinHp: 60, captureMaxHp: null });
-  assert.deepEqual(parseCaptureFilters("", "60", "60"), { captureName: "", captureMinHp: 60, captureMaxHp: 60 });
-  assert.deepEqual(parseCaptureFilters(" ", "", ""), { captureName: "", captureMinHp: null, captureMaxHp: null });
+  const levels = { captureMinLevel: 1, captureMaxLevel: 1 };
+  assert.deepEqual(parseCaptureFilters(" 紅虎 ", "", "65"), { captureName: "紅虎", captureMinHp: null, captureMaxHp: 65, ...levels });
+  assert.deepEqual(parseCaptureFilters("红虎", "60", ""), { captureName: "红虎", captureMinHp: 60, captureMaxHp: null, ...levels });
+  assert.deepEqual(parseCaptureFilters("", "60", "60"), { captureName: "", captureMinHp: 60, captureMaxHp: 60, ...levels });
+  assert.deepEqual(parseCaptureFilters(" ", "", ""), { captureName: "", captureMinHp: null, captureMaxHp: null, ...levels });
   for (const [lo, hi] of [["61", "60"], ["0", ""], ["", "-1"], ["4.5", "70"], ["xx", ""], ["", "9007199254740992"]]) {
     assert.equal(typeof parseCaptureFilters("红虎", lo, hi), "string", `invalid range ${lo}–${hi} needs an error`);
   }
+});
+
+test("level bounds select inclusive eligible targets and honor the server level limit", () => {
+  const settings = { ...defaultAi(), capture: true, captureMinLevel: 2, captureMaxLevel: 30, captureName: "红虎" };
+  assert.equal(choose(settings, [fighter(10, "红虎", 1, 64), fighter(11, "红虎", 26, 64), fighter(12, "红虎", 2, 64)]).target, 12);
+  assert.equal(choose(settings, [fighter(10, "红虎", 25, 64)]).kind, "capture");
+  assert.equal(choose(settings, [fighter(10, "红虎", 26, 64)]).kind, "escape");
+  assert.equal(choose(settings, [fighter(10, "红虎", 31, 64)]).kind, "escape");
+});
+
+test("level-filtered target is protected from the pet's fixed and area attacks", () => {
+  const settings = { ...defaultAi(), capture: true, captureMinLevel: 2, captureMaxLevel: 3, petFirst: { kind: "attack", name: "", target: "auto" } as AiSettings["petFirst"] };
+  const target = [fighter(10, "红虎", 2, 64)];
+  assert.equal(chooseWithPet(settings, target, [petAttack, petGuard]).kind, "capture");
+  assert.deepEqual(chooseWithPet(settings, target, [petAttack, petGuard]).pet, [1, 5]);
+  const area = petSkill(2, 50, "群攻", 3, "PETSKILL_AttackMagic");
+  assert.deepEqual(chooseWithPet({ ...settings, petFirst: { kind: "skill", name: "群攻", target: "auto" } }, target, [area, petGuard]).pet, [1, 5]);
+});
+
+test("capture filters validate and restore level bounds without changing old settings", () => {
+  assert.deepEqual(parseCaptureFilters("虎", "", "", "2", "30"), { captureName: "虎", captureMinHp: null, captureMaxHp: null, captureMinLevel: 2, captureMaxLevel: 30 });
+  for (const [min, max] of [["3", "2"], ["0", "1"], ["x", "2"], ["", "2"]]) assert.equal(typeof parseCaptureFilters("", "", "", min, max), "string");
+  assert.equal(defaultAi().captureMinLevel, 1);
+  assert.equal(defaultAi().captureMaxLevel, 1);
+});
+
+test("capture avoids PvP and full roster; no-escape combat falls back normally", () => {
+  const settings = { ...defaultAi(), capture: true };
+  const fighters = new Map([fighter(0, "角色", 20, 500), fighter(10, "红虎", 1, 64)].map(f => [f.slot, f]));
+  const context = { me: 0, first: true, myAtk: 25, inv: [], pet: null, capturePlace: true, noEscape: false, mem: new AiMemory("test"), fighters };
+  assert.notEqual(smartChoose(settings, { ...context, captureAllowed: false, noEscape: true }).kind, "capture");
+  assert.equal(smartChoose(settings, { ...context, petFull: true }).kind, "escape");
+  assert.notEqual(smartChoose(settings, { ...context, petFull: true, noEscape: true }).kind, "capture");
 });

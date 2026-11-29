@@ -27,10 +27,12 @@ export interface AiSettings {
   healAt: number;      // 补血时机：HP 低于这个百分比就补（0..100，5 一格）
   escape: boolean;     // 打不过就逃跑
   magic: boolean;      // 智能判断时攻击精灵也算进候选
-  capture: boolean;    // 自动抓宠（只抓符合条件的 1 级宠物，没有就逃跑）
+  capture: boolean;    // 自动抓符合条件的宠物
   captureName: string;
   captureMinHp: number | null;
   captureMaxHp: number | null;
+  captureMinLevel: number;
+  captureMaxLevel: number;
   meat: boolean;       // 战斗结束时把肉丢掉
   first: AiAction;     // 人物：第一回合
   then: AiAction;      // 人物：之后每回合
@@ -40,9 +42,9 @@ export interface AiSettings {
 
 export const AUTO: AiAction = { kind: "auto", name: "", target: "auto" };
 
-type CaptureFilters = Pick<AiSettings, "captureName" | "captureMinHp" | "captureMaxHp">;
+type CaptureFilters = Pick<AiSettings, "captureName" | "captureMinHp" | "captureMaxHp" | "captureMinLevel" | "captureMaxLevel">;
 
-export function parseCaptureFilters(name: string, min: string, max: string): CaptureFilters | string {
+export function parseCaptureFilters(name: string, min: string, max: string, minLevel = "1", maxLevel = "1"): CaptureFilters | string {
   const bounds = [min.trim(), max.trim()];
   for (const value of bounds) {
     if (value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1)) {
@@ -51,12 +53,16 @@ export function parseCaptureFilters(name: string, min: string, max: string): Cap
   }
   const [captureMinHp, captureMaxHp] = bounds.map(value => value ? Number(value) : null);
   if (captureMinHp !== null && captureMaxHp !== null && captureMinHp > captureMaxHp) return "下限不能大于上限";
-  return { captureName: name.trim(), captureMinHp, captureMaxHp };
+  const levels = [minLevel.trim(), maxLevel.trim()];
+  if (levels.some(value => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1)) return "等级请输入正整数";
+  const [captureMinLevel, captureMaxLevel] = levels.map(Number);
+  if (captureMinLevel > captureMaxLevel) return "等级下限不能大于上限";
+  return { captureName: name.trim(), captureMinHp, captureMaxHp, captureMinLevel, captureMaxLevel };
 }
 
 export function defaultAi(): AiSettings {
   return { v: 2, encounterDir: -1, encounterDistance: 1, encounterIntervalMs: 0, presentation: "server", autoDelayMs: null, resultHoldMs: 3000, healAt: 30, escape: true, magic: true, capture: false, meat: false,
-    captureName: "", captureMinHp: null, captureMaxHp: null,
+    captureName: "", captureMinHp: null, captureMaxHp: null, captureMinLevel: 1, captureMaxLevel: 1,
     first: { ...AUTO }, then: { ...AUTO }, petFirst: { ...AUTO }, petThen: { ...AUTO } };
 }
 
@@ -78,6 +84,8 @@ export function loadAi(name: string): AiSettings {
       const hp = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null;
       const captureMinHp = hp(s.captureMinHp), captureMaxHp = hp(s.captureMaxHp);
       const validRange = captureMinHp === null || captureMaxHp === null || captureMinHp <= captureMaxHp;
+      const minLevel = hp(s.captureMinLevel), maxLevel = hp(s.captureMaxLevel);
+      const validLevels = minLevel !== null && maxLevel !== null && minLevel <= maxLevel;
       return { v: 2, encounterDir: Number.isInteger(s.encounterDir) && s.encounterDir >= -1 && s.encounterDir <= 7 ? s.encounterDir : -1,
         encounterDistance: [1, 2, 3, 4, 5].includes(s.encounterDistance) ? s.encounterDistance : 1,
         encounterIntervalMs: [0, 500, 1000, 2000, 5000].includes(s.encounterIntervalMs) ? s.encounterIntervalMs : 0,
@@ -87,6 +95,7 @@ export function loadAi(name: string): AiSettings {
         healAt: n(s.healAt, d.healAt), escape: b(s.escape, d.escape), magic: b(s.magic, d.magic), capture: b(s.capture, d.capture),
         captureName: typeof s.captureName === "string" ? s.captureName.trim().slice(0, 40) : d.captureName,
         captureMinHp: validRange ? captureMinHp : d.captureMinHp, captureMaxHp: validRange ? captureMaxHp : d.captureMaxHp,
+        captureMinLevel: validLevels ? minLevel : 1, captureMaxLevel: validLevels ? maxLevel : 1,
         meat: b(s.meat, d.meat), first: action(s.first), then: action(s.then), petFirst: action(s.petFirst), petThen: action(s.petThen) };
     }
     // 旧格式（原版的 method / target / limit / other）：留下数值与开关，行动计划用预设

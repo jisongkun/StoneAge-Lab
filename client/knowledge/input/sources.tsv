@@ -669,3 +669,8 @@ STW 历史情报	柯尔克采矿与暴龙之路摘记	repo:/client/knowledge/inp
 本服配置	矿工及阿斯玛鲁原石敌人	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-026	needs-check	掉落记录不等于实际掉落验证。
 本服配置	最上层守门人	repo:/gamedata/npc/genout/wpm_31805_22_4	quest-mission-v182-026	needs-check	换图及收券尚未实测。
 历史脚本	黑乌力到泰坦文件	repo:/client/src/quest-trial-catalog.ts	quest-mission-v20-002	needs-check	历史脚本不代表完整任务已验证。
+本服定向测试	封印迷宫、护铠与天空之岛奖励	repo:/server/internal/world/quest_cave_test.go	quest-mission-v25-002,quest-mission-v25-003	ready	测试预置事件与材料，模拟战斗；不等同完整普通角色通关。
+本服配置	水池入口事件条件	repo:/gamedata/npc/king/event69_9	quest-mission-v25-003	ready	静态换图配置。
+本服配置	灵力护铠兑换	repo:/gamedata/npc/king/event69_11	quest-mission-v25-003	ready	静态材料与事件条件。
+本服配置	黑暗精灵王穿铠条件	repo:/gamedata/npc/king/event69_13.arg	quest-mission-v25-002	ready	静态战斗胜利后换图条件。
+本服配置	柯黑穆肯奖励	repo:/gamedata/npc/king/event69_24	quest-mission-v25-002	ready	静态奖励及完成条件。

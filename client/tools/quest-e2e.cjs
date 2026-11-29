@@ -18,6 +18,7 @@ const CASES = {
   'stw-seal-maze-exit': {floor:30628,x:43,y:41,kind:'stw-maze-click',relogFloor:30620,sourceHash:'da02c11a0c24c44a84a6edafdcf8f12af4d75c135325aa34ef7ee279d55c263c',sourceLines:[240,240],destination:{floor:30620,x:34,y:20}},
   'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
+  'assistant-capture-level': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400},
   'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
@@ -86,6 +87,7 @@ const CASES = {
     battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-guard-ford': {floor:40,x:13,y:2,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31301,guard:{npc:[13,1],direction:'北',pixel:[237,312],destination:{floor:31301,x:10,y:104},source:'奇努伊到福村.sec'}},
   'stw-guard-hotel': {floor:40,x:1,y:9,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31401,guard:{npc:[1,8],direction:'北',pixel:[236,313],destination:{floor:31401,x:92,y:27},source:'福村到霍特尔.sec'}},
+  'stw-guard-sea-lord': {floor:40,x:1,y:9,gold:1000,kind:'stw-guard',relogFloor:31401,guard:{npc:[1,8],direction:'北',pixel:[237,316],destination:{floor:31401,x:92,y:27},source:'40-50福村→海主人.sec',archiveTrigger:'芝麻番茄西瓜~~~~~开',archiveWindow:'这里是通'}},
   'stw-guard-hotel-dialog': {floor:40,x:2,y:8,gold:1000,kind:'stw-guard',relogFloor:31401,guard:{npc:[1,8],direction:'西',pixel:[237,310],destination:{floor:31401,x:92,y:27},source:'金虎@打超级海主人合钓竿（福村）.sec',archiveDialog:true}},
   'stw-guard-tamtam': {floor:40,x:11,y:18,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31501,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec'}},
   'stw-guard-poor': {floor:40,x:11,y:18,gold:299,kind:'stw-guard',nativeEncounter:true,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec',poor:true}},
@@ -335,8 +337,10 @@ async function launchGame(opts, def, dir, port) {
   const lumber = def.kind === 'lumber';
   const fishing = def.kind === 'fishing';
   const gather = lumber || fishing;
-  const encounter = def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
-  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter ? battleOverlay(opts.data, dir) : opts.data;
+  const capture = def.kind === 'assistant-capture-level';
+  const encounter = capture || def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
+  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter
+    ? battleOverlay(opts.data, dir, capture ? '2001,1400,69,91,69,91,120,120,1,200,89,,,,,,,,,,100,,,,,,,,,' : undefined) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
@@ -541,6 +545,43 @@ async function checkAssaFightRound(page, trace, stwProgram) {
   assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
   if (stwProgram) assert.deepEqual(await checkStw(),[2,3]);
   return {rounds:[0,1,2,0], battleEnd:'escape', ...(stwProgram ? {stwStateTransitions:['平时','战斗','平时']} : {})};
+}
+
+async function checkNativeCaptureLevel(page, trace) {
+  const battle = page.getByRole('tabpanel',{name:'战斗',exact:true});
+  await page.getByRole('tab',{name:'战斗',exact:true}).click();
+  await battle.getByRole('button',{name:'战斗设置',exact:true}).click();
+  await clickHit(page,'ai-tab-抓宠');
+  const range = ['等级下限','等级上限'].map(name => page.getByLabel(name,{exact:true}));
+  for (const [index,bound] of range.entries()) {
+    assert.equal(await bound.inputValue(),'1');
+    await bound.fill(String(index + 2));
+  }
+  await page.getByLabel('目标宠名',{exact:true}).fill('昆伊');
+  await clickHit(page,'ai-filter-save');
+  await page.waitForFunction(name => {
+    const settings = JSON.parse(localStorage.getItem(`sa.ai.${name}`));
+    return settings?.captureMinLevel === 2 && settings?.captureMaxLevel === 3;
+  },user.name);
+  await clickHit(page,'ai-close');
+  for (const name of ['自动战斗','自动抓宠']) {
+    const toggle = battle.getByRole('button',{name,exact:true});
+    if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  }
+  await page.waitForFunction(() => window.sa.field.startQuestWalk(69,91) === 'started');
+  const start = await trace.evt('BattleStart', message => !message.event && !message.pvp && !message.watch,30000);
+  const target = start.fighters.find(fighter => fighter.name === '昆伊' && [2,3].includes(fighter.level));
+  assert.ok(target);
+  const caught = await trace.evt('BattleTurn', message => message.events.some(event =>
+    event.kind === 'capture' && (event.actor ?? 0) === (start.mySlot ?? 0) && event.target === target.slot && event.ok),30000);
+  const pets = await trace.evt('Pets', message => message.pets?.some(pet => pet.name === target.name && pet.level === target.level));
+  const pet = pets.pets.find(pet => pet.name === target.name && pet.level === target.level);
+  const commands = trace.sent.filter(message => message.t === 'BattleCommand');
+  assert.ok(commands.some(message => message.kind === 'capture' && message.target === target.slot));
+  assert.ok(!commands.some(message => message.kind === 'attack' && message.target === target.slot));
+  await trace.evt('BattleEnd');
+  return {name:pet.name,level:pet.level,slot:pet.slot ?? 0,turn:caught.turn};
 }
 
 async function checkArchiveSharedCommands(page, trace, archive) {
@@ -998,7 +1039,10 @@ async function checkStwGuard(page, trace, def) {
   const guard = def.guard, [px,py] = guard.pixel, fee = guard.fee ?? 300;
   // Exact contiguous guard lines from the named legacy source, wrapped by a
   // map check and end to run the original fragment in an isolated account.
-  const source = guard.archiveDialog
+  const source = guard.archiveTrigger
+    ? [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,`人物方向 ${guard.direction}`,`对话 ${guard.archiveTrigger}`,
+        `对话框 ${guard.archiveWindow}`,`左按 ${px} ${py}`,`地图 ${guard.destination.floor}`,'结束'].join('\n')
+    : guard.archiveDialog
     ? [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,`人物方向 ${guard.direction}`,'对话 我要过去 9',
         '延迟 300','对话框','延迟 300',`左按 ${px} ${py}`,'延迟 300',`地图 ${guard.destination.floor}`,'结束'].join('\n')
     : [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,'延迟 1000',`人物方向 ${guard.direction}`,
@@ -1907,7 +1951,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, captureRun, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
@@ -1990,6 +2034,7 @@ async function runCase(id, opts) {
       const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
+        : def.kind === 'assistant-capture-level' ? ',vital=100,tgh=90,dex=400,charm=100'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
       const pointsSql = def.points === undefined ? '' : `,points=${def.points}`;
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${eventSql}${geyaEventSql}${petSql}${itemSql}${statsSql}${pointsSql} WHERE id=${Number(charId)}`]);
@@ -2032,6 +2077,13 @@ async function runCase(id, opts) {
         assert.ok(stwProgram);
       }
       turn = await checkAssaFightRound(page, trace, stwProgram);
+    } else if (def.kind === 'assistant-capture-level') {
+      captureRun = await checkNativeCaptureLevel(page,trace);
+      initialMoves = trace.sent.filter(message => message.t === 'Move').length;
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      await trace.evt('Pets', message => message.pets?.some(pet => pet.name === captureRun.name && pet.level === captureRun.level && (pet.slot ?? 0) === captureRun.slot));
+      captureRun.verifiedRelog = true;
     } else if (def.kind === 'assistant-loot-sale') {
       purchase = await checkAssistantLootSale(page,trace,def);
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
@@ -2996,7 +3048,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
+        : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'assistant-capture-level' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
         : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
@@ -3006,6 +3058,7 @@ async function runCase(id, opts) {
       ...(purchase ? {purchase} : {}),
       ...(petScript ? {petScript} : {}),
       ...(petBatch ? {petBatch} : {}),
+      ...(captureRun ? {capture:captureRun} : {}),
       ...(turn ? {turn} : {}),
       ...(mix ? {mix} : {}),
       ...(geya ? {geya} : {}),

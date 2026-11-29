@@ -5,6 +5,7 @@ const {scanStwScript} = require('./stw-script.ts');
 const examples = [
   ['地图 31705\n坐标 25 9\n延迟 500\n对话 芝麻番茄西瓜~~~~~开\n延迟 500\n对话框 你得到了\n延迟 500\n左按 259 316\n地图 31706\n结束', 31705, 25, 8, '你得到了我们的秘宝'],
   ['地图 40\n坐标 2 8\n人物方向 西\n对话 我要过去 9\n延迟 300\n对话框\n延迟 300\n左按 237 310\n延迟 300\n地图 31401\n结束', 40, 1, 8, '这里是通往萨伊那斯岛的海底通路。'],
+  ['地图 40\n坐标 1 9\n人物方向 北\n对话 芝麻番茄西瓜~~~~~开\n对话框 这里是通\n左按 237 316\n地图 31401\n结束', 40, 1, 8, '这里是通往萨伊那斯岛的海底通路。'],
   ['地图 30606\n坐标 28 9\n人物方向 东\n对话 我要进去 6\n对话框\n左按 237 311\n地图 30601\n结束', 30606, 29, 9, '呱呱呱呱呱？'],
 ];
 
@@ -32,6 +33,19 @@ test('guard dialogs remain blocked when the map, trigger, dialog or answer diffe
     source.replace('左按 259 316','左按 260 316'),
     source.replace('地图 31706','地图 31707'),
     source.replace('地图 31706','地图 31706\n错误跳转 目标\n标记 目标'),
+  ]) assert.equal(scanStwScript(changed).candidate, undefined, changed);
+});
+
+test('undersea dialog variant requires its exact position, trigger, and unconsumed result', () => {
+  const source = examples[2][0];
+  for (const changed of [
+    source.replace('地图 40', '地图 41'),
+    source.replace('坐标 1 9', '坐标 2 9'),
+    source.replace('人物方向 北', '人物方向 东'),
+    source.replace('对话框 这里是通', '对话框 其他'),
+    source.replace('左按 237 316', '左按 238 316'),
+    source.replace('地图 31401', '地图 31402'),
+    source.replace('地图 31401', '地图 31401\n错误跳转 目标\n标记 目标'),
   ]) assert.equal(scanStwScript(changed).candidate, undefined, changed);
 });
 

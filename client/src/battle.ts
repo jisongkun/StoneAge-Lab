@@ -1602,7 +1602,8 @@ export class BattleScreen {
     const cmd = smartChoose(s, {
       me: this.me, first: this.aiFirst, fighters: sf, inv: this.host.inventory().items, myAtk: this.host.myAtk(),
       pet: pet ? { name: pet.info.freeName || pet.info.name, atk: pet.info.atk, skills: pet.info.skills } : null,
-      capturePlace, noEscape: this.pvp || this.event, mem: this.host.aiMemory(),
+      capturePlace, captureAllowed: !this.pvp, petFull: this.petCount() >= 5,
+      noEscape: this.pvp || this.event, mem: this.host.aiMemory(),
     });
     this.aiKey = cmd.key; this.aiPetKey = cmd.petKey;
     this.aiFirst = false;

@@ -365,6 +365,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
   const dialogWarps = [
     {floor:"31705", point:"25,9", direction:undefined, say:"芝麻番茄西瓜~~~~~开", dialog:"你得到了", click:"259,316", destination:"31706", npc:"25,8", prompt:"你得到了我们的秘宝"},
     {floor:"40", point:"2,8", direction:"西", say:"我要过去 9", dialog:"", click:"237,310", destination:"31401", npc:"1,8", prompt:"这里是通往萨伊那斯岛的海底通路。"},
+    {floor:"40", point:"1,9", direction:"北", say:"芝麻番茄西瓜~~~~~开", dialog:"这里是通", click:"237,316", destination:"31401", npc:"1,8", prompt:"这里是通往萨伊那斯岛的海底通路。"},
     {floor:"30606", point:"28,9", direction:"东", say:"我要进去 6", dialog:"", click:"237,311", destination:"30601", npc:"29,9", prompt:"呱呱呱呱呱？"},
   ];
   for (const [index, match] of commands.entries()) {

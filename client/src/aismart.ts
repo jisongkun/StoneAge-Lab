@@ -34,6 +34,8 @@ export interface SmartContext {
   myAtk: number;
   pet: { name: string; atk: number; skills: PetSkill[] } | null;
   capturePlace: boolean;
+  captureAllowed?: boolean; // 决斗对手不能自动捕捉
+  petFull?: boolean;
   noEscape: boolean; // 头目 / 事件 / 决斗：原版的逃跑多半没用，不考虑逃跑
   mem: AiMemory;
 }
@@ -210,11 +212,12 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
     return v;
   };
   const captureName = simplified(s.captureName.trim()).toLowerCase();
-  const captureTarget = s.capture && c.capturePlace ? enemies.find((e) => e.level === 1
+  const capturing = s.capture && c.capturePlace && c.captureAllowed !== false;
+  const captureTarget = capturing && !c.petFull ? enemies.find((e) => e.level >= s.captureMinLevel && e.level <= s.captureMaxLevel && e.level <= meF.level + 5
     && (!captureName || simplified(e.name.trim()).toLowerCase() === captureName)
     && (s.captureMinHp === null || e.maxHp >= s.captureMinHp)
     && (s.captureMaxHp === null || e.maxHp <= s.captureMaxHp)) : undefined;
-  const protectedTarget = captureTarget && (captureName || s.captureMinHp !== null || s.captureMaxHp !== null) ? captureTarget : undefined;
+  const protectedTarget = captureTarget && (captureName || s.captureMinHp !== null || s.captureMaxHp !== null || s.captureMinLevel !== 1 || s.captureMaxLevel !== 1) ? captureTarget : undefined;
   const plans: Plan[] = [];
   for (const e of enemies) {
     if (captureTarget && e.slot === captureTarget.slot) continue;
@@ -247,9 +250,9 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
     if (lost) { send("escape", -1, -1, "打不过，逃跑"); out.pet = [-1, -1]; return out; }
   }
 
-  // 抓宠：只抓符合条件的 1 级宠物，没有就逃。
+  // 抓宠：只抓符合条件的宠物，没有或宠物栏满就逃；不能逃时正常战斗。
   if (!done && captureTarget) send("capture", captureTarget.slot, -1, `抓宠：${captureTarget.name}`);
-  else if (!done && s.capture && c.capturePlace && !c.noEscape) { send("escape", -1, -1, "没有符合条件的 1 级宠物，逃跑"); return out; }
+  else if (!done && capturing && !c.noEscape) { send("escape", -1, -1, c.petFull ? "宠物栏已满，逃跑" : "没有符合条件的宠物，逃跑"); return out; }
 
   // 固定的行动（设定的第一回合 / 之后每回合）：没有紧急的事时照做
   const bestEnemy = () => { const p = plans.filter((p) => p.kind === "attack").sort((a, b) => b.value - a.value)[0]; return p ? p.target : enemies[0]?.slot ?? -1; };
