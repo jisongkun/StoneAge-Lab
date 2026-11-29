@@ -159,6 +159,12 @@ const CASES = {
   'dream-cave': { title: '运行沙姆梦幻洞窟', alias: '沙姆梦幻洞窟', floor: 6000, x: 73, y: 56, level: 80, adult: true, kind: 'native-quest',
     rewards: [2606, 2605, 2604], consumed: [2603], quest: 19, guard: {name: '卡卡金宝', sprite: 100346}, battles: 3,
     arrival: {floor: 41, x: 33, y: 39}, relogFloor: 41, expected: /^沙姆梦幻洞窟已完成，获得/ },
+  'fire-warrior': { title: '运行火灵勇士', alias: '火灵勇士', floor: 7301, x: 38, y: 75, level: 140, kind: 'native-quest',
+    warpEvents: [4, 81, 110], rewards: [20176, 20177], consumed: [], quest: 41, guard: {name: '勇士团员', sprite: 101019}, battles: 1,
+    gate: {floor: 60336, x: 10, y: 13}, arrival: {floor: 60342, x: 8, y: 11}, relogFloor: 60313, expected: /^火灵勇士已完成，获得/ },
+  'salt-mine': { title: '运行盐矿任务', alias: '盐矿任务', floor: 7109, x: 14, y: 13, level: 91, kind: 'native-quest',
+    warpEvents: [81], bag: [[9, 2401, 1]], supplied: [2401], rewards: [20122], consumed: [2401], quest: 36, battles: 0,
+    relogFloor: 7109, expected: /^盐矿任务已完成，获得采盐证$/ },
   axe: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2416, resumeFloor: 1400, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   letter: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'resume', checkpoint: 2423, resumeFloor: 1300, reward: 2448, consumed: [2416, 2423], events: [3, 5], expected: '任务已完成，已收到亚姆亚姆的斧头' },
   battle: { title: '运行亚姆亚姆的斧头', floor: 1400, x: 70, y: 92, kind: 'battle' },
@@ -291,7 +297,8 @@ const CASES = {
 };
 const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
   'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder',
-  'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit', 'five-brothers', 'dream-cave'];
+  'forest-summit-jaja', 'fire-manor-teleporter', 'eden-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit', 'five-brothers', 'dream-cave',
+  'fire-warrior', 'salt-mine'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
@@ -2247,6 +2254,7 @@ async function runCase(id, opts) {
         (def.activeWarpEvent ? `,nowevent='${def.activeWarpEvent}'` : '');
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
+        : def.title === '运行火灵勇士' ? ',hp=6500,vital=1150,str=1200,tgh=850,dex=800'
         : def.kind === 'native-quest' ? ',hp=2000,vital=300,str=330,tgh=260,dex=180'
         : def.kind === 'assistant-capture-level' ? ',vital=100,tgh=90,dex=400,charm=100'
         : def.kind === 'fishing' || def.kind === 'bandit' || def.kind === 'assa-fight-round' || def.kind.startsWith('stw-auto-escape') || def.kind.startsWith('stw-guard-battle') ? ',vital=100,str=180,tgh=90,dex=67' : '';
@@ -3202,7 +3210,8 @@ async function runCase(id, opts) {
     } else if (def.kind === 'native-quest') {
       assert.ok(!(await trace.evt('QuestLog')).quests?.some(q => q.id === def.quest));
       const startBag = (await trace.evt('Inventory')).items ?? [];
-      assert.ok(!startBag.some(i => def.rewards.includes(i.id) || def.consumed.includes(i.id)));
+      assert.ok(!startBag.some(i => def.rewards.includes(i.id)));
+      assert.deepEqual(startBag.filter(i => def.consumed.includes(i.id)).map(i => i.id), def.supplied ?? []);
       if (def.pet) assert.ok(!(await trace.evt('Pets')).pets?.some(p => p.ext?.enemyId === def.pet));
       let controls = await beginNativeQuest(page, def);
       if (def.resumeAfter) {
@@ -3228,10 +3237,18 @@ async function runCase(id, opts) {
       await checkNativeQuestRewards(trace, def);
       const battles = trace.received.filter(m => m.t === 'BattleStart' && m.event);
       assert.equal(battles.length, def.battles);
-      assert.ok(battles.every(m => m.fighters.some(f => f.slot >= 10 && f.name === def.guard.name && f.sprite === def.guard.sprite)));
       assert.equal(trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').length, def.battles);
-      assert.equal(trace.received.filter(m => m.t === 'EnterFloor' && m.floor === def.arrival.floor && m.x === def.arrival.x && m.y === def.arrival.y).length, def.battles);
-      assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+      const landed = point => trace.received.filter(m => m.t === 'EnterFloor' && m.floor === point.floor && m.x === point.x && m.y === point.y);
+      if (def.battles) {
+        assert.ok(battles.every(m => m.fighters.some(f => f.slot >= 10 && f.name === def.guard.name && f.sprite === def.guard.sprite)));
+        assert.equal(landed(def.arrival).length, def.battles);
+        assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+      }
+      if (def.gate) {
+        const entries = landed(def.gate);
+        assert.equal(entries.length, 1);
+        assert.ok(trace.received.indexOf(entries[0]) < trace.received.indexOf(battles[0]));
+      }
       assert.ok(!trace.received.some(m => m.t === 'PosCorrect' || m.t === 'GmMenu'));
       assert.ok(!trace.sent.some(m => m.t === 'GmCommand'));
       const moves = trace.sent.filter(m => m.t === 'Move').length;
@@ -3242,7 +3259,7 @@ async function runCase(id, opts) {
       } else initialMoves = moves;
       assert.ok(initialMoves > 0);
       nativeQuest = { logId:def.quest, rewards:def.rewards, ...(def.pet ? {pet:def.pet} : {}),
-        ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), battles:def.battles, arrival:def.arrival };
+        ...(def.resumeAfter ? {resumedAfter:def.resumeAfter} : {}), battles:def.battles, arrival:def.arrival, gate:def.gate };
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       await checkNativeQuestRewards(trace, def);
@@ -3394,7 +3411,7 @@ async function runCase(id, opts) {
       encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
         : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
         : def.kind === 'bandit' ? 'three native NPC battles with original drops and no random encounters'
-        : def.kind === 'native-quest' ? 'native NPC battles with no random encounters'
+        : def.kind === 'native-quest' ? (def.battles ? 'native NPC battles with no random encounters' : 'no encounters required')
         : def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'assistant-capture-level' || def.kind.startsWith('stw-auto-escape') ? 'controlled first-step encounter'
         : def.nativeEncounter ? 'original encounter regions and normal rate' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),

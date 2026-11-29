@@ -34,6 +34,7 @@ class Element {
   }
   addEventListener(event: string, fn: () => void) { this.listeners[event] = fn; }
   dispatch(event: string) { if (!this.disabled) this.listeners[event]?.(); }
+  focus() { this.attributes.focused = "true"; }
   visible(): boolean { return !this.hidden && (!this.parent || this.parent.visible()); }
   all(): Element[] { return [this, ...this.children.flatMap(child => child.all())]; }
 }
@@ -88,9 +89,12 @@ test("finds full Five Brothers and Dream Cave tasks and requires an explicit dra
   const app = setup(undefined, id => opened.push(id));
   try {
     const search = app.find("搜索任务");
-    search.value = "五兄弟"; search.dispatch("input");
+    app.find("试运行").dispatch("click");
+    search.value = "捉奇格拉"; search.dispatch("input");
+    app.mounted.startPreset("five-brothers");
     assert.ok(app.titles().includes("五兄弟任务"));
     assert.ok(app.find("五兄弟奖励").children.some(option => option.textContent.includes("浦鲁德")));
+    assert.equal(app.find("五兄弟奖励").attributes.focused, "true");
     app.find("运行五兄弟任务").dispatch("click");
     assert.ok(app.root.all().some(element => element.visible() && element.textContent === "请先选择要领取的人龙"));
     app.find("查看攻略").dispatch("click");

@@ -16,7 +16,7 @@ test("4.0 fire and black tiger guides distinguish native gates and rewards from 
   const sources = tsv("client/knowledge/input/sources.tsv");
   for (const [id, clues] of [
     ["quest-mission-v40-001", ["91 级", "20173", "20174", "20201", "20204", "20175", "尚未端到端验证"]],
-    ["quest-mission-v40-002", ["101 级", "事件 110", "20176", "20177", "60337", "尚未端到端验证"]],
+    ["quest-mission-v40-002", ["101 级", "事件 110", "20176", "20177", "60337", "第 20 队", "重登仍在"]],
     ["quest-mission-v40-003", ["90 级", "20178", "20179", "20192", "20196", "1611", "778", "没有检查", "尚未端到端验证"]],
   ] as const) {
     const guide = guides.find((row) => row.id === id);

@@ -1,5 +1,5 @@
 import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
-import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
+import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, runQuestWarp, type QuestPort } from "./quest-runner.ts";
 import type { RoutePoint, S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
 import { runQuestTrial, type QuestTrial } from "./quest-trial.ts";
@@ -9,6 +9,8 @@ import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { fiveBrothersChoices, runFiveBrothers } from "./quest-five-brothers.ts";
 import { runDreamCave } from "./quest-dream-cave.ts";
+import { runFireWarrior, type FireWarriorHost } from "./quest-fire-warrior.ts";
+import { runSaltMine } from "./quest-salt-mine.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
@@ -55,11 +57,12 @@ const travelGoals = Object.fromEntries(
 
 type CookingPreset = keyof typeof cookingRecipes;
 type ArchivedCookingPreset = keyof typeof marinusCookingRecipes;
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | "five-brothers" | "dream-cave" | TravelPreset | CookingPreset;
+type NativeQuestPreset = "five-brothers" | "dream-cave" | "fire-warrior" | "salt-mine";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | TravelPreset | CookingPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
-const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave"]);
+const combatPresets = new Set<QuestPreset>(["lumber", "fishing", "bandit", "five-brothers", "dream-cave", "fire-warrior", "salt-mine"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | "five-brothers" | "dream-cave" | ArchivedCookingPreset>
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "geya-collect-shells" | "lumber" | "fishing" | "bandit" | NativeQuestPreset | ArchivedCookingPreset>
   | `marinus-kitchen-${number}` | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
 const isCookingPreset = (quest: QuestPreset): quest is CookingPreset => Object.hasOwn(cookingRecipes, quest);
 const isArchivedCookingPreset = (quest: CookingPreset): quest is ArchivedCookingPreset => Object.hasOwn(marinusCookingRecipes, quest);
@@ -148,6 +151,12 @@ export const runnableTasks = [
   { id: "dream-cave", title: "沙姆梦幻洞窟", action: "运行沙姆梦幻洞窟", name: "沙姆梦幻洞窟", category: "沙姆岛",
     aliases: ["梦幻洞窟", "梦见的仙人", "先见之光"], locations: ["奇努伊村", "沙姆岛"], rewards: ["梦幻装备", "空想装备"],
     summary: "单人，先完成成人礼，预留背包空间并准备战斗。领取先见之光，挑战守卫并向仙人交付。" },
+  { id: "fire-warrior", title: "火灵勇士", action: "运行火灵勇士", name: "火灵勇士", category: "伊甸大陆",
+    aliases: ["火城勇士", "弗烈顿勇士", "辛克莱尔"], locations: ["弗烈顿", "火山道场"], rewards: ["忠诚之心", "火魔法戒指3"],
+    summary: "单人，101 级起，先完成成人礼、金飞和火神祭。现服入口直达第 20 队，打赢后找国王和火精灵领奖。" },
+  { id: "salt-mine", title: "盐矿任务", action: "运行盐矿任务", name: "盐矿任务", category: "伊甸大陆",
+    aliases: ["采盐证", "岩盐", "盐矿许可证"], locations: ["地城", "伊甸园", "盐矿"], rewards: ["采盐证"],
+    summary: "单人，91 级起，先完成金飞并准备一份哈罗山香草。往返沙尔特与比兹，交付香草后领取采盐证。" },
   { id: "jaja-tamtam", title: "加加村到塔姆塔姆村", action: "运行加加村到塔姆塔姆村", name: "加加村到塔姆塔姆村", category: "南岛",
     aliases: ["加加到塔姆塔姆村"], locations: ["加加村", "加鲁卡", "塔姆塔姆村"], rewards: [],
     summary: "从加加村经加鲁卡到塔姆塔姆村（77,77）。可从途中接续。" },
@@ -550,6 +559,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     const dragon = selection === "five-brothers" ? fiveBrothersChoices.find(choice => choice.name === dragonChoice.value) : undefined;
     if (selection === "five-brothers" && !dragon) {
       status.textContent = "请先选择要领取的人龙";
+      wanted = "";
+      search.value = names[selection];
+      page = 0;
+      render();
+      dragonChoice.focus();
       return;
     }
     const controller = new AbortController();
@@ -743,19 +757,30 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
             }, controller.signal);
             status.textContent = `强盗洞窟已完成，获得${simplified(reward.name)}`;
           } else {
-            const native: NativeQuestHost = {
+            const native: FireWarriorHost = {
               quests: () => host.adultState()?.quests ?? [],
               available: host.availableQuests,
               level: () => host.adultState()?.level ?? null,
               view: () => port.view(), verify, notice, fight: fights.fight,
               async goto(point) { await visit("", [point], checkTravel); return port; },
+              async warp(enter, destination) {
+                await retryQuestRouteAfterBattle(async () => {
+                  checkTravel();
+                  await runQuestWarp(enter, destination, port, controller.signal);
+                }, port, controller.signal);
+                port = open();
+                activePort = port;
+                return port;
+              },
             };
             if (dragon) {
               const reward = await runFiveBrothers(native, dragon.name, controller.signal);
               status.textContent = `五兄弟任务已完成，获得${simplified(reward.pet.name)}和${simplified(reward.item.name)}`;
             } else {
-              const rewards = await runDreamCave(native, controller.signal);
-              status.textContent = `沙姆梦幻洞窟已完成，获得${rewards.map(reward => simplified(reward.name)).join("、")}`;
+              const rewards = quest === "fire-warrior" ? await runFireWarrior(native, controller.signal)
+                : quest === "salt-mine" ? [await runSaltMine(native, controller.signal)]
+                : await runDreamCave(native, controller.signal);
+              status.textContent = `${names[quest]}已完成，获得${rewards.map(reward => simplified(reward.name)).join("、")}`;
             }
           }
         } finally { fights.stop(); }

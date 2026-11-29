@@ -1113,3 +1113,14 @@ export async function runQuestRoute(segments: readonly RouteSegment[], origin: R
     }
   } finally { port.stop(); }
 }
+
+/** Step onto a native conditional gate after the quest has reached its approach. */
+export async function runQuestWarp(enter: RoutePoint, to: RoutePoint, port: QuestPort, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  const current = port.view();
+  if (!current || current.dialog || current.shop || current.moving || current.fighting) throw new Error("请等待角色停下并关闭窗口");
+  const { floor, x, y } = current;
+  if (enter.floor !== floor || Math.max(Math.abs(enter.x - x), Math.abs(enter.y - y)) !== 1) throw new Error("请先到达传送点相邻位置");
+  const from = { floor, x, y };
+  await runQuestRoute([{ kind: "warp", from, enter, to }], from, port, signal);
+}

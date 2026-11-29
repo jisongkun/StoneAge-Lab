@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { runQuestRoute, type QuestView, type QuestPort } from "../src/quest-runner.ts";
+import * as questRunner from "../src/quest-runner.ts";
 import type { RouteSegment } from "../src/proto.gen.ts";
 
 const p = (floor:number,x:number,y:number) => ({floor,x,y});
@@ -33,6 +34,23 @@ await assert.rejects(runQuestRoute([warp,walk],p(1,0,0),misplaced.port,new Abort
 const noFloorEvent=fixture();
 noFloorEvent.port.walk=()=>{noFloorEvent.set({...noFloorEvent.current(),x:4});return "started";};
 await assert.rejects(runQuestRoute([warp,walk],p(1,0,0),noFloorEvent.port,new AbortController().signal),/位置/);
+
+const conditional = fixture();
+conditional.set({...conditional.current(),floor:60337,x:11,y:9});
+const gate = p(60337,11,8), landing = p(60336,10,13);
+let gateSteps = 0;
+conditional.port.walk = (x, y, direct) => {
+  gateSteps++;
+  assert.deepEqual([x, y, direct],[gate.x, gate.y, true]);
+  conditional.set({...conditional.current(),...landing,floorRevision:1});
+  return "started";
+};
+await assert.rejects(questRunner.runQuestWarp(p(60337,11,7), landing, conditional.port, new AbortController().signal), /相邻/);
+assert.equal(gateSteps, 0);
+await questRunner.runQuestWarp(gate, landing, conditional.port, new AbortController().signal);
+assert.equal(gateSteps, 1);
+assert.equal(conditional.current().floor, 60336);
+
 const moving=fixture();
 moving.port.walk=()=>"loading";
 const stop=new AbortController();

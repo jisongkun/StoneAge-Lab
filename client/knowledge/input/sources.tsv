@@ -732,7 +732,7 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服配置	火神祭 NPC 出生点	repo:/gamedata/npc/eden3/offer/offer.create	quest-mission-v40-001	needs-check	位置来自静态配置，普通角色全程尚未验证。
 本服配置	德夫接取、交肉和奖励	repo:/gamedata/npc/eden3/offer/druve	quest-mission-v40-001	needs-check	静态条件与奖励，普通角色交付尚未验证。
 本服配置	拉法特火把与祭品对话	repo:/gamedata/npc/eden3/offer/larfart	quest-mission-v40-001	needs-check	火把时限是 NPC 对话，实际计时与换发尚未验证。
-本服配置	火灵勇士 NPC 出生点	repo:/gamedata/npc/eden3/warrior/warrior.create	quest-mission-v40-002	needs-check	位置和第 20 队来自静态配置，完整路线未验证。
+本服配置	火灵勇士 NPC 出生点	repo:/gamedata/npc/eden3/warrior/warrior.create	quest-mission-v40-002	needs-check	现服普通角色已接取、挑战第 20 队并领取两件奖励。历史第 1 至 19 队仍未验证。
 本服配置	辛克莱尔接取条件	repo:/gamedata/npc/eden3/warrior/zingclear	quest-mission-v40-002	needs-check	静态任务条件未端到端验证。
 本服配置	国王与忠诚之心	repo:/gamedata/npc/eden3/warrior/hokenhow	quest-mission-v40-002	needs-check	奖励与补领来自静态配置。
 本服配置	火精灵戒指	repo:/gamedata/npc/eden3/warrior/saramanda	quest-mission-v40-002	needs-check	领取条件来自静态配置。
@@ -756,14 +756,16 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服及历史情报	古瓜事件 NPC 配置	repo:/gamedata/npc/add80/eden2/fight.create	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
 本服及历史情报	古瓜材料与任务配置	repo:/gamedata/npc/add80/eden2/fight/fight-kuga	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
 本服及历史情报	英嘉任务配置	repo:/gamedata/npc/add80/eden2/fight/fight-engua	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
-本服及历史情报	盐矿 NPC 配置	repo:/gamedata/npc/add80/eden2/salt/salt.create	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
-本服及历史情报	沙尔特采盐证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_01	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	盐矿 NPC 配置	repo:/gamedata/npc/add80/eden2/salt/salt.create	quest-mission-v30-008	needs-check	普通角色实测往返比兹和沙尔特、交药并领奖。
+本服及历史情报	沙尔特采盐证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_01	quest-mission-v30-008	needs-check	普通角色实测交换香草 2401 与采盐证 20122，重登仍在；补领仍待实测。
 本服及历史情报	盐矿守卫配置	repo:/gamedata/npc/add80/eden2/salt/salt86_03	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
 本服及历史情报	盐商伙计兑换配置	repo:/gamedata/npc/add80/eden2/salt/salt86_04	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
 本服配置	古瓜交付及战士铠配置	repo:/gamedata/npc/add80/eden2/fight/fight-hans	quest-mission-v30-002	needs-check	静态配置，不代表普通角色完整路线已验证。
 本服配置	古瓜交付及战士枪配置	repo:/gamedata/npc/add80/eden2/fight/fight-carf	quest-mission-v30-002	needs-check	静态配置，不代表普通角色完整路线已验证。
-本服配置	盐商事件与收证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_02	quest-mission-v30-008	needs-check	静态配置，完整交付尚未验证。
+本服配置	盐商事件与收证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_02	quest-mission-v30-008	needs-check	普通角色实测比兹完成事件 86；收回采盐证分支尚未验证。
 本服配置	岩盐与战士团物品表	repo:/gamedata/item/itemset6.txt	quest-mission-v30-002,quest-mission-v30-008	needs-check	物品表标价不能替代 NPC 实际兑换配置。
 本地资料	梦幻洞窟老人接取	repo:/gamedata/npc/seimu/event/event01_1	quest-mission-v182-031	ready	普通角色实测成人礼后三轮均可接取。
 本地资料	梦幻洞窟仙人三轮交付	repo:/gamedata/npc/seimu/event/event01_2	quest-mission-v182-031	ready	普通角色实测三件装备及事件 34 完成并重登。
 本地资料	梦幻洞窟战斗守卫	repo:/gamedata/npc/400/sb_mugen.create	quest-mission-v182-031	ready	普通角色实测地图 41 的卡卡金宝战及胜利落点。
+本服配置	火灵勇士有效入口	repo:/gamedata/npc/eden3/warrior/warppoint.arg	quest-mission-v40-002	ready	隔离普通角色实测 (11,8) 直达第 20 队。
+本服配置	国王与火精灵奖励	repo:/gamedata/npc/eden3/warrior/hokenhow	quest-mission-v40-002	ready	实测取得 20176，并在沙拉曼达处获得 20177；重登确认。
