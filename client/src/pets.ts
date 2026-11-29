@@ -381,7 +381,7 @@ export class PetWindow {
   private openRename() {
     const x = this.wx + 22, y = 4 + 280 + 56 + 25;
     const box = new InputBox(this.host.canvas, x, y, PET_NAME_LEN * 7 + 14, 16, { maxLength: PET_NAME_LEN });
-    // 输入框的按键不往下传（Enter 会打开聊天、Esc 会开系统窗口）
+    // 输入框处理自己的按键。
     box.el.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.ctrlKey && ["s", "i", "m", "p"].includes(e.key.toLowerCase())) e.preventDefault(); // 不让浏览器"保存网页""打印"

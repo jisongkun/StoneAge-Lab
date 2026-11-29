@@ -237,33 +237,32 @@ export class FamilyWindow {
     ui.text(x + (128 - measure(st.name)) / 2, y + 30, st.name, FONT.GREEN);
     const boss = st.duty === DUTY.LEADER || st.duty === DUTY.ELDER;
     const items: [string, boolean, string][] = [[" 家族资料 ", true, "查看家族详细资料。"], [" 族长功能 ", boss, "族长专用功能。"],
-      ["家族布告栏", true, "使用家族布告栏功能。"], [" 关闭广播 ", boss, "关闭族长广播功能。"]];
+      ["家族布告栏", true, "使用家族布告栏功能。"]];
     items.forEach(([label, ok, tip], k) => {
       const id = `fm-menu${k}`;
       if (ui.text(x + 25, y + 65 + 36 * k, label, ok ? FONT.WHITE : FONT.GRAY, ok ? id : undefined)) {
         if (k === 0) { this.close(); this.host.send("S|D2"); }
         else if (k === 1) this.show("leader");
-        else if (k === 2) { this.close(); this.host.send("D"); }
-        else { this.host.send("C|J|-1"); this.host.send("S|SELF"); }
+        else { this.close(); this.host.send("D"); }
       }
       if (ui.hovered(id)) ui.bottomLine = tip;
     });
     if (ui.button(CG.CLOSE, x + 65, y + 213, "fm-menu-close")) this.close();
-    if (ui.hovered("fm-menu-close")) ui.bottomLine = "离开聊天频道选单。";
+    if (ui.hovered("fm-menu-close")) ui.bottomLine = "关闭家族菜单。";
   }
 
   private drawLeader(rects: [number, number, number, number][]) {
-    const ui = this.host.ui, x = 160, y = 30, st = this.status, leader = st.duty === DUTY.LEADER;
+    const ui = this.host.ui, x = 160, y = 30, leader = this.status.duty === DUTY.LEADER;
     ui.window(x, y, 2, 5, "fm-leader");
     rects.push([x, y, x + 128, y + 240]);
     const items: [string, string | null, string][] = leader
-      ? [["  族长广播  ", "C|J|5", "族长对全星系的族员广播。"], ["家族成员管理", "L|F|1", "家族成员列表。"],
+      ? [["家族成员管理", "L|F|1", "家族成员列表。"],
         [" 家族邀请函 ", "L|L|1", "制作家族参观邀请函。"], ["  族长让位  ", "L|CHANGE|L", "族长让位。"]]
-      : [["  族长广播  ", null, "族长对全星系的族员广播。"], ["家族成员管理", "L|F|1", "家族成员列表。"],
+      : [["家族成员管理", "L|F|1", "家族成员列表。"],
         [" 家族邀请函 ", "L|L|1", "制作家族参观邀请函。"], [" 学习同意书 ", "L|L|2", "制作学习骑乘同意书。"], ["  族长让位  ", null, "族长让位。"]];
     items.forEach(([label, cmd, tip], k) => {
       const id = `fm-lead${k}`;
-      const color = !cmd ? FONT.GRAY : k === 0 && st.channel === 5 ? FONT.YELLOW : FONT.WHITE;
+      const color = cmd ? FONT.WHITE : FONT.GRAY;
       if (ui.text(x + 22, y + 65 + 36 * k, label, color, cmd ? id : undefined) && cmd) {
         this.close();
         this.host.send(cmd);

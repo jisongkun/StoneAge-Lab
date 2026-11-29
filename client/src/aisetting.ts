@@ -168,7 +168,7 @@ export class AiWindow {
     ry += this.toggleRow(x, ry, "ai-auto", "自动战斗", this.host.autoBattle(),
       "战斗时照这里的设定自动下指令；地图上按 PageUp / PageDown 也能切换。", () => this.host.toggleAuto());
     ry += this.toggleRow(x, ry, "ai-quick", "快速战斗", this.host.quickBattle(),
-      "遇敌不进战斗画面、不播动画，照这里的设定自动打完直接回地图（经验写在聊天栏）。", () => this.host.toggleQuick());
+      "遇敌不进战斗画面、不播动画，照这里的设定自动打完直接回地图（经验显示在系统提示区）。", () => this.host.toggleQuick());
     ry += this.toggleRow(x, ry, "ai-enc", "自动遇敌", this.host.autoEncount(),
       "按遇敌页的方向和距离来回走；手动移动、换地图或耐久力太低就停。", () => this.host.setAutoEncount(!this.host.autoEncount()));
     ry += this.row(x, ry, "ai-heal", "补血时机", `耐久力低于 ${s.healAt}％`,

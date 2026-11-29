@@ -25,6 +25,10 @@ function build(rel) {
 }
 
 build("main.ts");
+build("companion.ts");
+const companionPage = fileURLToPath(new URL("companion.html", import.meta.url));
+writeFileSync(join(out, "companion.html"), readFileSync(companionPage, "utf8")
+  .replace('src="/dist/companion.js"', `src="/dist/companion.js?v=${version}"`));
 const htmlPath = join(dirname(fileURLToPath(import.meta.url)), "index.html");
 const escapeHTML = text => text.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const title = "石器时代 H5" + (process.env.RELEASE_VERSION ? ` · ${escapeHTML(process.env.RELEASE_VERSION)}` : "");

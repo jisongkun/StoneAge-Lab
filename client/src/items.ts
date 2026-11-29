@@ -67,7 +67,7 @@ const BAG_PER_PAGE = 15;
 const EQUIP_POS: [number, number][] = [
   [87, 33], [87, 84], [37, 132], [137, 33], [37, 33], [87, 132], [137, 84], [137, 132], [37, 84],
 ];
-const EQUIP_NAME = ["头", "身体", "武器", "饰品", "饰品", "腰带", "盾", "鞋", "手套"];
+export const EQUIP_NAME = ["头", "身体", "武器", "饰品", "饰品", "腰带", "盾", "鞋", "手套"];
 
 // 宠物身上 7 格（PET_HEAD 头、翼、牙、身体、背、爪、脚）的位置（InitItem 的 bPetItemFlag，相对窗口左上角）与能装 / 不能装的底图
 const PET_ITEM_SLOTS = 7;

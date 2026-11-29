@@ -7,8 +7,9 @@
 <style>
   :root {
     color-scheme: dark;
-    --game-width: min(100vw, calc(100vh * 4 / 3));
-    --game-width: min(100vw, calc(100dvh * 4 / 3));
+    --toolbar-height: calc(55px + env(safe-area-inset-bottom));
+    --game-height: calc(100vh - var(--toolbar-height));
+    --game-height: calc(100dvh - var(--toolbar-height));
     --assistant-bg: #151b17;
     --assistant-card: #1c251e;
     --assistant-line: #354139;
@@ -17,18 +18,72 @@
     --assistant-muted: #a9b3a9;
   }
   html, body { margin: 0; height: 100%; }
-  body { background: #000; color: var(--assistant-text); font: 14px/1.45 system-ui, sans-serif; overflow: hidden; }
+  body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100vh;
+    height: 100dvh;
+    background: #000;
+    color: var(--assistant-text);
+    font: 14px/1.45 system-ui, sans-serif;
+    overflow: hidden;
+  }
   button { font: inherit; }
   button:focus-visible, #view:focus-visible { outline: 2px solid var(--assistant-accent); outline-offset: -2px; }
   [hidden] { display: none !important; }
-  .workspace { display: flex; justify-content: center; height: 100vh; height: 100dvh; }
+  .workspace {
+    --game-width: min(100vw, calc(var(--game-height) * 4 / 3));
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    justify-content: center;
+  }
+  @supports (height: 1cqh) {
+    .workspace { container-type: size; --game-height: 100cqh; }
+  }
   .workspace.assistant-docked { justify-content: flex-start; }
+  .workspace.assistant-stacked {
+    --game-width: min(100vw, calc(var(--game-height) * .56 * 4 / 3));
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
   .play-area { display: grid; place-items: center; width: var(--game-width); flex: none; }
   /* 显示尺寸跟窗口变化。画布的 800×600 逻辑坐标由 ui.ts 和 renderer.ts 换算。 */
   .stage { position: relative; width: 100%; }
   .stage canvas { display: block; width: 100%; aspect-ratio: 4 / 3; }
   #view { touch-action: manipulation; }
   #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .game-toolbar {
+    padding: 5px max(6px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    border-block-start: 1px solid var(--assistant-line);
+    background: var(--assistant-bg);
+  }
+  .game-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .game-toolbar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+    color: var(--assistant-accent);
+    background: var(--assistant-card);
+    border: 1px solid #526051;
+    border-radius: 7px;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .game-toolbar button:active { background: #455440; }
+  .game-toolbar button:disabled { color: var(--assistant-muted); cursor: default; }
+  #game-fullscreen-status { margin: 4px 0 0; text-align: center; color: var(--assistant-accent); }
+  #game-fullscreen-status:empty { display: none; }
+
   #hud { position: fixed; left: 4px; bottom: 2px; z-index: 10; color: #d0d2da; font-size: 12px; line-height: 16px; white-space: pre;
     background: rgba(0, 0, 0, 0.72); padding: 2px 6px; border-radius: 3px; pointer-events: none; }
   #hud:empty { display: none; }
@@ -43,8 +98,8 @@
     border-inline-start: 1px solid var(--assistant-line);
     background: var(--assistant-bg);
   }
-  .workspace:not(.assistant-docked) .assistant {
-    position: fixed;
+  .workspace:not(.assistant-docked):not(.assistant-stacked) .assistant {
+    position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
     z-index: 3;
@@ -52,6 +107,15 @@
     box-sizing: border-box;
     box-shadow: -14px 0 36px #0009;
   }
+  .workspace.assistant-stacked .assistant {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    border-inline-start: 0;
+  }
+  .workspace.assistant-stacked .assistant-heading { padding-block: 8px; }
+  .workspace.assistant-stacked .assistant-heading,
+  .workspace.assistant-stacked .assistant-tabs { flex: none; }
   .assistant-heading {
     padding: 17px var(--assistant-pad) 16px;
     display: flex;
@@ -77,27 +141,6 @@
   .assistant-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: #ac9b81; vertical-align: 1px; }
   .assistant-status[data-state="map"]::before { background: #92c79b; }
   .assistant-status[data-state="battle"]::before { background: #e4ac76; }
-  .assistant-close, .assistant-open {
-    display: grid;
-    place-items: center;
-    min-width: 44px;
-    min-height: 44px;
-    color: var(--assistant-accent);
-    background: var(--assistant-card);
-    border: 1px solid #526051;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .assistant-close { margin-inline-start: auto; flex: none; font-size: 20px; }
-  .assistant-open {
-    position: fixed;
-    inset-block-end: max(8px, env(safe-area-inset-bottom));
-    inset-inline-end: max(8px, env(safe-area-inset-right));
-    z-index: 2;
-    padding-inline: 11px;
-    font-size: 13px;
-    font-weight: 700;
-  }
   .assistant-tabs {
     display: flex;
     overflow-x: auto;
@@ -196,28 +239,41 @@
   .assistant-tool summary { cursor: pointer; color: var(--assistant-accent); }
   .assistant-tool details input[type="number"] { width: 6em; }
   .assistant-tool-rows { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; color: var(--assistant-muted); }
-  .assistant-tool-chat { max-height: 176px; overflow: auto; overscroll-behavior: contain; }
-  .assistant-tool-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 5px; }
-  .assistant-tool-chat-form select { grid-column: 1 / -1; }
-  .assistant-tool-chat-form input { min-width: 0; }
   .assistant-tool-button { justify-self: start; min-height: 32px; font-size: 12px; }
   .assistant-tool-message { color: var(--assistant-accent); }
   .assistant-tool-message:empty { display: none; }
+  .gamepad-settings > summary, .gamepad-settings details > summary { cursor: pointer; color: var(--assistant-accent); }
+  .gamepad-settings .assistant-actions { margin-block: 8px; }
+  .gamepad-settings .assistant-actions button { min-width: 0; }
+  .gamepad-binding { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 5px; align-items: center; margin-block: 4px; }
+  .gamepad-binding select { width: 100%; padding-inline: 4px; }
+  .gamepad-settings [data-gamepad-groups] > details { border-block-start: 1px solid var(--assistant-line); padding: 6px 0; }
   .assistant-tool-check { display: flex; align-items: flex-start; gap: 5px; cursor: pointer; }
   .assistant-tool-check input { flex: none; margin: 2px 0 0; accent-color: #d2ba83; }
   .assistant-copy-source { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   @media (max-width: 360px) {
-    .workspace:not(.assistant-docked) .assistant { width: 100vw; }
+    .workspace:not(.assistant-docked):not(.assistant-stacked) .assistant { width: 100vw; }
     .assistant-tabs { margin-inline: 4px; }
   }
-  @media (pointer: coarse) {
-    .assistant-button, .assistant-switch, .assistant-tool-button { min-height: 44px; }
+  @media (min-width: 1100px) and (orientation: landscape) and (any-pointer: coarse) {
+    .workspace.assistant-docked { --game-width: min(calc(100vw - 240px), calc(var(--game-height) * 4 / 3)); }
+  }
+  @media (any-pointer: coarse) {
+    #view { touch-action: none; }
+    .assistant button {
+      min-width: 44px;
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+    .assistant input, .assistant textarea, .assistant select { min-height: 44px; font-size: 16px; }
+    .assistant input[type="checkbox"], .assistant input[type="radio"] { min-height: auto; }
+    .assistant-tool summary, .assistant-tool-check, .gamepad-settings summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; }
   }
 </style>
 </head>
 <body>
 <main class="workspace">
-  <div class="play-area" aria-label="游戏画面">
+  <div id="play-area" class="play-area" aria-label="游戏画面">
     <div class="stage">
       <canvas id="view" width="800" height="600" tabindex="0" aria-label="石器时代游戏画面"></canvas>
       <canvas id="overlay" width="800" height="600" aria-hidden="true"></canvas>
@@ -230,7 +286,6 @@
         <h1 id="assistant-title">助手</h1>
         <p id="assistant-status" class="assistant-status" role="status">正在加载游戏</p>
       </div>
-      <button id="assistant-close" class="assistant-close" type="button" aria-label="关闭助手" hidden>×</button>
     </header>
     <div class="assistant-tabs" role="tablist" aria-label="助手工具">
       <button id="assistant-tab-character" role="tab" type="button" aria-controls="assistant-character" aria-selected="true">角色</button>
@@ -242,6 +297,10 @@
     <div class="assistant-scroll">
       <section id="assistant-character" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-character" tabindex="0">
         <div id="assistant-character-data"></div>
+        <div class="assistant-actions" role="group" aria-label="游戏操作">
+          <button class="assistant-button" data-assistant-action="map" type="button" disabled>地图</button>
+          <button class="assistant-button" data-assistant-action="pickUp" type="button" disabled>拾取附近</button>
+        </div>
         <section class="assistant-section" aria-labelledby="assistant-battle-label">
           <h2 id="assistant-battle-label" class="assistant-section-title">战斗操作</h2>
           <button class="assistant-switch" data-assistant-action="encounter" type="button" aria-pressed="false" disabled>自动遇敌 <span class="switch-value" aria-hidden="true">关</span></button>
@@ -256,6 +315,17 @@
             <button class="assistant-button" data-assistant-action="gameSettings" type="button" disabled>游戏设置</button>
           </div>
           <button class="assistant-switch" data-assistant-action="sound" type="button" aria-pressed="true">游戏声音 <span class="switch-value" aria-hidden="true">开</span></button>
+          <details id="gamepad-settings" class="assistant-card gamepad-settings">
+            <summary>手柄映射</summary>
+            <p class="assistant-empty">方向键或左摇杆移动。下方按钮默认拾取附近物品。</p>
+            <div class="assistant-actions">
+              <button class="assistant-button" type="button" data-gamepad-reset>恢复默认</button>
+              <button class="assistant-button" type="button" data-gamepad-play>返回游戏</button>
+            </div>
+            <p class="assistant-tool-message" role="status"></p>
+            <button class="assistant-tool-button" type="button" data-gamepad-cancel hidden>取消绑定</button>
+            <div data-gamepad-groups></div>
+          </details>
         </section>
       </section>
       <section id="assistant-pets" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-pets" tabindex="0" hidden>
@@ -267,8 +337,16 @@
       <section id="assistant-records" class="assistant-pane" role="tabpanel" aria-labelledby="assistant-tab-records" tabindex="0" hidden></section>
     </div>
   </aside>
-  <button id="assistant-open" class="assistant-open" type="button" aria-label="打开助手" aria-controls="assistant" aria-expanded="false" hidden>助手</button>
 </main>
+<div class="game-toolbar">
+  <div class="game-toolbar-actions" role="group" aria-label="游戏工具">
+    <button id="game-fullscreen" type="button">全屏</button>
+    <button id="assistant-open" type="button" aria-label="打开助手" aria-controls="assistant" aria-expanded="false" hidden>助手</button>
+    <button id="assistant-close" type="button" aria-controls="assistant" hidden>关闭助手</button>
+    <button id="assistant-swap" type="button" aria-controls="play-area assistant" hidden>游戏移到下方</button>
+  </div>
+  <p id="game-fullscreen-status" role="status"></p>
+</div>
 <div id="hud"></div>
 <script type="module" src="dist/main.js?v=mx0s271k"></script>
 </body>

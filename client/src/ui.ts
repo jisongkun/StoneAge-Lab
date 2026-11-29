@@ -36,12 +36,46 @@ export interface Pic { canvas: HTMLCanvasElement; x: number; y: number; }
 export class Mouse {
   x = -1; y = -1; down = false; clicked = false; rightClicked = false;
   downAt = 0; // 左键按下的时刻（原版 mouseLeftPushTime 用）
+  private touchTap = false;
+
+  finishFrame() {
+    this.clicked = this.rightClicked = false;
+    if (this.touchTap) this.x = this.y = -1;
+    this.touchTap = false;
+  }
+
   attach(canvas: HTMLCanvasElement) {
     const pos = (e: MouseEvent) => {
       const r = canvas.getBoundingClientRect(); // 画布的像素数跟着显示大小变（fitView），滑鼠要换算成 800×600 的逻辑座标
       this.x = (e.clientX - r.left) * (800 / r.width);
       this.y = (e.clientY - r.top) * (600 / r.height);
     };
+    let contact: { id: number; x: number; y: number; dragged: boolean } | null = null;
+    const moved = (e: PointerEvent, start: { x: number; y: number }) =>
+      Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      e.preventDefault(); // Prevent the same tap from generating a compatibility mousedown.
+      if (contact) return;
+      contact = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (contact?.id === e.pointerId && moved(e, contact)) contact.dragged = true;
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      if (contact?.id !== e.pointerId) return;
+      const start = contact;
+      contact = null;
+      if (start.dragged || moved(e, start)) return;
+      pos(e);
+      if (this.x < 0 || this.x >= 800 || this.y < 0 || this.y >= 600) return;
+      this.touchTap = this.clicked = true;
+    });
+    const cancel = (e: PointerEvent) => { if (contact?.id === e.pointerId) contact = null; };
+    canvas.addEventListener("pointercancel", cancel);
+    canvas.addEventListener("lostpointercapture", cancel);
+    addEventListener("blur", () => { contact = null; this.down = false; });
     canvas.addEventListener("mousemove", pos);
     canvas.addEventListener("mousedown", (e) => {
       pos(e);
@@ -96,12 +130,11 @@ export class Ui {
 
   /** 帧末：算出鼠标下最上层的元素，供下一帧判定悬停与点击 */
   end() {
+    this.mouse.finishFrame();
     this.hot = this.hitAt(this.mouse.x, this.mouse.y);
     if (this.bottomLine) this.text(8, this.bottomLineY, this.bottomLine, FONT.WHITE);
     this.bottomLineY = 580;
     if (this.debug) for (const h of this.hits) if (h.id !== "modal-block") this.box(h.x1, h.y1, h.x2, h.y2, "#ff00ff", false);
-    this.mouse.clicked = false;
-    this.mouse.rightClicked = false;
   }
 
   hovered(id: string) { return this.hot === id; }

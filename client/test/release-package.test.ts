@@ -37,7 +37,7 @@ test("release workflow produces an offline archive with matching version and kno
   const temp = mkdtempSync(join(tmpdir(), "stoneage-release-"));
   try {
     for (const path of ["client/src", "client/knowledge"]) cpSync(join(root, path), join(temp, path), { recursive: true });
-    for (const path of ["client/build.mjs", "client/index.html", "config.yaml", "README.md"]) {
+    for (const path of ["client/build.mjs", "client/index.html", "client/companion.html", "config.yaml", "README.md"]) {
       mkdirSync(join(temp, path, ".."), { recursive: true });
       cpSync(join(root, path), join(temp, path));
     }
@@ -52,7 +52,7 @@ test("release workflow produces an offline archive with matching version and kno
     const unpack = join(temp, "unpacked");
     execFileSync("unzip", ["-q", join(temp, "dist/saserver-v1.2.3-linux-amd64.zip"), "-d", unpack]);
     const client = join(unpack, "saserver-v1.2.3-linux-amd64/client");
-    const required = ["index.html", "dist/main.js", "release.json", "knowledge/catalog.json", "knowledge/coverage.json"];
+    const required = ["index.html", "dist/main.js", "dist/companion.html", "dist/companion.js", "release.json", "knowledge/catalog.json", "knowledge/coverage.json"];
     assert.deepEqual(required.filter(path => !existsSync(join(client, path))), [], "archive must include offline files");
     assert.match(readFileSync(join(client, "index.html"), "utf8"), /<title>石器时代 H5 · v1\.2\.3<\/title>/);
     assert.deepEqual(JSON.parse(readFileSync(join(client, "release.json"), "utf8")), {
@@ -82,7 +82,7 @@ test("release version is escaped in the game title without changing its manifest
   const temp = mkdtempSync(join(tmpdir(), "stoneage-release-title-"));
   try {
     for (const path of ["client/src", "client/knowledge"]) cpSync(join(root, path), join(temp, path), { recursive: true });
-    for (const path of ["client/build.mjs", "client/index.html"]) cpSync(join(root, path), join(temp, path));
+    for (const path of ["client/build.mjs", "client/index.html", "client/companion.html"]) cpSync(join(root, path), join(temp, path));
     const release = `v1</title><script>alert("x")</script>&'`;
     execFileSync(process.execPath, ["client/build.mjs"], { cwd: temp, env: { ...process.env, RELEASE_VERSION: release, RELEASE_COMMIT: "abc1234" }, stdio: "pipe" });
     const html = readFileSync(join(temp, "client/index.html"), "utf8");

@@ -12,7 +12,7 @@ import { runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
 import type { S2CPetSkillResult } from "./proto.gen.ts";
-import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
+import { friendshipQuest, mountQuestPanel, runnableTasks } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
 import { herbQuestComplete } from "./quest-herb.ts";
 import { Sound, setSfx } from "./audio.ts";
@@ -24,7 +24,12 @@ import { LineScreen, CharSelectScreen, LoginScreen, type App, type Screen, CG } 
 import { FONT, FONT_FAMILY, FONT_SIZE, InputBox, Mouse, Ui, drawOverlay, fitOverlay, fitView, measure } from "./ui.ts";
 import { FONT_PAL, Menus, saveSettings, settings } from "./menus.ts";
 import { ACTION_KEYS } from "./actions.ts";
-import { ETC, FieldPanel } from "./fieldpanel.ts";
+import { GamepadShortcuts, MIND_SHORTCUTS } from "./gamepad.ts";
+import { mountGamepadSettings } from "./gamepad-settings.ts";
+import { mountFullscreen } from "./fullscreen.ts";
+import { mountCompanionOwner } from "./companion-owner.ts";
+import { simplified } from "./localization.ts";
+import { FieldPanel } from "./fieldpanel.ts";
 import { BattleScreen } from "./battle.ts";
 import { Shop } from "./shop.ts";
 import { PetSkillShop, drawPetSelect } from "./petshop.ts";
@@ -61,6 +66,8 @@ function battleBgm(boss: boolean, floor: number, fieldBgm: number): number {
 const mouse = new Mouse();
 mouse.attach(canvas);
 const ui = new Ui(assets, mouse);
+const fullscreenButton = document.querySelector<HTMLButtonElement>("#game-fullscreen")!;
+const fullscreen = mountFullscreen(fullscreenButton, document.getElementById("game-fullscreen-status")!);
 
 // ---------------------------------------------------------------------------
 // 游戏内时间与昼夜调色板（handletime.cpp）：一个 SA 日 = 5400 秒，分 1024「时」；
@@ -264,7 +271,9 @@ const app: App = {
   async connect() {
     if (app.net) return app.net;
     const c = new Connection(WS_URL);
-    if (params.has("debug")) c.log = (d, m) => console.debug(d, m);
+    if (params.has("debug")) c.log = (d, m) => {
+      if (!("t" in m) || typeof m.t !== "string" || !m.t.startsWith("Companion")) console.debug(d, m);
+    };
     c.onClose = (reason) => {
       if (app.net !== c) return;
       app.net = null;
@@ -287,8 +296,6 @@ const app: App = {
       if (!battle && !(screen instanceof FieldScreen)) app.go(new FieldScreen());
       chat(`来到了${m.name}。`, FONT.GREEN);
     });
-    // 玩家发言用发言者在聊天设定里选的颜色（原版 TK 协议带 color）
-    // 没有发言者的是系统文字（原版 CHAR_talkToCli(..., -1, ...)，如"交出某某。"），只显示内容
     // GM 指令选单：只有 GM 上线时服务端才发（config.yaml 的 gms）
     c.on("GmMenu", (m) => { gmItems = m.items; if (screen instanceof FieldScreen) screen.setGmMenu(m.items); });
     c.on("AccountInfo", (m) => { if (screen instanceof FieldScreen) screen.menus.setAccountInfo(m); });
@@ -297,12 +304,13 @@ const app: App = {
     c.on("GmList", (m) => { if (screen instanceof FieldScreen) screen.gmList(m.kind, m.entries); });
     c.on("GmDetail", (m) => { if (screen instanceof FieldScreen) screen.gmDetail(m); });
 
-
     c.on("ChatMsg", (m) => {
-      assistantTools.chat(m);
-      if (m.from === "GM" && !m.fromId && screen instanceof FieldScreen) screen.gmReply(m.text); // GM 指令的回应也列在 GM 窗口
-      if (!m.from) { const tell = /^(.+?)告诉你：/.exec(m.text); if (tell) lastTell = tell[1]; } // 密语：记住对方，Ctrl+R 回话
-      chat(m.from ? `${m.channel === "world" ? "[世界]" : m.channel === "family" ? "[族]" : ""}${m.from}：${m.text}` : m.text, FONT_PAL[m.color] ?? FONT.WHITE);
+      if (m.from === "GM" && !m.fromId && screen instanceof FieldScreen) {
+        screen.gmReply(m.text);
+        chat(m.text, FONT_PAL[m.color] ?? FONT.WHITE);
+      } else if (!m.from && m.channel !== "allserv" && !/^(?:你告诉[^：]+|[^：]+告诉你)：/.test(m.text)) {
+        chat(m.text, FONT_PAL[m.color] ?? FONT.WHITE);
+      }
     });
 
     // 家族（lssproto_FM_recv 与 F 状态）
@@ -543,23 +551,10 @@ function download(name: string, href: string) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-/** 对话储存（netproc.cpp SaveChatData）：浏览器里存成一个文字文件下载 */
-function saveChatFile() {
-  const d = new Date(), p = (n: number) => String(n).padStart(2, "0");
-  const blob = new Blob([chatSaved.join("\\n") + "\\n"], { type: "text/plain;charset=utf-8" });
-  download(`chat${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}.txt`, URL.createObjectURL(blob));
-  chatSaved.length = 0;
-}
-
 const chatLog: { text: string; color: string }[] = [];
-let chatScroll = 0;            // 聊天栏往前翻了几行（新讯息来时回到最新，chat.cpp NowChatLine）
-const chatHistory: string[] = []; // 输入历史（MAX_CHAT_HISTORY 64）
-const chatSaved: string[] = [];   // 对话储存开着时记下的讯息（netproc.cpp SaveChatData：[时:分:秒]内容），关掉时存成文件
 function chat(text: string, color: string = FONT.WHITE) {
-  for (const line of wrap(text, 96)) chatLog.push({ text: line, color }); // 聊天栏宽约 680 像素，长句折行
-  while (chatLog.length > 200) chatLog.shift(); // MAX_CHAT_LINE
-  chatScroll = 0;
-  if (etcFlag & ETC.SAVE) { const d = new Date(), p = (n: number) => String(n).padStart(2, "0"); chatSaved.push(`[${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}]${text}`); }
+  for (const line of wrap(text, 96)) chatLog.push({ text: line, color });
+  while (chatLog.length > 200) chatLog.shift();
 }
 
 /** 断线后（多半是服务端重启换了新版）查 index.html 里 main.js 的版本号，和现在跑的不一样就整页重新载入：
@@ -574,42 +569,75 @@ function reloadIfStale() {
 }
 
 const keys = new Set<string>();
-let wheel = 0; // 这一帧滚轮滚了几格（正数往下）
-addEventListener("wheel", (e) => { if (!assistant.owns(e.target)) wheel += Math.sign(e.deltaY); }, { passive: true });
 const keyPressed = new Set<string>(); // 本帧刚按下的键
-/** 心情图示（oft/sys2.cpp：Alt + 键 → SPR_*）：Q 爱心 W 心碎 E 剪刀 R 石头 T 布 Y 尖叫 U 问号 I 青筋 O 乌云 P 汗 A 沉默 S 睡觉 D 咖啡 F 灯泡 G 强调 H 钱 J PK */
-const MIND_KEYS: Record<string, number> = { q: 101296, w: 101297, e: 101300, r: 101301, t: 101302, y: 101299, u: 101289, i: 101292, o: 101293, p: 101298,
-  a: 101291, s: 101290, d: 101294, f: 101295, g: 101288, h: 101303, j: 101304 };
+const gamepad = new GamepadShortcuts();
+const gamepadPressed = new Set<string>();
+let gamepadPollingBlocked = false;
+
+function immediateShortcut(key: string) {
+  if (key === "Fullscreen") {
+    void fullscreen.toggle();
+    return true;
+  }
+  if (!(screen instanceof FieldScreen)) return false;
+  const mind = key.startsWith("Alt+") ? MIND_SHORTCUTS[key.slice(4)] : undefined;
+  if (mind && document.activeElement?.tagName !== "INPUT") screen.sendMind(mind.icon);
+  else if (key === "F11") { settings.names = !settings.names; saveSettings(); }
+  else if (key === "F12") snapShot();
+  else return false;
+  return true;
+}
+
+function pollGamepad() {
+  if (!navigator.getGamepads || gamepadPollingBlocked) return;
+  const active = document.activeElement;
+  const focused = document.hasFocus() && !document.hidden;
+  const capture = focused ? gamepadSettings.capture : undefined;
+  const player = screen instanceof FieldScreen && !!field?.self && !battle ? screen : null;
+  const editing = active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"));
+  const play = !!player && !assistant.owns(active) && !editing;
+  if (!focused || (!play && !capture)) {
+    gamepad.suspend();
+    return;
+  }
+  gamepadPressed.clear();
+  try {
+    gamepad.poll(navigator.getGamepads(), true, gamepadPressed, gamepadSettings.bindings, capture);
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== "SecurityError") throw error;
+    gamepadPollingBlocked = true;
+    gamepad.suspend();
+    return;
+  }
+  for (const key of gamepadPressed) if (!immediateShortcut(key)) keyPressed.add(key);
+}
 
 addEventListener("keydown", (e) => {
-  if (assistant.owns(e.target)) return;
-  keyPressed.add(e.ctrlKey ? `Ctrl+${e.key.toLowerCase()}` : e.key);
-  if (e.altKey && !e.ctrlKey && screen instanceof FieldScreen && document.activeElement?.tagName !== "INPUT" && MIND_KEYS[e.key.toLowerCase()]) {
+  if (e.target === fullscreenButton || assistant.owns(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select, button"))) return;
+  if (modal && (e.key === "Enter" || e.key === "Escape")) keyPressed.add(e.key);
+  if (screen instanceof FieldScreen && e.key.startsWith("Arrow")) {
+    keys.add(e.key);
     e.preventDefault();
-    screen.sendMind(MIND_KEYS[e.key.toLowerCase()]);
-  }
-  if (e.key === "F11" && screen instanceof FieldScreen) { e.preventDefault(); settings.names = !settings.names; saveSettings(); } // nameOverTheHeadFlag
-  if (e.key === "F12" && screen instanceof FieldScreen) { e.preventDefault(); snapShot(); }
-  // 游戏里 Ctrl+S 是状态窗口、Ctrl+M 是地图、Ctrl+P 是宠物（原版 JOY_CTRL_S / JOY_CTRL_M / JOY_CTRL_P），不能让浏览器弹出"保存网页""打印"
-  if (screen instanceof FieldScreen && e.ctrlKey && ["s", "i", "m", "p", "a", "t", "w", "q", "e", "r", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "=", "\\"].includes(e.key.toLowerCase())) e.preventDefault(); // Ctrl+R 是密语回话，不能让浏览器重载
-  if (screen instanceof FieldScreen && document.activeElement?.tagName !== "INPUT" && e.key.startsWith("Arrow")) {
-    keys.add(e.key); e.preventDefault();
   }
 });
 addEventListener("keyup", (e) => keys.delete(e.key));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => { keys.clear(); gamepad.suspend(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) gamepad.suspend(); });
+addEventListener("gamepaddisconnected", () => gamepad.suspend());
 document.addEventListener("focusin", (e) => { if (assistant.owns(e.target)) keys.clear(); });
 
 function keyDir(): number {
-  const u = keys.has("ArrowUp"), d = keys.has("ArrowDown"), l = keys.has("ArrowLeft"), r = keys.has("ArrowRight");
+  const directions = keys.size ? keys : gamepad.directions;
+  const u = directions.has("ArrowUp"), d = directions.has("ArrowDown");
+  const l = directions.has("ArrowLeft"), r = directions.has("ArrowRight");
   if (u && r) return 5; if (u && l) return 3; if (d && r) return 7; if (d && l) return 1;
   if (u) return 4; if (d) return 0; if (l) return 2; if (r) return 6;
   return -1;
 }
 
 class FieldScreen implements Screen {
-  private input: InputBox | null = null;
-  private channel: "near" | "party" | "family" | "world" | "allserv" = "near";
   private talkTarget: number | null = null;
   private moveMode = false; // 原版 MOUSE_CURSOR_MODE_MOVE
   private moveTick = 0;
@@ -682,8 +710,53 @@ class FieldScreen implements Screen {
   get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
 
   canUseAssistantControls() {
-    return !!field?.self && !!selfStatus && !battle && !modal && !this.input && !this.chatWnd
+    return !!field?.self && !!selfStatus && !battle && !modal
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
+  }
+
+  private pickUpNearby() {
+    if (!this.canUseAssistantControls() || !field || this.menus.windowOpen()) return false;
+    const now = performance.now();
+    const item = this.nearbyPickup(now);
+    if (!item || !this.pickUpAt(field, item.x, item.y, now)) {
+      chat("目前没有可拾取的附近物品。");
+      return false;
+    }
+    questPanel.cancel("已接管角色操作，任务停止");
+    this.pauseEncounter();
+    return true;
+  }
+
+  private canPickUp(f: Field, now: number) {
+    return f.self && !f.self.moving(now) && f.target === null && now - this.turnAt >= 500 ? f.self : null;
+  }
+
+  private nearbyPickup(now: number) {
+    const f = field, self = f && this.canPickUp(f, now);
+    if (!f || !self) return null;
+    let candidate = null;
+    for (const actor of f.actors.values()) {
+      if (actor.kind !== "item" && actor.kind !== "gold" && actor.kind !== "pet") continue;
+      const dx = actor.x - self.x, dy = actor.y - self.y;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) continue;
+      if (!dx && !dy) return actor;
+      if (!candidate || dirTo(dx, dy) === self.dir) candidate = actor;
+    }
+    return candidate;
+  }
+
+  private pickUpAt(f: Field, x: number, y: number, now: number) {
+    const self = this.canPickUp(f, now);
+    if (!self || Math.abs(x - self.x) > 1 || Math.abs(y - self.y) > 1) return false;
+    for (const actor of f.actors.values()) {
+      if (actor.x !== x || actor.y !== y || (actor.kind !== "item" && actor.kind !== "gold" && actor.kind !== "pet")) continue;
+      const dir = x === self.x && y === self.y ? -1 : dirTo(x - self.x, y - self.y);
+      if (dir >= 0) self.dir = dir;
+      app.net?.send({ t: "PickUp", dir });
+      this.turnAt = now;
+      return true;
+    }
+    return false;
   }
 
   requestQuestMix(pet: number, skill: number, slots: readonly number[]) {
@@ -704,6 +777,8 @@ class FieldScreen implements Screen {
   assistantAction(action: Exclude<AssistantAction, "sound">) {
     if (!this.canUseAssistantControls()) return false;
     switch (action) {
+      case "map": this.menus.toggleMap(); break;
+      case "pickUp": return this.pickUpNearby();
       case "encounter": this.setAutoEncount(!this.autoEncount); break;
       case "autoBattle": this.menus.toggleAuto(); break;
       case "quickBattle": this.menus.toggleQuick(); break;
@@ -777,7 +852,7 @@ class FieldScreen implements Screen {
       this.stopEncounter(); chat("自动遇敌停止：位置被服务器修正", FONT.RED); return;
     }
     const manual = f.wantDir >= 0 || (!ui.overUi() && (mouse.clicked || mouse.rightClicked));
-    const busy = !!battle || !!modal || !!this.input || !!this.chatWnd || this.openCount() > 0 || f.follower || f.locked || !app.net;
+    const busy = !!battle || !!modal || this.openCount() > 0 || f.follower || f.locked || !app.net;
     let pauseForPet = false;
     if (this.petRotation) {
       const next = this.petRotation.step({ owner: status.name, pets, mailPet: mailPetNo,
@@ -800,7 +875,7 @@ class FieldScreen implements Screen {
     if (result.stop) { this.stopEncounter(); chat(`自动遇敌停止：${result.stop}`, FONT.RED); }
   }
 
-  leave() { this.input?.remove(); this.input = null; this.menus.leave(); }
+  leave() { this.menus.leave(); }
 
   /** 心情图示（lssproto_MA_send）：自己先画（setCharMind），服务端广播给看得到的人；上一个还在播就不送 */
   sendMind(icon: number) {
@@ -812,35 +887,6 @@ class FieldScreen implements Screen {
     }
     s.mind = icon; s.mindAt = performance.now();
     app.net?.send({ t: "Mind", icon });
-  }
-
-  /** Tab / 频道钮：附近 → 队伍（组队时）→ 家族（有家族时）→ 世界（开关开着）→ 星球（开关开着）→ 附近（chat.cpp KeyboardTab） */
-  private cycleChannel() {
-    const inFamily = (familyStatus?.index ?? 0) > 0;
-    const order = (["near", "party", "family", "world", "allserv"] as const).filter((c) => c !== "party" || partyActive()).filter((c) => c !== "family" || inFamily)
-      .filter((c) => c !== "world" || (etcFlag & ETC.WORLD) !== 0).filter((c) => c !== "allserv" || (etcFlag & ETC.ALL_SERV) !== 0);
-    this.channel = order[(order.indexOf(this.channel) + 1) % order.length] ?? "near";
-  }
-
-  /** 打开画面下方的聊天输入行，text 是预先填进去的字（密语的 "/tell 名字 "） */
-  private openChatInput(text = "") {
-    this.input = new InputBox(canvas, 70, 554, 600, 16, { maxLength: 120 });
-    this.input.el.style.color = FONT_PAL[settings.chatColor];
-    if (text) this.input.el.value = text;
-    let histNo = -1; // chat.cpp：↑↓ 翻输入历史（64 条），↓ 到底清空
-    this.input.el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.stopPropagation(); this.sendChat(); }
-      if (e.key === "Escape") { e.stopPropagation(); this.input?.remove(); this.input = null; }
-      if (e.key === "Tab") { e.preventDefault(); e.stopPropagation(); this.cycleChannel(); }
-      if ((e.key === "ArrowUp" || e.key === "ArrowDown") && chatHistory.length && this.input) {
-        e.preventDefault(); e.stopPropagation();
-        if (e.key === "ArrowUp") histNo = histNo < 0 ? chatHistory.length - 1 : Math.max(0, histNo - 1);
-        else if (histNo < 0 || histNo >= chatHistory.length - 1) { histNo = -1; this.input.el.value = ""; return; }
-        else histNo++;
-        this.input.el.value = chatHistory[histNo];
-      }
-    });
-    setTimeout(() => this.input?.focus(), 0);
   }
 
   showDuelResult(delta: number, dp: number) { this.menus.showDuelResult(delta, dp); }
@@ -871,30 +917,7 @@ class FieldScreen implements Screen {
   }
 
   /** 开着的窗口数（开窗口 SE 202、关窗口 203 用） */
-  openCount() { return this.menus.openCount() + (this.panel.etcOpen ? 1 : 0) + (this.chatWnd ? 1 : 0); }
-
-  private chatWnd = false; private chatWndScroll = 0; // 完整聊天记录窗口：往前翻了几行
-  /** 完整的聊天记录：(60, 40)..(740, 530) 的半透明窗口，最近 200 行，滚轮或右边的 ▲▼ 翻，Esc 或 ✕ 关 */
-  private chatWindow() {
-    const x1 = 60, y1 = 40, x2 = 740, y2 = 530, rows = 26, lh = 17;
-    this.menus.rects.push([x1, y1, x2, y2]);
-    ui.box(x1, y1, x2, y2, "rgba(0,0,0,0.82)", true);
-    ui.box(x1, y1, x2, y2, "#c8a060", false);
-    ui.hitBox(x1, y1, x2, y2, "chatwnd-bg", false); // 挡住下面的点击
-    ui.text(x1 + 12, y1 + 8, `聊天记录（${chatLog.length} 行）`, FONT.YELLOW);
-    if (ui.textButton(x2 - 24, y1 + 8, "✕", FONT.WHITE, "chatwnd-close")) { this.chatWnd = false; return; }
-    const max = Math.max(0, chatLog.length - rows);
-    if (ui.textButton(x2 - 24, y1 + 40, "▲", FONT.WHITE, "chatwnd-up")) this.chatWndScroll += rows - 1;
-    if (ui.textButton(x2 - 24, y2 - 30, "▼", FONT.WHITE, "chatwnd-down")) this.chatWndScroll -= rows - 1;
-    this.chatWndScroll = Math.max(0, Math.min(max, this.chatWndScroll - wheel * 3));
-    const end = chatLog.length - this.chatWndScroll, shown = chatLog.slice(Math.max(0, end - rows), end);
-    shown.forEach((l, i) => ui.text(x1 + 12, y1 + 34 + i * lh, l.text, l.color));
-    if (max > 0) { // 卷轴位置
-      const top = y1 + 62, bottom = y2 - 38, h = Math.max(12, (bottom - top) * rows / chatLog.length);
-      const y = top + (bottom - top - h) * (1 - this.chatWndScroll / max);
-      ui.box(x2 - 20, y, x2 - 14, y + h, "#c8a060", true);
-    }
-  }
+  openCount() { return this.menus.openCount() + (this.panel.etcOpen ? 1 : 0); }
 
   private savedBgmTried = false;
   private bgmMarker = -1; // 现在播的背景音乐是哪个记号来的（还看得到它就不换曲）
@@ -919,9 +942,9 @@ class FieldScreen implements Screen {
     }
     audio.ambientFrame(mk.env, timeZone(saHour(now)));
     if (now - this.seenSavedAt > 5000) { this.seenSavedAt = now; f.saveSeen(); } // 看过的格子每 5 秒存一次
-    // Esc 开关系统窗口、Ctrl+S 开关状态窗口（原版 MenuToggleFlag ^= JOY_ESC / JOY_CTRL_S）
-    if (!modal && !this.input) {
-      if (keyPressed.has("Escape")) { if (this.chatWnd) this.chatWnd = false; else if (this.menus.ai.open) this.menus.ai.close(); else if (this.menus.mapOpen) this.menus.toggleMap(); else if (!this.menus.gm.open) this.menus.toggleSystem(); }
+    if (!modal) {
+      if (keyPressed.has("PickUp")) this.pickUpNearby();
+      if (keyPressed.has("Escape")) { if (this.menus.ai.open) this.menus.ai.close(); else if (this.menus.mapOpen) this.menus.toggleMap(); else if (!this.menus.gm.open) this.menus.toggleSystem(); }
 
       // PageUp / PageDown：切换自动战斗（gamemain.cpp，不说话）
       if (keyPressed.has("PageUp") || keyPressed.has("PageDown")) this.menus.toggleAuto(false);
@@ -937,12 +960,8 @@ class FieldScreen implements Screen {
       // JOY_CTRL_T：交易（组队中不行；面向对方，服务端找面前的人）
       if (keyPressed.has("Ctrl+t") && !partyActive() && !this.menus.trade.open) app.net?.send({ t: "Trade", cmd: "request", slot: 0, amount: 0 });
     }
-    // 回车开关聊天输入（原版：聊天输入行在画面下方）
-    if (keyPressed.has("Enter") && !modal && !this.input) this.openChatInput();
-    // Ctrl+R：把上次密语的对象填进输入行（原版 chat.cpp 的 JOY_CTRL_R）
-    if (keyPressed.has("Ctrl+r") && !modal && !this.input && lastTell) this.openChatInput(`/tell ${lastTell} `);
     f.locked = this.menus.vendor.open || !!f.self?.vendor; // 摆着摊 / 看着摊位不能走（iOnStreetVendor）
-    f.wantDir = this.input || battle ? -1 : keyDir(); // 快速战斗中留在地图画面，但不能走
+    f.wantDir = battle ? -1 : keyDir(); // 快速战斗中留在地图画面，但不能走
     if (!battle && (f.wantDir >= 0 || mouse.clicked || mouse.rightClicked || keyPressed.has("Escape"))) {
       questPanel.cancel("已接管角色操作，任务停止");
     }
@@ -969,15 +988,7 @@ class FieldScreen implements Screen {
     else if (hov && hov.kind === "pet") ui.bottomLine = `${hov.name}  Lv：${hov.level}`;
     else if (hov && hov.kind === "player") ui.bottomLine = `${hov.family ? `{${hov.family}} ` : ""}${hov.name}  Lv：${hov.level}`; // mouse.cpp _MOUSE_SHOW_INFO_FOR_HEAD：别人看不到 HP / MP
     // 右键：点身边一格有地上的东西时捡起来（pc.cpp getItem → lssproto_PI_send），否则朝那格转身；0.5 秒内不重复发送（FIELD_BTN_PUSH_WAIT）
-    const groundAt = (x: number, y: number) => [...f.actors.values()].some((a) => a.x === x && a.y === y && (a.kind === "item" || a.kind === "gold" || a.kind === "pet"));
-    if (mouse.rightClicked && grid && f.self && !f.self.moving(now) && f.target === null && now - this.turnAt >= 500
-      && Math.abs(grid[0] - f.self.x) <= 1 && Math.abs(grid[1] - f.self.y) <= 1 && groundAt(grid[0], grid[1])) {
-      const own = grid[0] === f.self.x && grid[1] === f.self.y;
-      const d = own ? -1 : dirTo(grid[0] - f.self.x, grid[1] - f.self.y);
-      if (d >= 0) f.self.dir = d;
-      app.net?.send({ t: "PickUp", dir: d });
-      this.turnAt = now;
-    }
+    if (mouse.rightClicked && grid) this.pickUpAt(f, grid[0], grid[1], now);
     if (mouse.rightClicked && grid && f.self && !f.self.moving(now) && f.target === null && now - this.turnAt >= 500) {
       const d = dirTo(grid[0] - f.self.x, grid[1] - f.self.y);
       if ((grid[0] !== f.self.x || grid[1] !== f.self.y) && d !== f.self.dir) {
@@ -1023,28 +1034,8 @@ class FieldScreen implements Screen {
         lines.forEach((t, i) => ui.texts.push({ x, y: top + 2 + i * 16, text: t, color: l.color, align: "center" }));
       } else ui.texts.push({ x: l.x, y: l.y - 14, text: l.text, color: l.color, align: "center" });
     }
-    // 聊天栏：左下角最近几行（行数在系统 → 聊天设定里调）
-    const end = chatLog.length - chatScroll, lines = settings.chatLines > 0 && !this.chatWnd ? chatLog.slice(Math.max(0, end - settings.chatLines), end) : []; // 完整记录开着时不画（会叠在一起）
+    const lines = settings.chatLines > 0 ? chatLog.slice(-settings.chatLines) : [];
     lines.forEach((l, i) => ui.text(8, 548 - (lines.length - i) * 17, l.text, l.color));
-    // 完整的聊天记录（额外新功能）：翻页钮上面的钮打开，列出最近 200 行
-    if (chatLog.length > 0 && !this.chatWnd && ui.textButton(778, 473, "◆", FONT.YELLOW, "chat-all")) { this.chatWnd = true; this.chatWndScroll = 0; }
-    if (ui.hovered("chat-all")) ui.bottomLine = "打开完整的聊天记录（最近 200 行）。";
-    // 聊天信息上拉 / 下拉 / 恢复（menu.cpp _SA_LIAOTIAN_ 的三个钮在 (785, 505 / 530 / 555)；原版的图 55260.. 不在资源里，用文字）
-    if (settings.chatLines > 0 && chatLog.length > settings.chatLines) {
-      if (ui.textButton(778, 498, "▲", FONT.WHITE, "chat-up") && chatScroll < chatLog.length - settings.chatLines) chatScroll++;
-      if (ui.textButton(778, 523, "▼", FONT.WHITE, "chat-down") && chatScroll > 0) chatScroll--;
-      if (chatScroll > 0 && ui.textButton(778, 548, "●", FONT.YELLOW, "chat-reset")) chatScroll = 0;
-      if (ui.hovered("chat-up")) ui.bottomLine = `聊天信息上拉，当前聊天信息位置 ${chatLog.length - chatScroll}`;
-      if (ui.hovered("chat-down")) ui.bottomLine = `聊天信息下拉，当前聊天信息位置 ${chatLog.length - chatScroll}`;
-      if (ui.hovered("chat-reset")) ui.bottomLine = "聊天信息正常显示";
-    }
-    if (this.input) {
-      ui.box(4, 550, 680, 574, "rgba(0,0,0,0.55)", true);
-      // 频道：附近 → 队伍（组队时，CHAT_MODE）→ 家族（有家族时，TalkMode 3 的 /FM）→ 世界
-      const inFamily = (familyStatus?.index ?? 0) > 0;
-      if (ui.textButton(8, 554, { near: "[附近]", party: "[队伍]", family: "[家族]", world: "[世界]", allserv: "[星球]" }[this.channel], FONT.YELLOW, "chan")) this.cycleChannel();
-      if (this.channel === "party" && !partyActive() || this.channel === "family" && !inFamily) this.channel = "near";
-    }
     // 右上角：楼层名与坐标（原版的小地图位置）
     const s = f.self;
     if (s && !this.menus.items.open && !this.menus.mapOpen && !this.menus.actions.open && !this.menus.vendor.open) {
@@ -1055,9 +1046,7 @@ class FieldScreen implements Screen {
     ui.bottomLineY = 558; // 任务栏常驻在 576..600
     this.menus.frame();
     this.panel.frame(this.menus.rects);
-    if (this.chatWnd) this.chatWindow();
-    wheel = 0;
-    if (keyPressed.has("Ctrl+q") && !modal && !this.input) this.panel.toggleEtc(); // JOY_CTRL_Q：游戏设定
+    if (keyPressed.has("Ctrl+q") && !modal) this.panel.toggleEtc();
   }
 
   // 画面上方的按钮（fieldpanel.ts）
@@ -1075,10 +1064,7 @@ class FieldScreen implements Screen {
     walking: () => !!field?.self?.moving(performance.now()),
     etc: () => etcFlag,
     setEtc: (flags) => app.net?.send({ t: "SetFlags", flags }),
-    setEtcLocal: (flags) => {
-      if (etcFlag & ETC.SAVE && !(flags & ETC.SAVE) && chatSaved.length) saveChatFile(); // 关掉对话储存：把记下的对话存成文件（原版 chat\\<类型><年月日>.TXT）
-      etcFlag = flags;
-    },
+    setEtcLocal: (flags) => { etcFlag = flags; },
     party: (join) => app.net?.send({ t: "Party", request: join ? 1 : 0 }),
     card: () => app.net?.send({ t: "CardExchange" }),
     trade: () => app.net?.send({ t: "Trade", cmd: "request", slot: 0, amount: 0 }),
@@ -1086,27 +1072,17 @@ class FieldScreen implements Screen {
     joinBattle: () => app.net?.send({ t: "JoinBattle" }),
     duel: () => app.net?.send({ t: "Duel" }),
     family: () => this.menus.openFamily(),
-    broadcast: () => familyStatus?.channel === 5,
     actions: () => this.menus.actions.toggle(),
     quests: () => this.menus.toggleQuests(),
     mailLamp: () => mailLamp,
-    chat,
   });
 
-  private sendChat() {
-    if (this.input) sendChatText(this.channel, this.input.value);
-    this.input?.remove();
-    this.input = null;
-  }
 }
 
+// NPC-triggering speech for existing task scripts.
 function sendChatText(channel: string, raw: string) {
   const text = raw.trim().slice(0, 120);
   if (!text || !app.net) return false;
-  if (chatHistory[chatHistory.length - 1] !== text && !/^\[.*\]$/.test(text)) {
-    chatHistory.push(text);
-    while (chatHistory.length > 64) chatHistory.shift();
-  }
   app.net.send({ t: "Chat", channel, text, color: settings.chatColor, area: settings.voice });
   return true;
 }
@@ -1124,7 +1100,6 @@ function applyGameSettings() {
 // ---------------------------------------------------------------------------
 
 let screen: Screen = { frame() {} };
-let lastTell = ""; // 上次密语我的人（Ctrl+R 回话）
 let frames = 0, fps = 0, fpsAt = performance.now(), workMs = 0;
 let closePendingAt = 0;       // 窗口数减少的时刻（关窗口的声音等 CLOSE_SE_DELAY 再放）
 const CLOSE_SE_DELAY = 250;
@@ -1134,6 +1109,7 @@ function frame(now: number) {
   ui.begin();
   if (!(screen instanceof FieldScreen) && !battle) updatePalette(now, 0); // 登录画面固定用 0 号调色板（PaletteChange(DEF_PAL)）
   try {
+    pollGamepad();
     screen.frame(now);
     if (battle?.quick) battle.quickFrame(now); // 快速战斗：画面还是地图，战斗在背后一口气打完
   } catch (e) {
@@ -1220,6 +1196,9 @@ const assistant = mountAssistant(action => {
     },
   });
 });
+const gamepadSettings = mountGamepadSettings(
+  document.querySelector<HTMLDetailsElement>("#gamepad-settings")!, assistant.showGame,
+);
 const assistantTools = mountAssistantTools(assistant.panes, {
   renamePet: (slot, name) => {
     if (!(screen instanceof FieldScreen) || !screen.canUseAssistantControls() || !app.net
@@ -1249,7 +1228,6 @@ const assistantTools = mountAssistantTools(assistant.panes, {
     }
     return steps.length;
   },
-  sendChat: (channel, text) => !!field?.self && ["near", "party", "family", "world", "allserv"].includes(channel) && sendChatText(channel, text),
   cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
     && screen.menus.items.cook(petSlot, materials),
 });
@@ -1541,6 +1519,37 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     }
     signal.throwIfAborted();
   },
+});
+mountCompanionOwner(assistant.panes.tasks, () => {
+  if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
+  return {
+    net: app.net,
+    role: field.self.id,
+    state: {
+      ...questPanel.companionSnapshot(),
+      name: simplified(selfStatus.name),
+      map: simplified(field.floorName),
+      hp: selfStatus.hp ?? 0,
+      maxHp: selfStatus.maxHp,
+      canStart: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower
+        && !field.questMoving(performance.now()) && questReady && inventoryReady,
+    },
+  };
+}, command => {
+  const before = questPanel.companionSnapshot();
+  if (command.action === "stop" && before.running) {
+    questPanel.cancel("已从双屏助手停止任务");
+    return { ok: true, message: "已请求停止任务。" };
+  }
+  const task = runnableTasks.find(task => task.id === command.quest);
+  if (command.action !== "start" || !task || before.running) {
+    return { ok: false, message: "角色当前无法执行此操作。" };
+  }
+  questPanel.startPreset(task.id);
+  const after = questPanel.companionSnapshot();
+  return after.running === task.id
+    ? { ok: true, message: "已启动任务。" }
+    : { ok: false, message: after.status || "无法启动任务，请检查游戏页面。" };
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

@@ -1,6 +1,9 @@
 {
   "comment": "唯一的协议定义。字段类型：int、string、bool、T、T[]，类型名后加 ? 表示可省略。修改后在 h5/server 下运行 go run ./tools/protogen 重新生成。",
   "types": {
+    "CompanionTask": [["id", "string"], ["title", "string"]],
+    "CompanionSnapshot": [["name", "string"], ["map", "string"], ["hp", "int"], ["maxHp", "int"],
+      ["current", "string"], ["status", "string"], ["running", "string"], ["canStart", "bool"], ["tasks", "CompanionTask[]"]],
     "RoutePoint": [["floor", "int"], ["x", "int"], ["y", "int"]],
     "RouteSegment": [["kind", "string"], ["from", "RoutePoint"], ["enter", "RoutePoint"], ["to", "RoutePoint"]],
     "CharSummary": [["id", "int"], ["name", "string"], ["sprite", "int"], ["face", "int"], ["level", "int"],
@@ -42,6 +45,10 @@
     "PetResult": [["slot", "int"], ["name", "string"], ["exp", "int"], ["levelUp", "int"], ["level", "int"]]
   },
   "c2s": {
+    "CompanionCreate": [["state", "CompanionSnapshot"]],
+    "CompanionState": [["id", "string"], ["state", "CompanionSnapshot"]],
+    "CompanionResult": [["id", "string"], ["seq", "int"], ["ok", "bool"], ["message", "string"]],
+    "CompanionRevoke": [["id", "string"]],
     "SetFlags": [["flags", "int"]],
     "CardExchange": [],
     "CardDelete": [["index", "int"]],
@@ -102,6 +109,8 @@
     "Logout": []
   },
   "s2c": {
+    "CompanionLink": [["token", "string"], ["ttlSeconds", "int"]],
+    "CompanionCommand": [["id", "string"], ["seq", "int"], ["action", "string"], ["quest", "string"]],
     "Flags": [["flags", "int"]],
     "GmMenu": [["items", "GmItem[]"]],
     "GmList": [["kind", "string"], ["entries", "GmEntry[]"]],

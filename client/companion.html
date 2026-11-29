@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>石器时代 双屏助手</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.6 system-ui, sans-serif; background: #151b17; color: #ebe9df; }
+    body { margin: 0; }
+    main { padding: clamp(14px, 4vw, 40px); }
+    h1, h2, p { margin: 0; }
+    section { margin-block-start: 18px; border: 1px solid #354139; border-radius: 10px; padding: 16px; background: #1c251e; }
+    .role, #companion-connection, #companion-result { color: #e4c48f; }
+    .task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 12px; }
+    button { min-height: 44px; padding: 8px 14px; color: inherit; font: inherit; background: #28382a; border: 1px solid #60705a; border-radius: 7px; cursor: pointer; }
+    button:disabled { color: #939d90; cursor: default; }
+    button:focus-visible { outline: 2px solid #e4c48f; }
+    #companion-stop { background: #47312a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>双屏助手</h1>
+    <p id="companion-connection" role="status"></p>
+    <section id="companion-content" hidden>
+      <h2 id="companion-role" class="role"></h2>
+      <p id="companion-position"></p>
+    </section>
+    <section id="companion-quests" hidden>
+      <h2>自动任务</h2>
+      <p id="companion-current"></p>
+      <p id="companion-progress" aria-live="polite"></p>
+      <p id="companion-result" role="status"></p>
+      <div id="companion-starts" class="task-actions"></div>
+      <p class="task-actions"><button id="companion-stop" type="button" disabled>停止任务</button></p>
+    </section>
+  </main>
+  <script type="module" src="/dist/companion.js"></script>
+</body>
+</html>

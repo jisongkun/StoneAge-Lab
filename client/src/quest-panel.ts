@@ -258,6 +258,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
   const starts = runnableTasks.map(task => button(task.action, () => startPreset(task.id)));
   const names = Object.fromEntries(runnableTasks.map(task => [task.id, task.name])) as Record<QuestPreset, string>;
+  const companionTasks = runnableTasks.map(({ id, title }) => ({ id, title }));
   const goals = {
     friendship: [{ floor: 1006, x: 15, y: 22 }],
     adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
@@ -548,7 +549,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     }
   }
 
-  return { cancel, startPreset, partyChanged() {
+  return { cancel, startPreset, companionSnapshot() {
+    return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? "", tasks: companionTasks };
+  }, partyChanged() {
     if ((activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit") && host.inParty()) {
       activePort?.stop();
       cancel(`${names[activeQuest]}需要单人，加入队伍后任务已停止`);

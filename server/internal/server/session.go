@@ -57,9 +57,10 @@ type Server struct {
 	// GMs 是 config.yaml 的 gms（小写）：这些账号名保留给管理员，还没注册的不让别人注册走
 	GMs map[string]bool
 
-	mu     sync.Mutex
-	online map[int64]*session // 角色 ID → 当前在线的会话（跨线路唯一）
-	limit  *authLimiter       // 登录 / 注册的限速（懒建）
+	mu         sync.Mutex
+	online     map[int64]*session // 角色 ID → 当前在线的会话（跨线路唯一）
+	limit      *authLimiter       // 登录 / 注册的限速（懒建）
+	companions companionHub
 }
 
 func (s *Server) limiter() *authLimiter {
@@ -97,6 +98,10 @@ func (s *Server) line(id int) *Line {
 
 // ServeHTTP 处理 /ws 的 WebSocket 升级。
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/companion/ws" {
+		s.serveCompanion(w, r)
+		return
+	}
 	// permessage-deflate：服务端送的 JSON（地图、宠物栏、道具栏）压完只剩两三成；浏览器都支持，不支持的会退回不压
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: s.Origins, CompressionMode: websocket.CompressionContextTakeover})
 	if err != nil {
@@ -143,6 +148,7 @@ func (s *session) Send(m proto.Message) {
 func (s *session) Kick(reason string) {
 	s.closeMu.Do(func() {
 		s.log.Info("断开", "reason", reason)
+		s.srv.companions.end(s, "")
 		if s.cancel != nil {
 			s.cancel()
 		}
@@ -493,6 +499,16 @@ func (s *session) handleLobby(ctx context.Context, m proto.Message) {
 func (s *session) handleWorld(m proto.Message) {
 	w, id := s.line.World, int(s.char.ID)
 	switch m := m.(type) {
+	case *proto.CompanionCreate:
+		s.srv.companions.create(s, m.State)
+	case *proto.CompanionState:
+		s.srv.companions.update(s, m)
+	case *proto.CompanionResult:
+		s.srv.companions.finish(s, m)
+	case *proto.CompanionRevoke:
+		if m.ID != "" {
+			s.srv.companions.end(s, m.ID)
+		}
 	case *proto.Move:
 		w.Move(id, m.X, m.Y, m.Dir)
 	case *proto.Turn:
@@ -604,6 +620,7 @@ func (s *session) leaveWorld() {
 		return
 	}
 	c := s.char
+	s.srv.companions.end(s, "")
 	s.char = nil
 	s.line.World.Leave(int(c.ID), s)
 	s.srv.mu.Lock()

@@ -3,7 +3,7 @@
 //   状态窗口（Ctrl+S / 任务栏，statusWndNo 0）
 //   宠物窗口（Ctrl+P / 任务栏，pets.ts）
 //   系统窗口（Esc / 任务栏，systemWndNo 0）及其子窗口：回记录点、原地登出（1/7 确认窗）、
-//   聊天设定（2）、音效设定（3）、背景音乐（4）、滑鼠设定（6）
+//   系统提示（2）、音效设定（3）、背景音乐（4）、滑鼠设定（6）
 // 坐标都是原版 800×600 模式下的值（这些窗口原版用 lpDraw->xSize 居中或固定在左上角，不再平移）。
 
 import type { PartyMember, S2CAccountInfo, S2CNpcWindow, S2CPets, S2CStatus, S2CVendorList, VendorEntry } from "./proto.gen.ts";
@@ -27,7 +27,7 @@ import { album } from "./album.ts";
 
 // 原版图号（anim_tbl.h，按 VER25_RELEASE 求值）
 const CG = {
-  WND_TITLE_SYSTEM: 26010, WND_TITLE_LOGOUT: 26011, WND_TITLE_CHAT: 26015, WND_TITLE_BGM: 26016, WND_TITLE_SE: 26017,
+  WND_TITLE_SYSTEM: 26010, WND_TITLE_LOGOUT: 26011, WND_TITLE_BGM: 26016, WND_TITLE_SE: 26017,
   WND_TITLE_MOUSE: 26030, WND_TITLE_RESULT: 26018, CLOSE_BTN: 26042, STATUS_GROUP_BTN: 26080, MAP_WND: 26081,
   STATUS_WND: 26073, STATUS_LV_UP_POINT: 26075, STATUS_UP_BTN: 26076, // directdraw.cpp SetAnimTbl 的 8 位图分支（_NEW_CHARDATA_ 的 55266 不在这套资源里）
   TASK_BAR_BACK: 26012, TASK_BAR_MAP: 26150, TASK_BAR_STATUS: 26152, TASK_BAR_PET: 26154, TASK_BAR_ITEM: 26156,
@@ -44,7 +44,7 @@ const TRANS_STR = ["零", "壹", "贰", "参", "肆", "伍"];
 // 用户设定（原版 saveUserSetting 存在本机文件里，这里存 localStorage）
 
 export interface Settings {
-  chatLines: number;   // 显示的聊天行数 0..20（NowMaxChatLine）
+  chatLines: number;   // 显示的系统提示行数 0..20（NowMaxChatLine）
   chatColor: number;   // 自己发言的文字颜色 0..9（MyChatBuffer.color）
   voice: number;       // 发言音量 1..10（NowMaxVoice，决定附近频道听得到的范围）
   bgmVolume: number;   // 1..15（t_music_bgm_volume）
@@ -57,7 +57,7 @@ export interface Settings {
   autoBattle: boolean; // 自动战斗（原版 AI_SELECT）
   quickBattle: boolean; // 快速战斗（额外新功能）：不进战斗画面，照战斗设定自动打完
   minimap: boolean;    // 右上角常显小地图（额外新功能，地图窗口里开关）
-  showExp: boolean;    // 系统菜单「经验显示」：打完在聊天栏写得到的经验（menu.cpp 经验开关）
+  showExp: boolean;    // 系统菜单「经验显示」：打完在系统提示区写得到的经验（menu.cpp 经验开关）
   names: boolean;      // F11：头顶名字（nameOverTheHeadFlag；原版预设关，这里预设开）
   mapArt: boolean;     // 地图窗口与小地图用地块 / 建筑的图画（实景），关掉是平均色的色块
 }
@@ -139,7 +139,7 @@ export interface MenuHost {
   place(): [number, number, number];            // 楼层、x、y
 }
 
-type SystemPage = "main" | "home" | "logout" | "chat" | "se" | "bgm" | "mouse" | "account";
+type SystemPage = "main" | "home" | "logout" | "notices" | "se" | "bgm" | "mouse" | "account";
 
 /** 战斗结果窗口里的一只宠物 */
 export interface ResultPet { name: string; exp: number; lvUp: boolean; }
@@ -543,7 +543,7 @@ export class Menus {
       case "main": return this.systemMain();
       case "home": return this.confirmWnd(() => { this.host.returnHome(); this.go("main"); });
       case "logout": return this.confirmWnd(() => { this.systemOpen = false; this.go("main"); this.host.logout(); });
-      case "chat": return this.chatWnd();
+      case "notices": return this.noticesWnd();
       case "se": return this.seWnd();
       case "bgm": return this.bgmWnd();
       case "mouse": return this.mouseWnd();
@@ -553,7 +553,7 @@ export class Menus {
 
   // ---------------- 个人信息（H5 新增：原版这一项是私服的充值 / 卡密资料）----------------
   // 账号名、注册日期、角色数、有没有安全码（AccountInfo），下面两组表单：旧密码 / 新密码 / 确认 → 修改密码；
-  // 目前密码 / 新安全码 → 修改安全码。密码与安全码都只送 MD5；结果（AccountResult）写在聊天栏。
+  // 目前密码 / 新安全码 → 修改安全码。密码与安全码都只送 MD5；结果（AccountResult）写在系统提示区。
   private account: S2CAccountInfo | null = null;
   private acctBoxes: InputBox[] = [];
 
@@ -608,7 +608,7 @@ export class Menus {
       else if (v(4).length < 4 || v(4).length > 32) this.host.chat("安全码要 4–32 位。", FONT.RED);
       else this.host.changeSecret(md5(v(3)), md5(v(4)));
     }
-    ui.text(x, wy + 372, "改好之后结果显示在聊天栏；密码与安全码不会以明文送出。", FONT.GRAY);
+    ui.text(x, wy + 372, "改好之后结果显示在系统提示区；密码与安全码不会以明文送出。", FONT.GRAY);
     if (this.item(wx + W * 32 - 28, wy + H * 48 - 36, "返　回", "acct-back", FONT.AQUA)) this.go("main");
   }
 
@@ -621,7 +621,7 @@ export class Menus {
     let y = wy + 54;
     if (this.item(x, y, "    回记录点    ", "sys-home")) this.go("home"); y += 34;
     if (this.item(x, y, "    原地登出    ", "sys-logout")) this.go("logout"); y += 34;
-    if (this.item(x, y, "    聊天设定    ", "sys-chat")) this.go("chat"); y += 34;
+    if (this.item(x, y, "    系统提示    ", "sys-notices")) this.go("notices"); y += 34;
     if (this.item(x, y, "    背景音乐  ", "sys-bgm")) this.go("bgm"); y += 34;
     if (this.item(x, y, "    音效设定    ", "sys-se")) this.go("se"); y += 34;
     if (this.item(x, y, "    滑鼠设定    ", "sys-mouse")) this.go("mouse"); y += 34;
@@ -645,13 +645,13 @@ export class Menus {
     if (this.ui.hovered("sys-ai")) this.ui.bottomLine = "自动战斗、快速战斗、自动遇敌，以及人物与宠物每回合的行动。";
     y2 += 34;
 
-    // 经验显示（menu.cpp 10537：开着才在聊天栏写战斗结算的经验）
+    // 经验显示（menu.cpp 10537：开着才在系统提示区写战斗结算的经验）
     if (this.item(x + 140, y2, settings.showExp ? "    经验关闭    " : "    经验显示    ", "sys-exp")) {
       settings.showExp = !settings.showExp;
       this.host.chat(settings.showExp ? "开启经验显示！" : "关闭经验显示！", FONT.RED);
       this.changed();
     }
-    if (this.ui.hovered("sys-exp")) this.ui.bottomLine = "打完一场后要不要在聊天栏写得到的经验与物品。";
+    if (this.ui.hovered("sys-exp")) this.ui.bottomLine = "打完一场后要不要在系统提示区写得到的经验与物品。";
     y2 += 34;
     // GM 指令：只有服务端发了 GM 选单（config.yaml 的 gms）才有
     if (this.gm.enabled && this.item(x + 140, y2, "    GM 指令    ", "sys-gm", FONT.YELLOW)) { this.systemOpen = false; this.gm.show(); }
@@ -668,26 +668,16 @@ export class Menus {
     else if (this.item(x, y + 40, "     不  要     ", "sys-no")) this.go("main");
   }
 
-  // systemWndNo 2：聊天设定（原版的"记录文字"即聊天快捷语，还没做，不显示）
-  private chatWnd() {
-    const wx = (800 - 4 * 64) / 2, wy = (600 - 8 * 48) / 2;
-    this.frameWnd(wx, wy, 4, 8, CG.WND_TITLE_CHAT);
+  private noticesWnd() {
+    const wx = (800 - 4 * 64) / 2, wy = (600 - 4 * 48) / 2;
+    this.ui.window(wx, wy, 4, 4, "sys-wnd");
+    this.rects.push([wx, wy, wx + 256, wy + 192]);
     const x = wx + 56;
-    let y = wy + 56;
-    this.ui.text(x - 16, y, `◆目前显示的行数${String(settings.chatLines).padStart(3)} 行◆`, FONT.YELLOW); y += 32;
-    if (this.item(x, y, "      增    加      ", "chat-more")) { settings.chatLines = clamp(settings.chatLines + 1, 0, 20); this.changed(); } y += 32;
-    if (this.item(x, y, "      减    少      ", "chat-less")) { settings.chatLines = clamp(settings.chatLines - 1, 0, 20); this.changed(); } y += 32;
-    // 这一项用当前颜色显示，悬停时只加框、不变白，否则看不到选的是什么颜色
-    const label = "    改变文字颜色    ";
-    this.ui.text(x, y, label, FONT_PAL[settings.chatColor]);
-    this.ui.hitBox(x - 2, y - 1, x + measure(label) + 2, y + 16, "chat-color");
-    if (this.ui.clicked("chat-color")) { settings.chatColor = (settings.chatColor + 1) % FONT_PAL.length; this.changed(); }
-    y += 44;
-    this.ui.text(x - 16, y, `◆目前的音量${String(settings.voice).padStart(3)} ◆`, FONT.YELLOW); y += 32;
-    if (this.item(x, y, "     增    加     ", "voice-more")) { settings.voice = clamp(settings.voice + 1, 1, 10); this.changed(); } y += 32;
-    if (this.item(x, y, "     减    少     ", "voice-less")) { settings.voice = clamp(settings.voice - 1, 1, 10); this.changed(); } y += 44;
-    if (this.item(x, y, "     回上一页     ", "chat-back", FONT.AQUA)) this.go("main");
-    if (this.ui.hovered("voice-more") || this.ui.hovered("voice-less")) this.ui.bottomLine = "音量越大，附近频道的话传得越远；句末加！可临时加大，以...结尾是悄悄话。";
+    this.ui.text(x + 37, wy + 24, "系统提示", FONT.YELLOW);
+    this.ui.text(x - 16, wy + 56, `◆目前显示的行数${String(settings.chatLines).padStart(3)} 行◆`, FONT.YELLOW);
+    if (this.item(x, wy + 88, "      增    加      ", "notices-more")) this.step("chatLines", 1, 0, 20);
+    if (this.item(x, wy + 120, "      减    少      ", "notices-less")) this.step("chatLines", -1, 0, 20);
+    if (this.item(x, wy + 152, "     回上一页     ", "notices-back", FONT.AQUA)) this.go("main");
   }
 
   // systemWndNo 3：音效设定
@@ -705,7 +695,7 @@ export class Menus {
   }
 
   /** 音量加减：到上下限时是 SE 220（原版），否则照常 */
-  private step(key: "seVolume" | "bgmVolume", d: number, lo: number, hi: number) {
+  private step(key: "chatLines" | "seVolume" | "bgmVolume", d: number, lo: number, hi: number) {
     const v = clamp(settings[key] + d, lo, hi);
     if (v === settings[key]) { this.host.uiSe(220); return; }
     settings[key] = v;

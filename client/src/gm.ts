@@ -116,7 +116,7 @@ export class GmWindow {
 
   private input(x: number, y: number, w: number, onEnter: () => void): InputBox {
     const b = new InputBox(this.host.canvas, x, y, w, 16, { maxLength: 100 });
-    // 打字时不要触发游戏的快捷键（回车开聊天、Ctrl+字母开窗口）
+    // 输入内容时将按键留在当前控件内。
     b.el.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Enter") onEnter();
@@ -345,7 +345,7 @@ export class GmWindow {
       (it.args ?? []).forEach((a, k) => this.argRow(it, k, a, rx, x));
       const ry = this.argY(it.args?.length ?? 0) + 6;
       if (ui.text(rx, ry, "【 执  行 】", FONT.GREEN, "gm-run")) this.run();
-      ui.text(rx + 120, ry, "结果写在聊天栏与\"记录\"分页", FONT.GRAY);
+      ui.text(rx + 120, ry, "结果显示在系统提示区与\"记录\"分页", FONT.GRAY);
     }
     if (ui.text(x + W * 32 - 28, y + H * 48 - 36, "关　闭", FONT.AQUA, "gm-close")) this.close();
     if (this.picker) this.pickerFrame(x, y);

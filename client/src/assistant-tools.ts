@@ -1,8 +1,8 @@
 import type { AssistantPanes } from "./assistant.ts";
-import type { InvItem, PetInfo, S2CBattleEnd, S2CBattleStart, S2CChatMsg, S2CEnterFloor, S2CInventory, S2CPets, S2CStatus } from "./proto.gen.ts";
+import type { InvItem, PetInfo, S2CBattleEnd, S2CBattleStart, S2CEnterFloor, S2CInventory, S2CPets, S2CStatus } from "./proto.gen.ts";
 import { batchPetNicknames, csvCell, levelOneEnemies, petLevelCap, petNickname, projectPet } from "./assistant-data.ts";
 import { mountAssistantGuide } from "./assistant-guide.ts";
-import { cookingSkill, isCookingMaterial } from "./items.ts";
+import { cookingSkill, EQUIP_NAME, EQUIP_SLOTS, isCookingMaterial } from "./items.ts";
 import { simplified } from "./localization.ts";
 
 interface Position { x: number; y: number }
@@ -11,28 +11,20 @@ interface Sight {
   count: number; lowHp: number; highHp: number; at: number;
 }
 interface Progress { at: number; level: number; exp: number; nextExp: number; fame: string }
-interface ChatLine { at: number; channel: string; from: string; text: string; role?: string }
 interface RoleSummary { name: string; level: number; hp: number; maxHp: number; map: string }
 interface Peer extends RoleSummary { at: number }
 interface AssistantActions {
   renamePet(slot: number, name: string): boolean;
   renamePets(snapshot: S2CPets, names: readonly { slot: number; name: string }[]): Promise<number>;
-  sendChat(channel: string, text: string): boolean;
   cook(petSlot: number, materials: readonly number[]): boolean;
 }
 type Packet =
   | { id: string; type: "role"; role: RoleSummary }
-  | { id: string; type: "chat"; line: ChatLine }
   | { id: string; type: "leave" };
 
-const channelNames = new Map([
-  ["near", "附近"], ["party", "队伍"], ["family", "家族"], ["world", "世界"],
-  ["allserv", "星球"], ["whisper", "私聊"], ["system", "系统"],
-]);
 const statNames = ["攻击", "防御", "敏捷", "耐久"];
 const timestamp = new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 const formatTime = (at: number) => timestamp.format(at);
-const twoHours = 2 * 60 * 60 * 1000;
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = ""): HTMLElementTagNameMap[K] {
   const result = document.createElement(tag);
@@ -85,7 +77,7 @@ function exportRows(name: string, rows: (number | string)[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(text);
@@ -115,7 +107,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   let currentFloor: S2CEnterFloor | undefined;
   let encounters: Sight[] = [];
   let progress: Progress[] = [];
-  let chat: ChatLine[] = [];
   let petState: PetInfo[] = [];
   let petSnapshot: S2CPets | undefined;
   let petBatchPending = false;
@@ -135,7 +126,11 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   const shareLabel = node("label", "", "assistant-tool-check");
   shareLabel.append(share, "合并已开启共享的游戏标签页");
   const roleMount = panes.character.querySelector("#assistant-character-data") ?? panes.character;
-  roleMount.append(card("角色概况", role), card("多角色", shareLabel, roster));
+  const gearSummary = node("p");
+  const gear = node("details");
+  const gearRows = node("ul", "", "assistant-tool-rows");
+  gear.append(node("summary", "装备栏"), gearRows);
+  roleMount.append(card("角色概况", role), card("装备与背包", gearSummary, gear), card("多角色", shareLabel, roster));
 
   const petList = node("div");
   const petMessage = node("p", "", "assistant-tool-message");
@@ -198,44 +193,9 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     ["时间", "等级", "本级经验", "升级所需", "声望"],
     ...progress.map(row => [formatTime(row.at), row.level, row.exp, row.nextExp, row.fame]),
   ]));
-  const channel = node("select");
-  channel.setAttribute("aria-label", "筛选聊天频道");
-  channel.append(makeOption("", "全部频道"), ...Array.from(channelNames, ([key, name]) => makeOption(key, name)));
-  const chatRows = node("ul", "", "assistant-tool-rows assistant-tool-chat");
-  chatRows.setAttribute("aria-label", "聊天记录");
-  const exportChat = action("导出聊天", () => exportRows("聊天记录", [
-    ["时间", "频道", "角色标签页", "发送者", "内容"],
-    ...filteredChat().map(line => [formatTime(line.at), channelNames.get(line.channel) ?? line.channel, line.role ?? "", simplified(line.from), simplified(line.text)]),
-  ]));
-  const sender = node("form", "", "assistant-tool-chat-form");
-  const sendChannel = node("select");
-  sendChannel.setAttribute("aria-label", "发送频道");
-  sendChannel.append(...Array.from(channelNames).slice(0, 5).map(([key, name]) => makeOption(key, name)));
-  const text = node("input");
-  text.placeholder = "输入聊天内容";
-  text.setAttribute("aria-label", "聊天内容");
-  text.maxLength = 200;
-  text.required = true;
-  const send = node("button", "发送", "assistant-tool-button");
-  const sendStatus = node("p", "", "assistant-tool-message");
-  sendStatus.setAttribute("role", "status");
-  sender.append(sendChannel, text, send);
-  sender.addEventListener("submit", event => {
-    event.preventDefault();
-    const value = text.value.trim();
-    if (!value) return;
-    if (actions.sendChat(sendChannel.value, value)) {
-      text.value = "";
-      sendStatus.textContent = "已发出，结果以游戏聊天为准。";
-    } else {
-      sendStatus.textContent = "当前角色无法发送此频道的消息。";
-    }
-  });
-  channel.addEventListener("change", renderChat);
   panes.records.append(
     card("一级宠遇敌", encounterRows, exportEncounters),
     card("角色成长记录", currentBattle, progressRows, exportProgress),
-    card("聊天记录", channel, chatRows, sender, sendStatus, exportChat),
   );
   mountAssistantGuide(panes.records);
 
@@ -286,10 +246,27 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     role.replaceChildren(
       node("p", simplified(s.name) + " · " + s.level + " 级 · " + (s.trans ?? 0) + " 转"),
       node("p", map + " · 本次在线 " + activeMinutes + " 分钟"),
-      node("p", "耐久 " + (s.hp ?? 0) + "/" + s.maxHp + " · 气力 " + (s.mp ?? 0) + "/" + (s.maxMp ?? 0)),
+      node("p", "地图耐久 " + (s.hp ?? 0) + "/" + s.maxHp + " · 气力 " + (s.mp ?? 0) + "/" + (s.maxMp ?? 0)),
       node("p", "本级经验 " + (s.exp ?? 0) + "/" + (s.nextExp ?? 0)),
       ...known.map(detail => node("p", simplified(detail))),
     );
+  }
+
+  function renderGear(inventory?: S2CInventory) {
+    gear.hidden = !inventory;
+    if (!inventory) {
+      gearSummary.textContent = "进入角色后显示装备和背包。";
+      gearRows.replaceChildren();
+      return;
+    }
+    const items = inventory.items ?? [];
+    const equipped = new Map(items.filter(item => item.slot >= 0 && item.slot < EQUIP_SLOTS).map(item => [item.slot, item]));
+    gearSummary.textContent = "石币 " + (inventory.gold ?? 0) + " · 背包已用 " + items.filter(item => item.slot >= EQUIP_SLOTS).length + " 格";
+    gearRows.replaceChildren(...EQUIP_NAME.map((name, slot) => {
+      const item = equipped.get(slot);
+      const label = name === "饰品" ? name + (slot - 2) : name;
+      return node("li", label + " · " + (item ? simplified(item.name) : "空"));
+    }));
   }
 
   function renderRoster() {
@@ -320,8 +297,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     } else {
       detach();
       peers.clear();
-      chat = chat.filter(line => !line.role);
-      renderChat();
     }
     renderRoster();
   });
@@ -336,8 +311,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     } else if (packet.type === "leave") {
       peers.delete(packet.id);
       renderRoster();
-    } else if (packet.type === "chat" && characterID && packet.line?.role) {
-      pushChat(packet.line);
     }
   });
   window.setInterval(() => {
@@ -417,25 +390,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     petList.append(details);
   }
 
-  function filteredChat() {
-    const cutoff = Date.now() - twoHours;
-    return chat.filter(line => line.at >= cutoff && (!channel.value || channel.value === line.channel));
-  }
-
-  function renderChat() {
-    const lines = filteredChat();
-    chatRows.replaceChildren(...lines.slice(0, 80).map(line => node("li",
-      [formatTime(line.at), line.role, channelNames.get(line.channel) ?? line.channel, line.from].filter(Boolean).join(" · ") + "：" + simplified(line.text),
-    )));
-    if (!lines.length) chatRows.append(node("li", "这个频道暂无消息。"));
-    exportChat.disabled = !lines.length;
-  }
-
-  function pushChat(line: ChatLine) {
-    chat = [line, ...chat.filter(row => row.at >= Date.now() - twoHours)].slice(0, 500);
-    renderChat();
-  }
-
   function renderRecords() {
     encounterRows.replaceChildren(...encounters.slice(0, 12).map(sight => node("li",
       sight.name + " · " + sight.map + " (" + sight.x + ", " + sight.y + ") · " + sight.count + " 次 · 耐久 " + sight.lowHp + "–" + sight.highHp,
@@ -457,21 +411,19 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     currentFloor = undefined;
     encounters = [];
     progress = [];
-    chat = [];
     petState = [];
     petSnapshot = undefined;
     petBatchPending = false;
     petBatchStatus.textContent = "";
     materials = [];
     cookStatus.textContent = "";
-    petMessage.textContent = currentBattle.textContent = sendStatus.textContent = "";
-    send.disabled = text.disabled = true;
+    petMessage.textContent = currentBattle.textContent = "";
     renderRole();
+    renderGear();
     renderPets();
     renderPetBatch();
     renderCooking();
     renderRecords();
-    renderChat();
   }
 
   clear();
@@ -485,7 +437,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
       startedAt = Date.now();
       encounters = readLocal(token("sightings"), []);
       progress = readLocal(token("progress"), []);
-      send.disabled = text.disabled = false;
       renderPets();
       renderPetBatch();
       renderRecords();
@@ -513,6 +464,7 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
     },
     inventory(message: S2CInventory) {
       if (!characterID) return;
+      renderGear(message);
       materials = (message.items ?? []).filter(isCookingMaterial);
       renderCooking();
     },
@@ -521,18 +473,6 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
       currentFloor = floor;
       renderRole();
       publishRole();
-    },
-    chat(message: S2CChatMsg) {
-      if (!characterID) return;
-      const from = simplified(message.from || "");
-      const localNotice = !from && (!message.channel || message.channel === "near");
-      const privateTalk = localNotice && /^(?:你告诉[^：]+|[^：]+告诉你)：/.test(simplified(message.text));
-      const kind = privateTalk ? "whisper" : localNotice ? "system" : message.channel;
-      const line = { at: Date.now(), channel: kind, from, text: message.text };
-      pushChat(line);
-      if (share.checked && currentStatus && !localNotice && line.channel !== "whisper") {
-        bridge?.postMessage({ type: "chat", id: instance, line: { ...line, role: simplified(currentStatus.name) } } satisfies Packet);
-      }
     },
     battle(message: S2CBattleStart, position?: Position) {
       const floor = currentFloor;

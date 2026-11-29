@@ -7,6 +7,23 @@ import (
 	"fmt"
 )
 
+type CompanionTask struct {
+	ID    string `json:"id,omitempty"`
+	Title string `json:"title,omitempty"`
+}
+
+type CompanionSnapshot struct {
+	Name     string          `json:"name,omitempty"`
+	Map      string          `json:"map,omitempty"`
+	HP       int             `json:"hp,omitempty"`
+	MaxHp    int             `json:"maxHp,omitempty"`
+	Current  string          `json:"current,omitempty"`
+	Status   string          `json:"status,omitempty"`
+	Running  string          `json:"running,omitempty"`
+	CanStart bool            `json:"canStart,omitempty"`
+	Tasks    []CompanionTask `json:"tasks,omitempty"`
+}
+
 type RoutePoint struct {
 	Floor int `json:"floor,omitempty"`
 	X     int `json:"x,omitempty"`
@@ -269,6 +286,34 @@ type PetResult struct {
 	LevelUp int    `json:"levelUp,omitempty"`
 	Level   int    `json:"level,omitempty"`
 }
+
+type CompanionCreate struct {
+	State CompanionSnapshot `json:"state"`
+}
+
+func (*CompanionCreate) MsgType() string { return "CompanionCreate" }
+
+type CompanionState struct {
+	ID    string            `json:"id,omitempty"`
+	State CompanionSnapshot `json:"state"`
+}
+
+func (*CompanionState) MsgType() string { return "CompanionState" }
+
+type CompanionResult struct {
+	ID      string `json:"id,omitempty"`
+	Seq     int    `json:"seq,omitempty"`
+	OK      bool   `json:"ok,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+func (*CompanionResult) MsgType() string { return "CompanionResult" }
+
+type CompanionRevoke struct {
+	ID string `json:"id,omitempty"`
+}
+
+func (*CompanionRevoke) MsgType() string { return "CompanionRevoke" }
 
 type SetFlags struct {
 	Flags int `json:"flags,omitempty"`
@@ -654,6 +699,22 @@ type Logout struct {
 }
 
 func (*Logout) MsgType() string { return "Logout" }
+
+type CompanionLink struct {
+	Token      string `json:"token,omitempty"`
+	TtlSeconds int    `json:"ttlSeconds,omitempty"`
+}
+
+func (*CompanionLink) MsgType() string { return "CompanionLink" }
+
+type CompanionCommand struct {
+	ID     string `json:"id,omitempty"`
+	Seq    int    `json:"seq,omitempty"`
+	Action string `json:"action,omitempty"`
+	Quest  string `json:"quest,omitempty"`
+}
+
+func (*CompanionCommand) MsgType() string { return "CompanionCommand" }
 
 type Flags struct {
 	Flags int `json:"flags,omitempty"`
@@ -1191,6 +1252,14 @@ func DecodeClient(data []byte) (Message, error) {
 	}
 	var m Message
 	switch head.T {
+	case "CompanionCreate":
+		m = &CompanionCreate{}
+	case "CompanionState":
+		m = &CompanionState{}
+	case "CompanionResult":
+		m = &CompanionResult{}
+	case "CompanionRevoke":
+		m = &CompanionRevoke{}
 	case "SetFlags":
 		m = &SetFlags{}
 	case "CardExchange":

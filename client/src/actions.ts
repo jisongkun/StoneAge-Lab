@@ -8,13 +8,14 @@ import { FONT, boxColor, type Ui } from "./ui.ts";
 
 const LABELS = [" 坐  下 ", " 站  立 ", " 挥  手 ", " 走  动 ", " 点  头 ", " 晕  倒 ", " 高  兴 ", " 攻  击 ", " 生  气 ", " 防  御 ",
   " 悲  伤 ", " 受  伤 ", " 投  掷 ", " 打  呼 ", " 冷  场 "];
-const HINTS = ["坐下的动作。 (Ctrl+1)", "站立的动作。 (Ctrl+7)", "挥手的动作。 (Ctrl+2)", "走动的动作。 (Ctrl+8)", "点头的动作。 (Ctrl+3)",
-  "晕倒的动作。 (Ctrl+9)", "高兴的动作。 (Ctrl+4)", "攻击的动作。 (Ctrl+0)", "生气的动作。 (Ctrl+5)", "防御的动作。 (Ctrl+-)",
-  "悲伤的动作。 (Ctrl+6)", "受伤的动作。 (Ctrl+=)", "投掷的动作。 (Ctrl+\\)", "睡觉的动作。", "冷场的动作。"];
+const HINTS = ["坐下的动作。", "站立的动作。", "挥手的动作。", "走动的动作。", "点头的动作。",
+  "晕倒的动作。", "高兴的动作。", "攻击的动作。", "生气的动作。", "防御的动作。",
+  "悲伤的动作。", "受伤的动作。", "投掷的动作。", "睡觉的动作。", "冷场的动作。"];
 const CHG = [5, 3, 6, 4, 11, 2, 7, 0, 8, 10, 9, 1, 12]; // 按钮 → 动作编号（chgTbl）
 const EMOTES = [100553, 100550];                          // SPR_sleep、SPR_stone
 /** 快捷键（按动作编号排）：Ctrl+0、Ctrl+=、Ctrl+9、Ctrl+7、Ctrl+8、Ctrl+1、Ctrl+2、Ctrl+4、Ctrl+5、Ctrl+6、Ctrl+-、Ctrl+3、Ctrl+\ */
 export const ACTION_KEYS = ["0", "=", "9", "7", "8", "1", "2", "4", "5", "6", "-", "3", "\\"];
+export const ACTION_NAMES = ACTION_KEYS.map((_, action) => LABELS[CHG.indexOf(action)].replace(/\s/g, ""));
 const CLOSE_BTN = 26042;
 
 export interface ActionHost {

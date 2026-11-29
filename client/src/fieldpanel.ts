@@ -18,7 +18,7 @@ const RX = 504 + 160;
 const PUSH_WAIT = 500;
 
 // FS 的位元（PC_ETCFLAG_*）
-export const ETC = { PARTY: 1, DUEL: 2, PARTYCHAT: 4, CARD: 8, TRADE: 16, TELL: 32, FM: 64, SAVE: 256, WORLD: 1024, ALL_SERV: 2048 };
+const ETC = { PARTY: 1, DUEL: 2, CARD: 8, TRADE: 16 };
 
 // 组队钮不能按的楼层（field.cpp 2538-2558，比服务端的多）
 function noPartyFloor(f: number): boolean {
@@ -44,18 +44,15 @@ export interface PanelHost {
   joinBattle(): void;                // lssproto_JB_send
   duel(): void;                      // lssproto_DU_send
   family(): void;                    // 家族功能
-  broadcast(): boolean;              // 族长广播开着（pc.channel == 5，钮换成 CG_FIELD_CHANNEL_BTN_ON 26238）
   actions(): void;                   // 动作窗口
   quests(): void;                    // 任务查询窗口（quests.ts）
   mailLamp(): boolean;
-  chat(text: string, color: string): void;
 }
 
 export class FieldPanel {
   private host: PanelHost;
   private pushAt = 0;
   etcOpen = false;          // menuBtn：游戏设定窗口
-  private channelPage = false; // 频道开关（替换掉主窗口）
   private pendingFs = false;   // etcSwitchChangeFlag
   constructor(host: PanelHost) { this.host = host; }
 
@@ -66,7 +63,7 @@ export class FieldPanel {
     return true;
   }
 
-  toggleEtc() { this.etcOpen = !this.etcOpen; this.channelPage = false; }
+  toggleEtc() { this.etcOpen = !this.etcOpen; }
 
   frame(rects: [number, number, number, number][]) {
     if (this.pendingFs && performance.now() - this.pushAt >= PUSH_WAIT) { this.pendingFs = false; this.pushAt = performance.now(); this.host.setEtc(this.host.etc()); }
@@ -95,7 +92,7 @@ export class FieldPanel {
     if (h.mailLamp() && Math.floor(performance.now() / 1000) % 2 === 0) ui.image(CG.MAIL_LAMP, 52, 28);
     if (btn(CG.TRADE, 114, 18, "fp-trade") && !h.walking() && !h.inParty() && h.front() && this.canSend()) h.trade();
     tip("fp-trade", "进行交易。");
-    if (btn(h.broadcast() ? CG.FAMILY + 1 : CG.FAMILY, 115, 28, "fp-family", CG.FAMILY + 1)) h.family();
+    if (btn(CG.FAMILY, 115, 28, "fp-family", CG.FAMILY + 1)) h.family();
     tip("fp-family", "家族功能。");
     if (btn(CG.VENDOR, 176, 19, "fp-vendor", CG.VENDOR - 1) && !h.walking() && this.canSend()) h.vendor();
     tip("fp-vendor", "摆摊：面前没人时设定自己的摊位；面向摆摊的人就看他的摊位。");
@@ -125,28 +122,27 @@ export class FieldPanel {
     const ui = this.host.ui, x = 16, y = 16;
     ui.window(x, y, 3, 5, "etc-wnd");
     rects.push([x, y, x + 192, y + 240]);
-    const rows: [string, number, string][] = this.channelPage
-      ? [["密语频道", ETC.TELL, ""], ["家族频道", ETC.FM, ""], ["对话储存", ETC.SAVE, ""], ["世界频道", ETC.WORLD, ""], ["星球频道", ETC.ALL_SERV, ""]]
-      : [["组    队：", ETC.PARTY, "设定是否接受其他人加入你的队伍。"], ["决    斗：", ETC.DUEL, "设定是否接受其他人的挑战。"],
-        ["交换名片：", ETC.CARD, "设定是否接受名片交换。"], ["频    道    开    关", 0, "设定各个频道的开启或关闭。"],
-        ["交    易：", ETC.TRADE, "设定是否接受交易。"]];
+    const rows: [string, number, string][] = [
+      ["组    队：", ETC.PARTY, "设定是否接受其他人加入你的队伍。"],
+      ["决    斗：", ETC.DUEL, "设定是否接受其他人的挑战。"],
+      ["交换名片：", ETC.CARD, "设定是否接受名片交换。"],
+      ["交    易：", ETC.TRADE, "设定是否接受交易。"],
+    ];
     rows.forEach(([label, bit, hint], i) => {
       const id = `etc-${i}`, ry = y + 26 + 30 * i;
       const on = ui.hitBox(x + 18, y + 23 + 30 * i, x + 175, y + 45 + 30 * i, id, false);
       if (on) { ui.box(x + 18, y + 23 + 30 * i, x + 175, y + 45 + 30 * i, boxColor(), false); if (hint) ui.bottomLine = hint; }
       ui.text(x + 20, ry, label, FONT.WHITE);
-      if (bit) ui.text(x + 105, ry, this.host.etc() & bit ? " ＹＥＳ" : " Ｎ  Ｏ", FONT.WHITE);
+      ui.text(x + 105, ry, this.host.etc() & bit ? " ＹＥＳ" : " Ｎ  Ｏ", FONT.WHITE);
       if (!ui.clicked(id)) return;
-      if (!bit) { this.channelPage = true; return; }
-      let flags = this.host.etc() ^ bit;
-      if (bit === ETC.FM && flags & bit) { this.host.chat("你尚未加入家族", FONT.RED); flags &= ~bit; }
+      const flags = this.host.etc() ^ bit;
       this.host.setEtcLocal(flags);
       if (performance.now() - this.pushAt >= PUSH_WAIT) { this.pushAt = performance.now(); this.host.setEtc(flags); } else this.pendingFs = true;
     });
     const titlePrefix = "石器时代 H5 · ";
     const title = typeof document === "undefined" ? "" : document.title;
     if (title.startsWith(titlePrefix) && title.length > titlePrefix.length) ui.text(x + 20, y + 165, `版本 ${title.slice(titlePrefix.length)}`, FONT.GRAY);
-    if (ui.image(CG.CLOSE, x + 96, 216, "etc-close") && ui.clicked("etc-close")) { this.etcOpen = false; this.channelPage = false; }
+    if (ui.image(CG.CLOSE, x + 96, 216, "etc-close") && ui.clicked("etc-close")) this.etcOpen = false;
     if (ui.hovered("etc-close")) ui.bottomLine = "关闭选单视窗。";
   }
 }
