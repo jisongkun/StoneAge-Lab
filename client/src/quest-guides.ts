@@ -23,6 +23,8 @@ const otherGuides: Partial<Record<QuestPreset, string>> = {
 const archiveGuidesByFilename = new Map([
   ["蓝龟-水城.txt", "guide-blue-turtle-water-dragon-cave"],
   ["Δ黑乌力→避难洞窟Δ.sec", "quest-mission-v20-001"],
+  ["４(散).千里寻猪@风城→伊塔工作室.sec", "quest-mission-v40-005"],
+  ["６(散).贪婪林务局长@风城→林务局.sec", "quest-mission-v40-006"],
   ["§焰红装备１§(加加／多多).sec", "guide-coral-equipment-refining"],
   ["§苍绿装备２§(加加).sec", "guide-coral-equipment-refining"],
   ["神秘老人の找奇特石头（幻影之界1F）.sec", "quest-mission-v30-004"],

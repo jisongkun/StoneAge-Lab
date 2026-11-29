@@ -729,3 +729,20 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服配置	苍绿二级精工师的位置	repo:/gamedata/npc/add80/sa70/neweq/neweq.create	guide-coral-equipment-refining	needs-check	未实测到达和交付。
 本服配置	苍绿二级精工菜单与材料	repo:/gamedata/npc/add80/sa70/neweq/eqmaker5.arg	guide-coral-equipment-refining	needs-check	配方、数量及石币为静态配置。
 本服配置	多多村 NPC 配置	repo:/gamedata/npc/genout/3200npc_m.create	guide-coral-equipment-refining	needs-check	该原档终点附近有村里的青年，旧配方兑换未核实。
+本服配置	火神祭 NPC 出生点	repo:/gamedata/npc/eden3/offer/offer.create	quest-mission-v40-001	needs-check	位置来自静态配置，普通角色全程尚未验证。
+本服配置	德夫接取、交肉和奖励	repo:/gamedata/npc/eden3/offer/druve	quest-mission-v40-001	needs-check	静态条件与奖励，普通角色交付尚未验证。
+本服配置	拉法特火把与祭品对话	repo:/gamedata/npc/eden3/offer/larfart	quest-mission-v40-001	needs-check	火把时限是 NPC 对话，实际计时与换发尚未验证。
+本服配置	火灵勇士 NPC 出生点	repo:/gamedata/npc/eden3/warrior/warrior.create	quest-mission-v40-002	needs-check	位置和第 20 队来自静态配置，完整路线未验证。
+本服配置	辛克莱尔接取条件	repo:/gamedata/npc/eden3/warrior/zingclear	quest-mission-v40-002	needs-check	静态任务条件未端到端验证。
+本服配置	国王与忠诚之心	repo:/gamedata/npc/eden3/warrior/hokenhow	quest-mission-v40-002	needs-check	奖励与补领来自静态配置。
+本服配置	火精灵戒指	repo:/gamedata/npc/eden3/warrior/saramanda	quest-mission-v40-002	needs-check	领取条件来自静态配置。
+本服配置	黑虎任务 NPC 出生点	repo:/gamedata/npc/eden3/karo/karo.create	quest-mission-v40-003	needs-check	静态出生点，完整路线尚未验证。
+本服配置	白天葳娜缎带	repo:/gamedata/npc/eden3/karo/weinan	quest-mission-v40-003	needs-check	静态条件尚未验证。
+本服配置	夜间葳娜接任务	repo:/gamedata/npc/eden3/karo/weina	quest-mission-v40-003	needs-check	静态接取条件不代表整条路线无其他门槛。
+本服配置	精神领域卡罗	repo:/gamedata/npc/eden3/karo/karo2	quest-mission-v40-003	needs-check	精神结晶与对话为静态配置。
+本服配置	试炼洞葳娜换咒语	repo:/gamedata/npc/eden3/karo/weinah	quest-mission-v40-003	needs-check	静态道具交换尚未验证。
+本服配置	最终卡罗交宠奖励	repo:/gamedata/npc/eden3/karo/karo3	quest-mission-v40-003	needs-check	奖励及事件结束来自静态配置。
+本服配置	萨格鲁宠物敌人模板	repo:/gamedata/battle/enemy1.txt	quest-mission-v40-003	needs-check	模板编号与等级来自静态数据，领取尚未实测。
+本服配置	任务道具数据	repo:/gamedata/item/itemset6.txt	quest-mission-v40-001,quest-mission-v40-002,quest-mission-v40-003	needs-check	道具名称和属性来自静态配置。
+本服配置	伊塔工作室的原生条件传送	repo:/gamedata/npc/eden3/karo/warppoint2.arg	quest-mission-v40-005	ready	伊塔工作室的入口依据角色等级和事件选择落点。
+本服配置	林务局的战斗地图和普通地图入口	repo:/gamedata/npc/add80/eden3/lumberjack/warppoint1.arg	quest-mission-v40-006	ready	战斗地图需要进行中事件和伐木命令书。

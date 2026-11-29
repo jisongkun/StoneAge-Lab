@@ -68,6 +68,11 @@ const CASES = {
   'stw-ruri-inner': {floor:21003,x:34,y:11,warpEvents:[39],kind:'stw-legacy-gate',relogFloor:21004,gate:'ruri'},
   'stw-latra-inner': {floor:20301,x:200,y:38,warpEvents:[4,40],kind:'stw-legacy-gate',relogFloor:20301,gate:'latra'},
   'stw-wind-sheep': {floor:704,x:309,y:93,level:100,adult:true,gold:500,kind:'stw-legacy-gate',relogFloor:7402,gate:'windSheep'},
+  'stw-karo-ita-gate': {floor:7352,x:85,y:36,level:90,warpEvents:[4,81,112],kind:'stw-conditional-warp',relogFloor:60343,gate:'ita'},
+  'stw-lumberjack-director-gate': {floor:7000,x:27,y:166,level:90,warpEvents:[4,81,112,113,114],activeWarpEvent:115,
+    bag:[[9,20214,1]],kind:'stw-conditional-warp',relogFloor:7024,gate:'director'},
+  'stw-lumberjack-alternate-gate': {floor:7000,x:27,y:166,level:90,warpEvents:[4,81,112,113,114],activeWarpEvent:115,
+    kind:'stw-conditional-warp',relogFloor:7015,gate:'director',alternate:true},
   'stw-warp-denied': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',denied:true},
   'stw-warp-chain': {floor:300,x:102,y:228,level:80,kind:'stw-fixed-warp',relogFloor:32001,warpEvents:[39,40,42,46]},
   'trial-quarry-entire': {floor:5106,x:16,y:17,level:80,gold:500,ticket:true,kind:'trial',relogFloor:31904,trial:{
@@ -1278,6 +1283,51 @@ async function checkStwLegacyGate(page, trace, def, opts) {
   return {source:file.path,sourceLines:[expected.first,expected.last],npc:expected.npc,guardId,destination,confirmations:1};
 }
 
+async function checkStwConditionalWarp(page, trace, def, report) {
+  const gates = {
+    ita: {sha256:'3f878c6628ac67a7935366d96b3ad5171da85502ea83d82ddee9a893b13fdfc0',from:278,map:281,to:283,
+      landing:{floor:60343,x:0,y:18},end:{floor:60343,x:3,y:18}},
+    director: {sha256:'5dfd2155d8356469bdbbda2fecdbf8b34fe9c03601467feae0e895cced4b803d',from:177,map:180,to:182,
+      landing:{floor:7024,x:18,y:19},end:{floor:7024,x:18,y:11},alternate:{floor:7015,x:18,y:19}},
+  };
+  const gate = gates[def.gate];
+  const file = report?.files.find(file => file.group==='stw' && file.sha256===gate.sha256);
+  assert.ok(file?.candidate,'Provide the compiled STW archive with --stw-report');
+  const {steps,lines} = file.candidate;
+  const first = lines.indexOf(gate.from), last = lines.lastIndexOf(gate.to);
+  assert.ok(first>=0 && last>first);
+  const warp = steps[lines.indexOf(gate.map)];
+  assert.equal(warp.kind,'stwWarpBranch');
+  assert.equal(warp.target,first);
+  assert.deepEqual({floor:warp.destination,x:warp.landingX,y:warp.landingY},gate.landing);
+  const program = {
+    steps:[{kind:'stwMapWait',milliseconds:3000},...steps.slice(first,last+1).map(step=>
+      step === warp ? {...step,target:1} : step),{kind:'end'}],
+    lines:[gate.from,...lines.slice(first,last+1),gate.to+1],
+  };
+  const landing = def.alternate ? gate.alternate : gate.landing;
+  const end = def.alternate ? landing : gate.end;
+  if (def.alternate) {
+    await assert.rejects(executeCompiledArchive(page,program),error => {
+      assert.ok(error.message.includes(`第 ${gate.map} 行`));
+      assert.ok(error.message.includes(`实际到达地图 ${landing.floor}（${landing.x},${landing.y}）`));
+      assert.ok(error.message.includes(`原脚本需要到达地图 ${gate.landing.floor}（${gate.landing.x},${gate.landing.y}）`));
+      return true;
+    });
+  } else {
+    assert.deepEqual(await executeCompiledArchive(page,program),program.lines);
+  }
+  assert.deepEqual(coordinates(await trace.evt('EnterFloor',message=>message.floor===landing.floor)),landing);
+  assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),end);
+  assert.deepEqual(trace.received.filter(message=>message.t==='EnterFloor').map(message=>message.floor),[def.floor,landing.floor]);
+  const arrival = trace.timeline.findIndex(frame=>frame.direction==='received' && frame.message.t==='EnterFloor' && frame.message.floor===landing.floor);
+  const moved = frame=>frame.direction==='sent' && frame.message.t==='Move';
+  assert.ok(arrival>0 && trace.timeline.slice(0,arrival).some(moved));
+  assert.equal(trace.timeline.slice(arrival+1).some(moved),!def.alternate);
+  assert.ok(!trace.sent.some(message=>message.t==='GmCommand'||message.t==='Talk'||message.t==='ItemUse'));
+  return {source:file.path,sourceLines:[gate.from,gate.to],landing,destination:end,alternate:!!def.alternate};
+}
+
 async function checkItemBranch(page, text, expected) {
   const visited = await executeFixtureScript(page, `ifitem ?,=,${text},+2\nend\nend`);
   assert.deepEqual(visited, expected ? [1,3] : [1,2], text);
@@ -2087,7 +2137,8 @@ async function runCase(id, opts) {
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}${def.kind === 'abu-water-purchase-probe' ? ',mp=0' : ''}`;
-      const eventSql = def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '';
+      const eventSql = (def.warpEvents ? `,endevent='${def.warpEvents.join(',')}'` : def.adult ? ",endevent='4'" : '') +
+        (def.activeWarpEvent ? `,nowevent='${def.activeWarpEvent}'` : '');
       const geyaEventSql = def.questState==='进行中' ? ",nowevent='6'" : def.questState==='已完成' ? ",endevent='6'" : '';
       const statsSql = def.trial?.guardBattle ? ',vital=500,str=500,tgh=500,dex=500' : def.kind === 'lumber' ? ',vital=31,str=31'
         : def.kind === 'assistant-capture-level' ? ',vital=100,tgh=90,dex=400,charm=100'
@@ -2643,6 +2694,12 @@ async function runCase(id, opts) {
       }
     } else if (def.kind === 'stw-count') {
       itemCount=await checkStwCount(page,trace,def);
+    } else if (def.kind === 'stw-conditional-warp') {
+      archiveStw=await checkStwConditionalWarp(page,trace,def,opts.archive);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
     } else if (def.kind === 'stw-legacy-gate') {
       archiveStw=await checkStwLegacyGate(page,trace,def,opts);
       initialMoves=trace.sent.filter(m=>m.t==='Move').length;

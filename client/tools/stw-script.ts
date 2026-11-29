@@ -3,7 +3,7 @@ import { isPlainAssaItemText, isPlainAssaSay } from "../src/quest-assa.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
-import type { StwWarpIndex } from "./stw-warp-index.ts";
+import { verifiedConditionalStwWarp, type StwWarpIndex } from "./stw-warp-index.ts";
 import { stwUnderseaWarp } from "./stw-undersea-warps.ts";
 import { stwMazeExit, stwMazeWarp } from "./stw-maze-warps.ts";
 
@@ -296,8 +296,30 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     while (floorIndex>=0 && commands[floorIndex]?.[1] !== "地图") floorIndex=prevNonblank(floorIndex);
     const floor=commands[floorIndex]?.[2];
     if (!floor || !/^\d+$/u.test(floor)) continue;
-    const x=Number(point[1]), y=Number(point[2]), destination=warps.get(`${Number(floor)},${x},${y}`);
+    const x=Number(point[1]), y=Number(point[2]), key=`${Number(floor)},${x},${y}`;
+    const conditional=verifiedConditionalStwWarp(warps,key);
+    const destination=warps.get(key) ?? conditional;
     if (!destination || destination.floor !== Number(map[2]) || destination.floor === Number(floor)) continue;
+    if (conditional) {
+      // The retry must return to an approach on this floor. An intervening
+      // transition or action makes the inferred source unsafe.
+      const retry=commands.findIndex((entry, cursor) => cursor>floorIndex && cursor<switchIndex &&
+        entry?.[1]==='标记' && entry[2]===branch[2]);
+      if (retry<0) continue;
+      let safe=true;
+      for (let cursor=nextNonblank(floorIndex); cursor<switchIndex; cursor=nextNonblank(cursor)) {
+        const action=commands[cursor]?.[1];
+        if (action==='错误跳转' && combinedLines.has(cursor)) continue;
+        if (!['坐标','延迟','标记'].includes(action ?? '') || (cursor>retry && action==='标记')) { safe=false; break; }
+        if (action==='坐标') {
+          const coordinate=coordinates(commands[cursor]?.[2]);
+          if (warps.has(`${Number(floor)},${coordinate}`) && !(coordinate===`${x},${y}` && cursor===prevNonblank(switchIndex))) {
+            safe=false; break;
+          }
+        }
+      }
+      if (!safe) continue;
+    }
     const previous=prevNonblank(switchIndex);
     let sameTile=-1,unsafe=false;
     for (let cursor=prevNonblank(switchIndex); cursor>floorIndex; cursor=prevNonblank(cursor)) {

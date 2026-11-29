@@ -719,9 +719,11 @@ export async function runQuestSteps(
               if (current.corrected !== from.corrected) throw new Error("服务器修正了角色位置，任务已暂停");
               if (current.dialog || current.shop) throw new Error("换图时角色窗口已变化");
               if (current.floor !== from.floor || current.floorRevision !== revision) {
-                if (!walking || current.floorRevision === undefined || current.floorRevision <= revision ||
-                    current.floor !== step.destination || current.x !== step.landingX || current.y !== step.landingY) {
-                  throw new Error("换图后的地图或落点与原脚本不符");
+                if (!walking || current.floorRevision === undefined || current.floorRevision <= revision) {
+                  throw new Error("无法确认本次走路触发的换图");
+                }
+                if (current.floor !== step.destination || current.x !== step.landingX || current.y !== step.landingY) {
+                  throw new Error(`实际到达地图 ${current.floor}（${current.x},${current.y}），原脚本需要到达地图 ${step.destination}（${step.landingX},${step.landingY}）`);
                 }
                 return true;
               }

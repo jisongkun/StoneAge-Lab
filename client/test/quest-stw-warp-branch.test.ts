@@ -58,6 +58,16 @@ test('a native still-idle timeout takes the original failure label exactly once'
   assert.equal(testCase.walks(), 1);
 });
 
+test('a native alternate landing reports both locations and never runs the old-floor retry', async () => {
+  const testCase = fixture(view => {
+    Object.assign(view, {x:14,y:19,floor:7015,floorRevision:8});
+    return 'started';
+  });
+  await assert.rejects(testCase.run(), /第 2 行.*地图 7015（14,19）.*地图 10005（47,23）/);
+  assert.deepEqual(testCase.visits, [1, 2]);
+  assert.equal(testCase.walks(), 1);
+});
+
 test('wrong floors, landings, corrections and pending movement stop on the original map line', async () => {
   const unsafe = [
     {floor:10003, floorRevision:8, x:47, y:23}, {floor:10005, floorRevision:8, x:46, y:23},
