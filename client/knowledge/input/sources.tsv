@@ -202,9 +202,9 @@ STW 历史情报	STW 8.0 路线摘记	repo:/client/knowledge/input/stw-v80-route
 17173	石器4.0火城火灵勇士任务	https://news.17173.com/z/stoneage/renwu/sa40_02.htm	quest-mission-v40-002	ready
 17173	石器4.0火城黑虎任务	https://news.17173.com/z/stoneage/renwu/sa40_03.htm	quest-mission-v40-003	ready
 17173	石器4.0风城王子任务	https://news.17173.com/z/stoneage/renwu/sa40_04.htm	quest-mission-v40-004	ready
-17173	石器4.0风城小猪任务	https://news.17173.com/z/stoneage/renwu/sa40_05.htm	quest-mission-v40-005	ready
+17173	石器4.0风城小猪任务	https://news.17173.com/z/stoneage/renwu/sa40_05.htm	quest-mission-v40-005,quest-pig-laibi-delivery,quest-eden-four-zero-chain	ready
 17173	石器4.0讦谯龙任务	https://news.17173.com/z/stoneage/renwu/sa40_06.htm	quest-mission-v40-007	ready
-17173	风城贪婪的林务局长任务	https://news.17173.com/z/stoneage/renwu/sa40_07.htm	quest-mission-v40-006	ready
+17173	风城贪婪的林务局长任务	https://news.17173.com/z/stoneage/renwu/sa40_07.htm	quest-mission-v40-006,item-wind-magic-ring-3,quest-eden-four-zero-chain	ready
 17173	水城顽皮公主任务	https://news.17173.com/z/stoneage/renwu/sa40_09.htm	quest-mission-v40-008	ready
 17173	石器时代3.0动物园任务全解	https://news.17173.com/z/stoneage/renwu/sa30_01.htm	quest-mission-v30-001	ready
 17173	石器3.0--神秘老人的任务	https://news.17173.com/z/stoneage/renwu/sa30_07.htm	quest-mission-v30-004	ready
@@ -625,3 +625,12 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服战斗配置	海底敌人战斗组	repo:/gamedata/battle/group1.txt	guide-tear-sea-gill-herb-sources	needs-check	静态战斗组。
 本服战斗配置	泪之海遭遇区域	repo:/gamedata/battle/encount.txt	guide-tear-sea-gill-herb-sources	needs-check	静态矩形区域；可能与其他区域重叠。
 本服浏览器抽查	鱼鳃草整叠消耗和泪之海入水点	repo:/client/tools/quest-e2e.cjs	guide-tear-sea-entry-breath	ready
+本服	风城小猪 NPC 及入口配置	repo:/gamedata/npc/eden3/pig	quest-mission-v40-005,quest-pig-laibi-delivery,quest-eden-four-zero-chain	needs-check	按配置核对，普通角色路线尚未端到端验证。
+本服	伊塔小猪变身配置	repo:/gamedata/npc/eden3/karo/etar	quest-mission-v40-005,quest-eden-four-zero-chain	needs-check	按配置核对，普通角色路线尚未端到端验证。
+本服	小猪任务宠与奖励宠数据	repo:/gamedata/battle/enemy1.txt	quest-mission-v40-005,quest-pig-laibi-delivery	needs-check	配置对应关系已核对，普通角色交宠尚未端到端验证。
+本服	林务局长 NPC 和换图配置	repo:/gamedata/npc/add80/eden3/lumberjack	quest-mission-v40-006,item-wind-magic-ring-3,quest-eden-four-zero-chain	needs-check	配置及人工设置前置的服务端测试已核对，普通角色路线尚未端到端验证。
+本服	林务局长服务端集成测试	repo:/server/internal/world/quest_tear_test.go	quest-mission-v40-006,item-wind-magic-ring-3,quest-eden-four-zero-chain	ready
+本服	伊甸任务道具表	repo:/gamedata/item/itemset6.txt	quest-mission-v40-006,item-wind-magic-ring-3	ready
+本服 NPC 配置	愿藏祖母灵石配方	repo:/gamedata/npc/king/event69_7	guide-marefiya-elemental-necklace	ready
+本服 NPC 配置	渔村愿藏祖母位置	repo:/gamedata/npc/king/event69_alpha.create	guide-marefiya-elemental-necklace	ready
+本服浏览器抽查	地灵石交换与两页确认	repo:/client/tools/quest-e2e.cjs	guide-marefiya-elemental-necklace	ready

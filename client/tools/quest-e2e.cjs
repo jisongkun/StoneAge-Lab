@@ -151,6 +151,7 @@ const CASES = {
   'warp-item-stw': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000, stwItemSyntax:true },
   'npc-assa': { floor: 1000, x: 56, y: 123, kind: 'npc-assa' },
   'npc-pages-assa': { floor: 10408, x: 33, y: 25, kind: 'npc-pages-assa' },
+  'npc-empty-archive-assa': {floor:10408,x:33,y:25,kind:'npc-pages-assa',archiveEmpty:true},
   'npc-board-assa': { floor: 1000, x: 93, y: 93, kind: 'npc-board-assa' },
   'npc-yam-assa': { floor: 1400, x: 70, y: 90, kind: 'npc-yam-assa' },
   'npc-lines-assa': { floor: 3000, x: 84, y: 93, kind: 'npc-lines-assa' },
@@ -163,6 +164,8 @@ const CASES = {
   'assa-matching-range': {floor:1400,x:70,y:92,kind:'assa-matching-range',bag:[9,10,11,12,13].map(slot=>[slot,13071,1])},
   'assa-archived-gill-herb': {floor:200,x:101,y:1018,kind:'assa-archived-gill-herb',bag:[[9,1721,3]]},
   'stw-character-level': {floor:1400,x:70,y:92,level:100,kind:'stw-character-level'},
+  'stw-pet-status': {floor:1400,x:70,y:92,kind:'stw-pet-status'},
+  'stw-gem-dialog': {floor:2000,x:49,y:48,kind:'stw-gem-dialog',bag:[[9,19624,1],[10,19625,1]],warpEvents:[4,69,70]},
   'stw-inferred-turtle-warp': {floor:100,x:188,y:366,kind:'stw-inferred-turtle-warp'},
   'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
   'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
@@ -1341,7 +1344,7 @@ async function checkNpcLinesAssa(page, trace) {
   return {receivedItem:2552, replyButtons:replies.map(reply => reply.button), windowLines:windows.slice(-2).map(win => win.text.split('\n').slice(0,5))};
 }
 
-async function checkNpcPagesAssa(page, trace) {
+async function checkNpcPagesAssa(page, trace, archiveEmpty) {
   const pages = [
     '你是完全没有迷路直接走到这里的吗？', '我们是专门研究生长在那里的迷幻花。', '在很久很久以前，在卡坦周围的砂漠中发生',
     '有的人会将砂漠中的砂子，误以为是绿洲中的', '整个调查的过程是非常的困难。没错就像你所',
@@ -1351,7 +1354,8 @@ async function checkNpcPagesAssa(page, trace) {
   await page.waitForFunction(() => [...window.sa.field.actors.values()]
     .some(actor => actor.kind === 'npc' && actor.x === 34 && actor.y === 24));
   const script = ['waitmap 10408,2', 'dir(34,24)', ...pages.flatMap((line, index) => [
-    `waitdlg ${line},1,5`, `button ${index === 0 ? '确定' : index === pages.length - 1 ? 'OK' : '下一页'}`,
+    archiveEmpty && (index === 1 || index === 2) ? archiveEmpty : `waitdlg ${line},1,5`,
+    `button ${index === 0 ? '确定' : index === pages.length - 1 ? 'OK' : '下一页'}`,
   ]), 'end'];
   assert.deepEqual(await executeFixtureScript(page, script.join('\n')), script.map((_, i) => i + 1));
   await waitFor(() => trace.sent.filter(m => m.t === 'NpcWindowReply').length >= pages.length, 'last dialog reply');
@@ -1363,7 +1367,7 @@ async function checkNpcPagesAssa(page, trace) {
   assert.deepEqual(sends.map(m => [m.id,m.seq,m.button]), windows.map((m,i) => [m.id,m.seq,i === 0 ? 4 : i === pages.length - 1 ? 1 : 32]));
   await assert.rejects(executeFixtureScript(page, `dir(34,24)\nwaitdlg ${pages[0]},1,5\nbutton 上一页`), /按钮|不可用/);
   assert.equal(trace.sent.filter(m => m.t === 'NpcWindowReply').length, pages.length);
-  return {pages:windows.length, replies:sends.map(reply => reply.button), rejectedUnavailablePrevious:true};
+  return {pages:windows.length, replies:sends.map(reply => reply.button), ...(archiveEmpty ? {emptyWaitPages:[2,3]} : {}), rejectedUnavailablePrevious:true};
 }
 
 async function checkNpcBoardAssa(page, trace) {
@@ -1921,7 +1925,7 @@ async function runCase(id, opts) {
       if (def.stockedCucumber) items[13] = {id:12141,n:1};
       itemSql = `,items='${JSON.stringify(items)}'`;
     }
-    if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch' || def.mix) {
+    if (def.kind === 'pet' || def.kind === 'pet-assa' || def.kind === 'pet-batch' || def.kind === 'stw-pet-status' || def.mix) {
       const pets = [140,10].map((lv,slot) => ({temp:1, enemy:1, name:slot ? '待命乌力' : '出战乌力', owner:charId, sprite:100001, lv, hp:80, vit:1000, str:1000, tgh:1000, dex:1000, skills:[0,-1,-1,-1,-1,-1,-1], slot:1, limit:140}));
       if (def.kind === 'pet-assa') pets[0].free = '玛蕾菲雅';
       if (def.mix) {
@@ -2058,6 +2062,40 @@ async function runCase(id, opts) {
       assert.deepEqual(await run(opening),[1,2,3]);
       assert.deepEqual(await run(absent),[1,3,4]);
       npc={source:original.path,sha256:original.sha256,matchedItem:12175,emptySlotMismatch:true};
+    } else if (def.kind === 'stw-gem-dialog') {
+      const sha256 = '82a79750f225715141b4f8f3c69ce4fcbd2a54672d6041a0980f861b8674b5b9';
+      const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256);
+      const selected = original?.lines.filter(line=>line.line===866 || (line.line>=869 && line.line<=880)).map(line=>line.source);
+      assert.equal(selected?.[0],'坐标 49 48');
+      const {scanStwScript} = require('./stw-script.ts');
+      const {candidate} = scanStwScript(['地图 2000',...selected,'结束'].join('\n'));
+      assert.ok(candidate);
+      await page.waitForFunction(()=> [...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===49&&a.y===47));
+      const visited = await executeCompiledArchive(page,candidate);
+      assert.deepEqual(visited,candidate.lines);
+      const talk = trace.sent.find(m=>m.t==='Talk');
+      const windows = trace.received.filter(m=>m.t==='NpcWindow'&&m.id===talk?.id);
+      assert.equal(windows.length,2);
+      await waitFor(()=>trace.sent.filter(m=>m.t==='NpcWindowReply').length>=2,'both gemstone dialog replies');
+      const replies=trace.sent.filter(m=>m.t==='NpcWindowReply');
+      assert.deepEqual(replies.map(m=>[m.id,m.seq,m.button]),windows.map((w,i)=>[w.id,w.seq,i===0?4:1]));
+      const necklaceIds = [19629,19672,19673,19674,19675];
+      const bag = await trace.evt('Inventory',m=>m.items?.some(i=>necklaceIds.includes(i.id)));
+      assert.ok(!bag.items.some(i=>i.id===19625));
+      npc = {source:original.path,sha256,usedGem:19625,reward:bag.items.find(i=>necklaceIds.includes(i.id)).id,buttons:replies.map(m=>m.button)};
+    } else if (def.kind === 'stw-pet-status') {
+      const sha256 = 'e27cb571adeb9527f856313d55b9c0f989899b2ce653c3bd351821af8858ea11';
+      const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256);
+      const source = original?.lines.filter(line=>[150,151,155,156].includes(line.line)).map(line=>line.source);
+      assert.deepEqual(source,['宠物状态 1,LV,<=,18','正确跳转 回去','宠物状态 2,LV,<=,18','正确跳转 回去']);
+      const native = await trace.evt('Pets');
+      assert.deepEqual(native.pets.map(p=>[p.slot??0,p.level]),[[0,140],[1,10]]);
+      const {scanStwScript} = require('./stw-script.ts');
+      const {candidate} = scanStwScript([...source,'结束','标记 回去','结束'].join('\n'));
+      assert.ok(candidate);
+      assert.deepEqual(await executeCompiledArchive(page,candidate),[2,4,6,7]);
+      assert.ok(!trace.sent.some(m=>m.t==='PetSkillUse' || m.t==='PetState' || m.t==='Move'));
+      npc = {sha256,source:original.path,physicalConditions:[150,155],matchedPetSlot:2};
     } else if (def.kind === 'assa-archived-gill-herb') {
       const sha256 = '07853d2de1e317c0a9a4b94daf5542984c95542c7ae6d97a36357cd64bbce2c1';
       const original = opts.archive?.files.find(f=>f.group==='assa' && f.sha256===sha256);
@@ -2590,7 +2628,14 @@ async function runCase(id, opts) {
     } else if (def.kind === 'npc-lines-assa') {
       npc = await checkNpcLinesAssa(page, trace);
     } else if (def.kind === 'npc-pages-assa') {
-      npc = await checkNpcPagesAssa(page, trace);
+      let empty;
+      if (def.archiveEmpty) {
+        const sha256 = '916f8c7906ced2f3cccae7df61165920f799d7d3d42e422bbd29e4bfb62fea99';
+        const original = opts.archive?.files.find(f=>f.group==='assa' && f.sha256===sha256);
+        empty = original?.lines.find(line=>line.line===61)?.source;
+        assert.equal(empty,'waitdlg ,1,5');
+      }
+      npc = await checkNpcPagesAssa(page, trace, empty);
     } else if (def.kind === 'npc-board-assa') {
       npc = await checkNpcBoardAssa(page, trace);
     } else if (def.kind === 'npc-yam-assa') {

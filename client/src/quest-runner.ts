@@ -510,6 +510,20 @@ export async function runQuestSteps(
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
+        case "stwPetStatus": {
+          if (!Number.isSafeInteger(step.amount) || step.amount < 0 || (step.field !== "level" && step.field !== "loyalty") || typeof step.expected !== "boolean") {
+            throw new Error("宠物状态条件无效");
+          }
+          const pets = view().pets;
+          if (pets?.t !== "Pets") throw new Error("宠物数据不可用");
+          const pet = petAt(pets,step.slot), raw = pet?.[step.field];
+          const value = raw === undefined ? 0 : raw;
+          if (!Number.isSafeInteger(value) || value < 0) throw new Error("宠物状态数据无效");
+          const passes = compareAmount(value,step.operator,step.amount);
+          if (passes === undefined) throw new Error("宠物状态条件无效");
+          if ((!!pet && passes) === step.expected) { checkJump(step.target); index = step.target - 1; }
+          break;
+        }
         case "assaRenamePet": {
           if (!isPlainAssaPetName(step.name)) throw new Error("宠物名字无效");
           const current = view(), before = current.pets, pet = petAt(before, step.slot);
@@ -785,7 +799,7 @@ export async function runQuestSteps(
               const validNpc = dialog && dialog !== prior.dialog && different && (prior.npc === null || dialog.id === prior.npc) ? dialog : null;
               const validShop = current.shop && current.shop !== prior.shop && (prior.npc === null || current.shop.id === prior.npc) ? current.shop : null;
               if (step.title !== undefined) {
-                if (step.line === undefined && validShop?.title === step.title) return validShop;
+                if (step.title !== "" && step.line === undefined && validShop?.title === step.title) return validShop;
                 // The original JOT script counts after its single opening framing newline.
                 const text = step.line === undefined ? validNpc?.text : validNpc?.text.replace(/^(?:\r\n|[\r\n])/, "");
                 const line = text?.split(/\r\n|[\r\n]/)[(step.line ?? 1) - 1];

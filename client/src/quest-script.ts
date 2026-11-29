@@ -53,10 +53,11 @@ export type QuestStep =
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "ifstone" | "iffight"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "stwStatus"; field: "hp" | "mp" | "level"; operator: StoneOperator; amount: number; target: number }
+  | { kind: "stwPetStatus"; slot: number; field: "level" | "loyalty"; operator: StoneOperator; amount: number; expected: boolean; target: number }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "stwStatus" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "stwStatus" | "stwPetStatus" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -233,6 +234,13 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if (!Number.isSafeInteger(amount)) fail("STW 人物状态数值超出范围");
     return {kind: "stwStatus", field: stwStatus[1].toLowerCase() as "hp" | "mp" | "level", operator: stwStatus[2] as StoneOperator, amount, label: stwStatus[4]};
   }
+  const stwPetStatus = archiveStw && /^stwpetstatus[ \t]+([0-4]),(level|loyalty),(!=|<=|>=|=|<|>),(\d+),([01]),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/u.exec(line.slice(pos));
+  if (stwPetStatus) {
+    const [, slot, field, operator, number, expected, label] = stwPetStatus;
+    const amount = Number(number);
+    if (!Number.isSafeInteger(amount)) fail("STW 宠物状态数值超出范围");
+    return {kind:"stwPetStatus", slot:Number(slot), field:field as "level" | "loyalty", operator:operator as StoneOperator, amount, expected:expected === "1", label};
+  }
   const stwPetCount = /^stwpets[ \t]+([0-4]),([0-4]),(!=|<=|>=|=|<|>),(\d+),(\*|[\p{L}\p{N}_]+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwPetCount) {
     const [, start, end, operator, count, text, label] = stwPetCount;
@@ -325,10 +333,10 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   }
   // Line 1 also matches the exact title of a shop window; later lines are NPC-only.
   if (/^waitdlg[ \t]+(?![ \t]*\()/i.test(line.slice(pos))) {
-    const match = /^waitdlg[ \t]+([^,]+?)[ \t]*,[ \t]*([0-3])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
-    if (!match) fail("waitdlg 仅支持 ?,0 或文字,1-3、秒数及可选跳转目标");
+    const match = /^waitdlg[ \t]+([^,]*?)[ \t]*,[ \t]*([0-3])[ \t]*,[ \t]*(\d+)(?:[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63}))?[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+    if (!match) fail("waitdlg 仅支持 ?,0、空内容,1 或文字,1-3、秒数及可选跳转目标");
     const title = match[1].trim(), seconds = Number(match[3]), target = match[4];
-    if ((match[2] === "0" && title !== "?") || (match[2] !== "0" && (!title || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符或无变量的文字");
+    if ((match[2] === "0" && title !== "?") || (match[2] !== "0" && ((!title && match[2] !== "1") || title === "?" || title.length > 256 || /[\p{Cc}\p{Cf}\p{Cs},;"'\\@$%{}\[\]?#]/u.test(title)))) fail("waitdlg 仅支持通配符、空内容首行或无变量的文字");
     if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 180) fail("waitdlg 超时需要 1 至 180 秒");
     const offset = target && /^[+-]/.test(target) ? Number(target) : undefined;
     if (offset !== undefined && (!Number.isSafeInteger(offset) || offset === 0)) fail("相对跳转需要非零且有效的偏移量");

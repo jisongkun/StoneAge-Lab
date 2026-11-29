@@ -218,6 +218,32 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
   };
   const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  // The four elemental gems share the grandmother's ACCEPT/Thanks windows.
+  // Only the observed pair at her actual position establishes what these old
+  // client clicks mean; bare dialog checks and other pixel clicks stay blocked.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || !match[2]) continue;
+    let direction = previousAction(index);
+    if (commands[direction]?.[1] === "清屏" && !commands[direction]?.[2]) direction = previousAction(direction);
+    if (!isAction(direction, "人物方向", "北")) continue;
+    let position = previousAction(direction);
+    if (isAction(position, "延时", "250")) position = previousAction(position);
+    if (isAction(position, "设定", "原地锁定")) position = previousAction(position);
+    if (!isAction(position, "坐标", "49 48")) continue;
+    const floor = priorFloor(position);
+    if (floor !== undefined && floor !== "2000") continue;
+    const first = nextAction(index), yes = nextAction(first), second = nextAction(yes), ok = nextAction(second);
+    if (!isAction(first, "对话框", "哇") || !isAction(second, "对话框", "好啦") ||
+        !(isAction(yes, "左按", "238 310") || isAction(yes, "点击按钮", "确定")) ||
+        !(isAction(ok, "左按", "311 309") || isAction(ok, "点击按钮", "OK")) ||
+        flagBranchAfter(first) || flagBranchAfter(second) || flagBranchAfter(ok)) continue;
+    gateLines.set(position, 'waitmap(2000,5000)\nfindpath(49,48)');
+    gateLines.set(index, 'dir(49,47)');
+    gateLines.set(first, 'waitdlg("你带来了很漂亮的宝石",5000)');
+    gateLines.set(yes, 'button("YES")');
+    gateLines.set(second, 'waitdlg("灵石镶上去了",5000)');
+    gateLines.set(ok, 'button("OK")');
+  }
   if (warps) {
     let floor: string | undefined;
     for (const [index, match] of commands.entries()) {
@@ -627,6 +653,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
     const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const petHas = match[1] === "宠物有" ? /^(?:(\*)|([1-5])(?:\s*-\s*([1-5]))?)\s*,\s*([\p{L}\p{N}_]+)$/u.exec(match[2] ?? "") : null;
+    const petStatus = match[1] === "宠物状态" ? /^([1-5])\s*,\s*(LV|忠诚)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const itemCount = match[1] === "道具数" ? /^(\*|\d+(?:\s*-\s*\d+)?)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     // A named count tested against zero has the same truth value whether the
     // old client counted occupied slots or the items within stacks.
@@ -634,7 +661,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const namedComparison = namedCount && isPlainAssaItemText(namedCount[1]) ? namedCount[2] + namedCount[3] : "";
     const namedPresent = ["!=0", ">0", ">=1"].includes(namedComparison);
     const namedAbsent = ["==0", "<=0", "<1"].includes(namedComparison);
-    if (!condition && !item && !empty && !petCount && !petHas && !itemCount && !namedPresent && !namedAbsent) continue;
+    if (!condition && !item && !empty && !petCount && !petHas && !petStatus && !itemCount && !namedPresent && !namedAbsent) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转", "正确调用", "错误调用"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
@@ -665,6 +692,9 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       content = `stwcount ${a + 8},${last + 8},${b === undefined ? "stack" : "slots"},${compare(itemCount[2])},${itemCount[3]},${label}`;
     } else if (petCount) {
       content = `stwpets 0,4,${compare(petCount[2])},${petCount[3]},${petCount[1]},${label}`;
+    } else if (petStatus) {
+      const [, slot, field, operator, amount] = petStatus;
+      content = `stwpetstatus ${Number(slot)-1},${field === "LV" ? "level" : "loyalty"},${operator === "==" ? "=" : operator},${amount},${isTrue ? 1 : 0},${label}`;
     } else if (petHas) {
       const first = petHas[1] ? 0 : Number(petHas[2]) - 1;
       const last = petHas[1] ? 4 : Number(petHas[3] ?? petHas[2]) - 1;
