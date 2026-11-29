@@ -1,4 +1,5 @@
 import { simplified } from "./localization.ts";
+import type { S2CQuestLog } from "./proto.gen.ts";
 
 export interface KnowledgeEntry {
   id: string;
@@ -17,6 +18,7 @@ type SourceCoverage = { url: string; status: string; reason?: string };
 type Fetcher = (url: string, options?: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<any> }>;
 export interface KnowledgeHost {
   fetch?: Fetcher;
+  questLog?: () => Pick<S2CQuestLog, "quests" | "available"> | null;
   /** Return true only for a quest whose execution path is verified by the host. */
   hasVerifiedPreset?: (entry: KnowledgeEntry) => boolean;
   runVerifiedPreset?: (entry: KnowledgeEntry) => void;
@@ -27,6 +29,7 @@ type IndexedEntry = { entry: KnowledgeEntry; names: string[]; header: string; se
 type Hit = { indexed: IndexedEntry; section?: number; rank?: number };
 const pageSize = 15;
 const normalize = (text: string) => simplified(text.normalize("NFKC")).toLocaleLowerCase();
+const questVersion = (entry: KnowledgeEntry) => entry.era.replace(/^(?:历史|本服)\s+(\d+\.\d+)$/, "$1");
 
 /** Mount a self-contained offline reader. `ready` settles after the local catalog loads. */
 export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost = {}) {
@@ -57,7 +60,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
   let recordPage = 0;
   let coverage = new Map<string, CoverageRow>();
   let sourceCoverage = new Map<string, SourceCoverage>();
-  let refreshDetailCoverage: (() => void) | null = null;
+  let refreshDetail: (() => void) | null = null;
   let removed = false;
   let loaded = false;
   let generation = 0;
@@ -89,6 +92,11 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
       make("p", `${entry.category} · ${entry.era} · ${entry.id}`));
     if (!record && entry.summary && !entry.sections.some(part => part.text === entry.summary)) content.append(make("p", entry.summary));
     content.append(entryStatus);
+    const progress = entry.local && host.questLog ? make("p", "") : null;
+    if (progress) {
+      progress.setAttribute("aria-live", "polite");
+      content.append(progress);
+    }
     if (entry.local?.questLogId !== undefined && host.openQuestLog) {
       const questLogId = entry.local.questLogId;
       content.append(button("打开任务日志", () => host.openQuestLog!(questLogId)));
@@ -107,15 +115,28 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
       content.append(line);
       return { source, line };
     });
-    refreshDetailCoverage = () => {
+    refreshDetail = () => {
       entryStatus.textContent = `条目状态：${stateText(coverage.get(entry.id))}`;
       for (const { source, line } of sourceStatuses) line.textContent = `${source.label} · ${stateText(sourceCoverage.get(source.url))}`;
+      if (progress && entry.local) {
+        const log = host.questLog?.();
+        const local = entry.local;
+        const active = log?.quests.find(row => row.id === local.questLogId);
+        // The available list is keyed by event. Multi-event articles have no single availability state.
+        const eventId = local.events?.length === 1 ? local.events[0] : undefined;
+        const available = eventId === undefined ? undefined : log?.available.find(row => row.id === eventId);
+        const status = active ?? available;
+        progress.hidden = !log;
+        progress.textContent = !log ? "" : status
+          ? `当前角色 · ${simplified(status.state)}${status.hint ? ` · ${simplified(status.hint)}` : ""}`
+          : "当前角色 · 任务日志暂无记录";
+      }
     };
-    refreshDetailCoverage();
+    refreshDetail();
   }
 
   function renderResults() {
-    refreshDetailCoverage = null;
+    refreshDetail = null;
     content.replaceChildren();
     status.textContent = `共 ${hits.length} 条结果`;
     if (!hits.length) content.append(make("p", "没有找到相关资料"));
@@ -132,7 +153,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
 
   // Browse state is separate from ranked search, so clearing a query returns to the same page.
   function renderBrowse() {
-    refreshDetailCoverage = null;
+    refreshDetail = null;
     content.replaceChildren();
     status.textContent = "";
     const nav = document.createElement("nav");
@@ -178,7 +199,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     if (browseCategory === "任务") {
       if (!browseEra) {
         nav.append(button("返回主题目录", () => selectCategory("")), make("h4", "任务版本"));
-        const eras = [...new Set(entries.filter(({ entry }) => entry.category === "任务").map(({ entry }) => entry.era))];
+        const eras = [...new Set(entries.filter(({ entry }) => entry.category === "任务").map(({ entry }) => questVersion(entry)))];
         eras.sort((a, b) => {
           const order = (era: string) => {
             const number = Number.parseFloat(era);
@@ -195,7 +216,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
         return;
       }
       nav.append(button("返回版本目录", () => { browseEra = ""; browsePage = 0; renderBrowse(); }), make("h4", `${browseEra} 任务`));
-      const quests = entries.filter(({ entry }) => entry.category === "任务" && entry.era === browseEra);
+      const quests = entries.filter(({ entry }) => entry.category === "任务" && questVersion(entry) === browseEra);
       for (const indexed of quests.slice(browsePage * pageSize, (browsePage + 1) * pageSize)) {
         list.append(button(indexed.entry.title, () => showDetail({ indexed }, renderBrowse, "返回任务列表")));
       }
@@ -287,7 +308,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     loaded = false;
     coverage = new Map();
     sourceCoverage = new Map();
-    refreshDetailCoverage = null;
+    refreshDetail = null;
     status.textContent = "正在加载本地资料…";
     content.replaceChildren();
     // Coverage is optional: never hold the required catalog or its error UI for it.
@@ -301,7 +322,7 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
         const nextSourceCoverage = new Map<string, SourceCoverage>((data.sources ?? []).map((row: SourceCoverage) => [row.url, row]));
         coverage = nextCoverage;
         sourceCoverage = nextSourceCoverage;
-        refreshDetailCoverage?.();
+        refreshDetail?.();
       } catch { /* The catalog is usable without optional coverage. */ }
     })();
     try {
@@ -345,5 +366,9 @@ export function mountAssistantKnowledge(parent: HTMLElement, host: KnowledgeHost
     showDetail({ indexed }, update, "返回百科");
     return true;
   }
-  return { get ready() { return ready; }, openEntry, destroy() { removed = true; generation++; controller?.abort(); section.remove(); } };
+  return {
+    get ready() { return ready; }, openEntry,
+    refreshQuestProgress() { if (!removed) refreshDetail?.(); },
+    destroy() { removed = true; generation++; controller?.abort(); section.remove(); },
+  };
 }

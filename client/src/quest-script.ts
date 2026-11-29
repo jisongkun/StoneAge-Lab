@@ -43,7 +43,7 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
-  | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; target: number; relative?: true }
+  | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; all?: true; target: number; relative?: true }
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "ifstone" | "iffight"; operator: StoneOperator; amount: number; target: number; relative?: true }
@@ -244,15 +244,16 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind: "stwItem", first, last, expected: stwItem[4] === "1", ...(text === undefined ? {} : {text}), ...branch };
   }
-  const emptySlot = /^ifitem[ \t]+(\d+)[ \t]*,[ \t]*(=|!=)[ \t]*,[ \t]*空位[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  const emptySlot = /^ifitem[ \t]+(\d+)(?:[ \t]*-[ \t]*(\d+))?[ \t]*,[ \t]*(=|!=)[ \t]*,[ \t]*空位[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (emptySlot || ifitem && isPlainAssaItemText(ifitem[1])) {
     const slot = emptySlot ? Number(emptySlot[1]) : 0;
-    if (emptySlot && (slot < 1 || slot > 15)) fail("ifitem 空位需要 1 至 15 的背包格");
-    const target = emptySlot ? emptySlot[3] : ifitem![2];
+    const lastSlot = emptySlot?.[2] === undefined ? slot : Number(emptySlot[2]);
+    if (emptySlot && (slot < 1 || lastSlot > 15 || slot > lastSlot)) fail("ifitem 空位需要 1 至 15 的背包格");
+    const target = emptySlot ? emptySlot[4] : ifitem![2];
     const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
-    return emptySlot ? {kind: "stwItem", first: slot + 8, last: slot + 8, expected: emptySlot[2] === "=", ...branch}
+    return emptySlot ? {kind: "stwItem", first: slot + 8, last: lastSlot + 8, expected: emptySlot[3] === "=", ...(emptySlot[2] === undefined ? {} : {all: true as const}), ...branch}
       : { kind: "ifitem", text: ifitem![1], ...branch };
   }
   const condition = /^(ifmap|ifpos)[ \t]+(\d+)[ \t]*,[ \t]*(?:(\d+)[ \t]*,[ \t]*)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));

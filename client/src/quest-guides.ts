@@ -35,6 +35,7 @@ export function archiveGuide(trial: QuestTrial): string | undefined {
   if (trial.sourcePaths.some(path => path.split("/").at(-1) === "神秘老人の找奇特石头（幻影之界1F）.sec")) return "quest-mission-v30-004";
   if (trial.steps.some(step => step.kind === "stwTileWarp" && step.floor === 817)) return "guide-tear-sea-underwater";
   const floors = new Set(trial.steps.flatMap(step => step.kind === "waitmap" ? [step.floor] : []));
+  if (floors.has(31705) && floors.has(31706)) return "guide-five-brothers-answers-rewards";
   if ([...floors].some(floor => floor >= 10001 && floor <= 10007)) return "quest-mission-v182-008";
   if (floors.has(40) && [31301, 31401, 31501].some(floor => floors.has(floor))) return "guide-chinuyi-sea-passage";
   if (trial.steps.some(step => step.kind === "stwWarp" && step.floor === 31903)) return "guide-quarry-permission-gate";

@@ -74,6 +74,27 @@ test("opens an exact guide from another pane, including while the local catalog 
   assert.deepEqual(requests.sort(), ["/knowledge/catalog.json", "/knowledge/coverage.json"]);
 });
 
+test("shows current role progress from log IDs and availability from event IDs", async () => {
+  const event = (id: number, state: string, hint = "") => ({id,state,hint,name:"测试任务"});
+  let progress = null as {quests: ReturnType<typeof event>[]; available: ReturnType<typeof event>[]} | null;
+  const { root, mounted } = setup({ questLog: () => progress });
+  await mounted.openEntry("quest-mission-v182-014");
+  assert.doesNotMatch(root.textContent, /当前角色 ·/);
+  progress = {quests:[event(13,"进行中")],available:[event(9,"未满足","错配编号"),event(13,"可接","到柯奥村找萨顿")]};
+  mounted.refreshQuestProgress();
+  assert.match(root.textContent, /当前角色 · 可接.*到柯奥村找萨顿/);
+  assert.doesNotMatch(root.textContent, /错配编号/);
+  progress = {quests:[event(9,"进行中","寻回传家宝")],available:[]};
+  mounted.refreshQuestProgress();
+  assert.match(root.textContent, /当前角色 · 进行中.*寻回传家宝/);
+  progress = {quests:[event(9,"已完成")],available:[]};
+  mounted.refreshQuestProgress();
+  assert.match(root.textContent, /当前角色 · 已完成/);
+  progress = null;
+  mounted.refreshQuestProgress();
+  assert.doesNotMatch(root.textContent, /当前角色 ·/);
+});
+
 test("finds named local records and renders the matching section first", async () => {
   const { root, mounted, find } = setup();
   await mounted.ready;
@@ -373,6 +394,22 @@ test("browses task eras and opens an article without entering a query", async ()
   find("返回版本目录").dispatch("click");
   find("8.5（后续版本）").dispatch("click");
   find("战斗的号角");
+});
+
+test("groups historical and local guides by release while preserving provenance in articles", async () => {
+  const { root, mounted, find } = setup();
+  await mounted.ready;
+  find("任务").dispatch("click");
+  const versions = root.all().filter(element => element.tagName === "button").map(element => element.textContent);
+  assert.ok(!versions.includes("历史 7.5") && !versions.includes("本服 8.0"));
+  find("7.5").dispatch("click");
+  find("月之幻神：准备月饼材料").dispatch("click");
+  assert.match(root.textContent, /任务 · 历史 7\.5/);
+  find("返回任务列表").dispatch("click");
+  find("返回版本目录").dispatch("click");
+  find("8.0").dispatch("click");
+  find("月之幻神：圆煮与神奇月饼").dispatch("click");
+  assert.match(root.textContent, /任务 · 本服 8\.0/);
 });
 
 test("browses named records through volumes and restores context after search", async () => {

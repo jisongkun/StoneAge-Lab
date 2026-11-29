@@ -101,6 +101,7 @@ const CASES = {
   'nearpos-fish-main': {floor:100,x:80,y:611,kind:'nearpos-ui',relogFloor:2030,goal:{floor:100,x:81,y:611},floors:[100,2030]},
   'nearpos-fish-manor': {floor:2030,x:60,y:61,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2030,x:60,y:62},floors:[2030]},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
+  'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
   'friendship-yayoi': { title: '运行友谊任务', floor: 2006, x: 20, y: 16, hometown: 1, naturalStart: true, kind: 'complete', reward: 2415, consumed: [2414], events: [2], rewardText: '仙尼亚的花',
@@ -127,6 +128,7 @@ const CASES = {
   'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
+  'stw-ford-feather-named': {floor:5001,x:20,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'named'},
   'stw-ford-feather-click': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'click'},
   'stw-ford-feather-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'buy'},
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
@@ -382,6 +384,36 @@ async function executeFixtureScript(page, source) {
     await runQuestSteps(steps, openQuestPort(false), new AbortController().signal, index => visited.push(lines[index]), lines);
     return visited;
   }, source);
+}
+
+async function checkGuideNativeProgress(page, trace) {
+  const initial = await trace.evt('QuestLog');
+  assert.ok(!(initial.quests ?? []).some(quest => quest.id === 2));
+  const available = (initial.available ?? []).find(event => event.id === 2);
+  const beforeState = available?.state || '任务日志暂无记录';
+  const startItems = await trace.evt('Inventory');
+  assert.ok(!(startItems.items ?? []).some(item => item.slot === 9 || item.slot === 10));
+  const empty = 'ifitem 1-2,=,空位,+2\nend\nend';
+  assert.deepEqual(await executeFixtureScript(page,empty),[1,3]);
+  await page.locator('#assistant-tab-knowledge').click();
+  const wiki = page.locator('#assistant-knowledge');
+  await wiki.getByRole('searchbox',{name:'搜索百科'}).fill('quest-mission-v182-003');
+  await wiki.getByRole('button',{name:'弥生与日美子',exact:true}).click();
+  const progress = wiki.locator('p[aria-live="polite"]');
+  await progress.filter({hasText:`当前角色 · ${beforeState}`}).waitFor();
+  await executeFixtureScript(page,[
+    'dir(57,124)','waitdlg("有些事情想拜托你")','button("YES")','waitdlg("这朵花")','button("OK")','end',
+  ].join('\n'));
+  await trace.evt('QuestLog',m => m.quests?.some(quest => quest.id === 2 && quest.state === '进行中'));
+  await trace.evt('Inventory',m => m.items?.some(item => item.slot === 9 && item.id === 2415));
+  await progress.filter({hasText:'当前角色 · 进行中'}).waitFor();
+  assert.deepEqual(await executeFixtureScript(page,empty),[1,2]);
+  assert.deepEqual(await executeFixtureScript(page,'ifitem 1-2,!=,空位,+2\nend\nend'),[1,2]);
+  assert.deepEqual(await executeFixtureScript(page,'ifitem 1-1,!=,空位,+2\nend\nend'),[1,3]);
+  await page.evaluate(() => window.sa.app.net.close());
+  await page.waitForFunction(() => window.sa?.screen.constructor.name === 'LoginScreen');
+  assert.ok(await progress.isHidden());
+  return {questLogId:2,beforeState,afterState:'进行中',emptySlotsChecked:true,progressClearedOnDisconnect:true};
 }
 
 async function checkAssaFightRound(page, trace) {
@@ -1036,7 +1068,19 @@ async function checkStwBuy(page,trace,def,opts) {
     return {denied:true,goldBefore:def.gold,goldAfter:def.gold,purchases:0};
   }
   let archive;
-  if (def.archiveFeather) {
+  if (def.archiveFeather === 'named') {
+    const original=opts.archive?.files.find(f=>f.group==='stw' && f.path.endsWith('/65级（福村--门的洞窟）.sec') &&
+      f.sha256==='78d8a53e0652bdedd45270da5e0566a67a768a67a68f118c980848d167ddd0cc');
+    assert.ok(original,'Provide the matching original batch report with --stw-report');
+    const source=original.lines.slice(9,21).map(line=>line.source);
+    assert.equal(source[7],'购买道具 精灵的羽毛');
+    const {scanStwScript}=require('./stw-script.ts');
+    const scanned=scanStwScript([...source,'结束'].join('\n'));
+    assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(line=>line.status==='blocked')));
+    await executeCompiledArchive(page,scanned.candidate);
+    assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),{floor:5001,x:25,y:15});
+    archive={path:original.path,sha256:original.sha256,physicalSourceLines:original.lines.slice(9,21).map(line=>line.line),destination:{floor:5001,x:25,y:15}};
+  } else if (def.archiveFeather) {
     const expected = def.archiveFeather === 'click'
       ? {suffix:'/〖观光〗§福村→没落的矿坑§.sec',sha:'c4432ba7b7b1844e6c7f81bf98d91ae63a12eafc95de968ef951dbea62fef32e',length:6}
       : {suffix:'/就职地点-暗灵法师(福村记录点).sec',sha:'0ac2da4d52ab92318a55ad6701ff46dbaaa8099e41c6c97df515a4d01efb660f',length:2};
@@ -1811,6 +1855,8 @@ async function runCase(id, opts) {
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
     if (def.kind === 'assa-fight-round') {
       turn = await checkAssaFightRound(page, trace);
+    } else if (def.kind === 'guide-native-progress') {
+      npc = await checkGuideNativeProgress(page,trace);
     } else if (def.kind==='assistant-mail-shortcut') {
       await page.locator('#assistant-open').click();
       await page.locator('#assistant-tab-pets').click();
@@ -1886,6 +1932,7 @@ async function runCase(id, opts) {
         const saved=await trace.evt('Inventory');
         assert.equal(saved.gold,purchase.goldAfter);
         assert.deepEqual(saved.items.filter(item=>item.id===13065).map(item=>item.pile),[1]);
+        if (purchase.archive?.destination) assert.deepEqual(coordinates(await trace.evt('EnterFloor')),purchase.archive.destination);
         purchase.verifiedRelog=true;
       }
     } else if (def.kind === 'stw-count') {

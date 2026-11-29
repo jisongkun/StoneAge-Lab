@@ -378,6 +378,7 @@ export async function runQuestSteps(
         case "stwItem": {
           if (!Number.isInteger(step.first) || !Number.isInteger(step.last) || step.first > step.last ||
               !((step.first >= 0 && step.last <= 4) || (step.first >= 9 && step.last <= 23)) || typeof step.expected !== "boolean" ||
+              (step.all !== undefined && (step.all !== true || step.text !== undefined)) ||
               (step.text !== undefined && (typeof step.text !== "string" || !step.text || step.text.length > 256 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(step.text)))) throw new Error("STW 道具条件无效");
           const inventory = view().inventory;
           if (!inventory || (inventory.items !== undefined && !Array.isArray(inventory.items))) throw new Error("背包数据不可用");
@@ -387,7 +388,9 @@ export async function runQuestSteps(
           const text = step.text === undefined ? undefined : simplifyCharacters(step.text);
           const result = text === undefined ? items.length < step.last - step.first + 1 : items.some(item =>
             simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text));
-          if (result === step.expected) { checkJump(step.target, step.relative); index = step.target - 1; }
+          // ASSA range equality requires every slot to be empty or every slot occupied.
+          const matches = step.all ? (step.expected ? items.length === 0 : items.length === step.last - step.first + 1) : result === step.expected;
+          if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "stwCount": {

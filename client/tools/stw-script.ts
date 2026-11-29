@@ -273,6 +273,21 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       gateLines.set(index, "stwbuy(5001,25,13,1,1)");
     }
   }
+  // The named Ford feather route retries only after checking the local
+  // feather description. The native purchase verifies the exact NPC and item.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "购买道具" || match[2] !== "精灵的羽毛") continue;
+    const turn = previousAction(index), position = previousAction(turn), approach = previousAction(position);
+    const label = previousAction(approach), beforeLabel = previousAction(label);
+    const check = nextAction(index), retry = nextAction(check);
+    if (isAction(turn,"人物方向","北") && isAction(position,"坐标","25 13") &&
+        isAction(approach,"坐标","24 15") && commands[label]?.[1] === "标记" &&
+        !!commands[label]?.[2] && !!labels.get(commands[label][2]) &&
+        commands[beforeLabel]?.[1] === "坐标" && priorFloor(beforeLabel) === "5001" &&
+        isAction(check,"道具有","*,飞行至福尔") && isAction(retry,"错误跳转",commands[label][2])) {
+      gateLines.set(index,"stwbuy(5001,25,13,1,1)");
+    }
+  }
   // Two original Ford feather routes express the same first-item, one-piece
   // purchase as either three old window clicks or an explicit 购买 1,1.
   // Match the entire interaction and keep all surrounding movement/delays.

@@ -300,7 +300,11 @@ const app: App = {
     c.on("GmMenu", (m) => { gmItems = m.items; if (screen instanceof FieldScreen) screen.setGmMenu(m.items); });
     c.on("AccountInfo", (m) => { if (screen instanceof FieldScreen) screen.menus.setAccountInfo(m); });
     c.on("AccountResult", (m) => { chat(m.message, m.ok ? FONT.GREEN : FONT.RED); if (screen instanceof FieldScreen) screen.menus.accountResult(m.ok); });
-    c.on("QuestLog", (m) => { questReady = true; questRevision++; questLog = m.quests ?? []; questAvail = m.available ?? []; if (screen instanceof FieldScreen) screen.setQuests(questLog); });
+    c.on("QuestLog", (m) => {
+      questReady = true; questRevision++; questLog = m.quests ?? []; questAvail = m.available ?? [];
+      if (screen instanceof FieldScreen) screen.setQuests(questLog);
+      knowledgeReader?.refreshQuestProgress();
+    });
     c.on("GmList", (m) => { if (screen instanceof FieldScreen) screen.gmList(m.kind, m.entries); });
     c.on("GmDetail", (m) => { if (screen instanceof FieldScreen) screen.gmDetail(m); });
 
@@ -480,6 +484,8 @@ const app: App = {
       assistantBattle.reset();
       questPanel.cancel("已离开当前角色，任务停止");
       stwAutoEscape = null;
+      questReady = false;
+      knowledgeReader?.refreshQuestProgress();
     }
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
@@ -1203,6 +1209,7 @@ const assistant = mountAssistant(action => {
   return true;
 }, () => {
   knowledgeReader = mountAssistantKnowledge(assistant.panes.knowledge, {
+    questLog: () => questReady && app.net && field?.self ? { quests: questLog, available: questAvail } : null,
     hasVerifiedPreset: entry => verifiedKnowledgePreset(entry.id) !== null,
     runVerifiedPreset: entry => {
       const preset = verifiedKnowledgePreset(entry.id);

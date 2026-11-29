@@ -266,7 +266,7 @@ STW 历史情报	STW 8.0 路线摘记	repo:/client/knowledge/input/stw-v80-route
 17173	卡坦村迷幻洞窟	https://news.17173.com/z/stoneage/renwu/b11.htm	quest-mission-v182-013	ready
 17173	五兄弟的谜	https://news.17173.com/z/stoneage/renwu/j1.htm	quest-mission-v182-029	ready
 17173	矿工的比赛	https://news.17173.com/z/stoneage/renwu/j2.htm	quest-mission-v182-010,quest-mission-v182-026	ready
-17173	黄金羚羊之谜	https://news.17173.com/z/stoneage/renwu/j3.htm	quest-mission-v182-028	ready
+17173	黄金羚羊之谜	https://news.17173.com/z/stoneage/renwu/j3.htm	quest-mission-v182-028,guide-giiru-mirror-sheep	ready
 17173	新小猪爱情故事	https://news.17173.com/z/stoneage/renwu/j4.htm	quest-mission-v182-030	ready
 17173	方位之祠	https://news.17173.com/z/stoneage/renwu/j5.htm	quest-mission-v182-027	ready
 17173	四宝玉之谜	https://news.17173.com/z/stoneage/renwu/s1.htm	quest-mission-v182-042	ready
@@ -458,7 +458,7 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服配置	采石场守门人坐标	repo:/gamedata/npc/genout/31900npc.create	guide-quarry-permission-gate	ready
 本服配置	采石场守门人与钥匙条件	repo:/gamedata/npc/genout/wpm_31903_39_4	guide-quarry-permission-gate	ready	普通角色浏览器抽查有钥匙通行、无钥匙拒绝和重登。
 本服配置	采石场钥匙	repo:/gamedata/item/itemset6.txt	guide-quarry-permission-gate	ready
-本服配置	采石场管理人	repo:/gamedata/npc/giiru/event/event30.create	guide-quarry-permission-gate	needs-check	坐标为配置记录，领取和补发条件及流程尚未由普通角色实测。
+本服配置	采石场管理人	repo:/gamedata/npc/giiru/event/event30.create	guide-quarry-permission-gate,quest-mission-v182-028,guide-giiru-mirror-sheep	needs-check	坐标为配置记录，领取和补发条件及流程尚未由普通角色实测。
 本服配置	采石场任务分支	repo:/gamedata/npc/giiru/event/event30_1	guide-quarry-permission-gate	needs-check	存在给钥匙的条件分支，实际任务流程尚未端到端验证。
 本服配置	漆黑洞窟守门人坐标	repo:/gamedata/npc/genout/sikkoku.create	guide-dark-cave-warp-guards	ready
 本服配置	漆黑洞入口守门人	repo:/gamedata/npc/genout/wpm_300_108_225	guide-dark-cave-warp-guards	ready	预置所需任务事件的隔离普通角色实测通行和重登。
@@ -555,3 +555,9 @@ STW 历史摘录	8.0 客户端 STW1.13/Mission.txt：月之幻神 31350–31406�
 本服配置	水缸取水	repo:/gamedata/npc/add80/sa80/moon/can	guide-moon-water-axe	needs-check	静态配置。
 本服配置	月饼、材料和斧的物品记录	repo:/gamedata/item/itemset6.txt	guide-moon-cake-materials,guide-moon-cake-exchange,guide-moon-cave-axe,guide-moon-water-axe	ready	静态物品数据不证明获得路线可运行。
 本服实现	兑换随机列表处理	repo:/server/internal/world/exchangeman.go	guide-moon-cake-exchange	ready	随机列表按条目选一项；完整兑换未实测。
+We Love SA	五兄弟之谜	https://welovesa.com/mission.php?mission_id=17&mission_type=3	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	历史路线与第三层坐标存在版本差异，本服全程未验证。
+历史攻略	黄金羚羊任务	https://www.shiqi.club/renwu/page/18225.html	quest-mission-v182-028,guide-giiru-mirror-sheep	needs-check	历史路线和入场条件与其他版本存在差异，本服全程未验证。
+本地资料	库伊镜子交付分支	repo:/gamedata/npc/king/event69_1	quest-mission-v182-028,guide-giiru-mirror-sheep	needs-check	静态条件与交付分支尚未端到端验证。
+本地资料	五兄弟 NPC 位置	repo:/gamedata/npc/giiru/event/ev28.create	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态坐标不证明路径或完整任务可用。
+本地资料	五兄弟答案交付	repo:/gamedata/npc/giiru/event/ev28_end	quest-mission-v182-029,guide-five-brothers-answers-rewards	needs-check	静态交付和重领条件尚未端到端验证。
+本地资料	五兄弟选奖配置	repo:/gamedata/npc/giiru/event	quest-mission-v182-029,guide-five-brothers-answers-rewards,quest-dragon-evolution	needs-check	选奖脚本为静态配置，未验证取得全部奖品的途径。

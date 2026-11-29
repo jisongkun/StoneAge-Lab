@@ -47,7 +47,7 @@ test('ASSA empty-slot conditions support all first-page slots and either equalit
     const p = parseQuestProgram(`ifitem ${n},${operator},空位,done\nend\nlabel done\nend`);
     assert.deepEqual(p.steps[0],{kind:'stwItem',first:n+8,last:n+8,expected,target:2});
   }
-  for (const line of ['ifitem 0,=,空位,+1','ifitem 16,=,空位,+1','ifitem 1-2,=,空位,+1']) assert.throws(()=>parseQuestProgram(line+'\nend'),/第 1 行/);
+  for (const line of ['ifitem 0,=,空位,+1','ifitem 16,=,空位,+1','ifitem 2-1,=,空位,+1','ifitem 1-16,=,空位,+1']) assert.throws(()=>parseQuestProgram(line+'\nend'),/第 1 行/);
 });
 
 test('ASSA not-empty branch reads the selected slot at runtime', async () => {
@@ -58,5 +58,25 @@ test('ASSA not-empty branch reads the selected slot at runtime', async () => {
     const trace: number[] = [];
     await runQuestSteps(program.steps,port,new AbortController().signal,i=>trace.push(i));
     assert.deepEqual(trace,expected);
+  }
+});
+
+// Original 南瓜汤 checks that every slot from 1 to 14 is empty before continuing;
+// 加忠料理 checks that slots 6 to 15 are all occupied before ending.
+test('ASSA slot ranges branch only when every selected slot satisfies the condition', async () => {
+  for (const [line, items, expected] of [
+    ['ifitem 1-14,=,空位,+2', [], [0,2]],
+    ['ifitem 1-14,=,空位,+2', [{slot:9,name:'道具'}], [0,1]],
+    ['ifitem 1-14,=,空位,+2', [{slot:22,name:'道具'}], [0,1]],
+    ['ifitem 1-14,=,空位,+2', [{slot:23,name:'道具'}], [0,2]],
+    ['ifitem 6-15,!=,空位,+2', Array.from({length:10}, (_,i)=>({slot:i+14,name:'道具'})), [0,2]],
+    ['ifitem 6-15,!=,空位,+2', Array.from({length:9}, (_,i)=>({slot:i+14,name:'道具'})), [0,1]],
+  ] as const) {
+    const p = parseQuestProgram(`${line}\nend\nend`);
+    const view = {floor:1,x:1,y:1,moving:false,fighting:false,corrected:0,dialog:null,inventory:{t:'Inventory',gold:0,items}} as unknown as QuestView;
+    const port: QuestPort = {view:()=>view,walk:()=> 'blocked',interact:()=>null,reply:()=>false,stop:()=>{}};
+    const trace: number[] = [];
+    await runQuestSteps(p.steps,port,new AbortController().signal,i=>trace.push(i));
+    assert.deepEqual(trace,expected,`${line}: ${JSON.stringify(items)}`);
   }
 });
