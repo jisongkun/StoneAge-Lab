@@ -40,3 +40,10 @@ test('nearpos rejects invalid, non-walk and backward resolutions without moving'
     assert.equal(moves,0);
   }
 });
+
+test('archive-only walkpos separator repair preserves bounded coordinates', () => {
+  assert.deepEqual(parseQuestProgram("walkpos17,16 ' 路点\nend", {archiveAssa:true}).steps[0], {kind:'walk',x:17,y:16,timeout:5000});
+  assert.throws(() => parseQuestProgram('walkpos17,16\nend'));
+  for (const line of ['walkpos1500,16','walkpos17,16,1','chmap17,16','walkpos-1,16','walkpos17,16; end'])
+    assert.throws(() => parseQuestProgram(line, {archiveAssa:true}));
+});

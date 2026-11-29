@@ -200,7 +200,10 @@ export function scanAssaScript(text: string): AssaScanResult {
     const content = (index === 0 ? source.replace(/^\uFEFF/, "") : source).trim();
     if (!content || content.startsWith("'")) continue;
     const line = index + 1;
-    const match = /^([\p{L}_][\p{L}\p{N}_]*)(?:\s+(.*))?$/u.exec(content);
+    // The archive contains walkpos immediately followed by its numeric X.
+    // Repair only a complete two-coordinate line; retain the physical source.
+    const compactWalk = /^(walkpos)(\d+[ \t]*,[ \t]*\d+[ \t]*(?:'.*)?)$/i.exec(content);
+    const match = /^([\p{L}_][\p{L}\p{N}_]*)(?:\s+(.*))?$/u.exec(compactWalk ? `${compactWalk[1]} ${compactWalk[2]}` : content);
     if (!match) {
       diagnostics.push({ line, code: "malformed-syntax", message: "Expected a command followed by whitespace-separated columns." });
       continue;

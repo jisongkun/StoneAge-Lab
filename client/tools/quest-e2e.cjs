@@ -16,6 +16,7 @@ const CASES = {
   'stw-undersea-clicks': {floor:817,x:145,y:22,kind:'stw-undersea-clicks',relogFloor:817},
   'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
+  'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
   'marinus-sashimi-poor': {floor:2009,x:25,y:16,gold:689,kind:'marinus-seafood',recipe:'sashimi',rejected:'money'},
@@ -163,10 +164,12 @@ const CASES = {
   'assa-named-slot': {floor:1400,x:70,y:92,kind:'assa-named-slot',bag:[[9,12175,1],[10,12176,1]]},
   'assa-matching-range': {floor:1400,x:70,y:92,kind:'assa-matching-range',bag:[9,10,11,12,13].map(slot=>[slot,13071,1])},
   'assa-archived-gill-herb': {floor:200,x:101,y:1018,kind:'assa-archived-gill-herb',bag:[[9,1721,3]]},
+  'assa-joined-walk': {floor:5106,x:16,y:17,kind:'assa-joined-walk'},
   'stw-character-level': {floor:1400,x:70,y:92,level:100,kind:'stw-character-level'},
   'stw-pet-status': {floor:1400,x:70,y:92,kind:'stw-pet-status'},
   'stw-gem-dialog': {floor:2000,x:49,y:48,kind:'stw-gem-dialog',bag:[[9,19624,1],[10,19625,1]],warpEvents:[4,69,70]},
   'stw-inferred-turtle-warp': {floor:100,x:188,y:366,kind:'stw-inferred-turtle-warp'},
+  'stw-effective-quarry-warp': {floor:300,x:236,y:102,kind:'stw-effective-quarry-warp'},
   'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
   'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -490,24 +493,31 @@ async function checkGuideNativeProgress(page, trace, archive) {
     ...(original ? {legacySource:{path:sourcePath,sha256:sourceSha}} : {}),progressClearedOnDisconnect:true};
 }
 
-async function checkAssaFightRound(page, trace) {
+async function checkAssaFightRound(page, trace, stwProgram) {
   await page.evaluate(async () => {
     const entry = document.querySelector('script[type="module"][src*="dist/main.js"]').src;
     const {openQuestPort} = await import(entry);
     const {parseQuestProgram} = await import(new URL('./quest-script.js', entry));
     const {runQuestSteps} = await import(new URL('./quest-runner.js', entry));
     const port = openQuestPort(false, {manageMovement:false});
-    window.checkAssaFight = async condition => {
-      const {steps, lines} = parseQuestProgram(`iffight ${condition},+2\nend\nend`, {archiveAssa:true});
+    const visit = async ({steps,lines}) => {
       const visited = [];
       await runQuestSteps(steps, port, AbortSignal.timeout(5000), index => visited.push(lines[index]), lines);
-      return {visited, round:port.view().battleRound};
+      return visited;
     };
+    window.checkStwState = visit;
+    window.checkAssaFight = async condition => ({
+      visited:await visit(parseQuestProgram(`iffight ${condition},+2\nend\nend`, {archiveAssa:true})),
+      round:port.view().battleRound,
+    });
   });
   const check = condition => page.evaluate(condition => window.checkAssaFight(condition), condition);
+  const checkStw = () => page.evaluate(program=>window.checkStwState(program),stwProgram);
   assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
+  if (stwProgram) assert.deepEqual(await checkStw(),[2,3]);
   await page.waitForFunction(() => window.sa.field.startQuestWalk(69,91) === 'started');
   await trace.evt('BattleStart', m => !m.event && !m.watch, 30000);
+  if (stwProgram) assert.deepEqual(await checkStw(),[2,4,5]);
   assert.deepEqual(await check('!=,0'), {visited:[1,3],round:1});
   assert.deepEqual(await check('>,1'), {visited:[1,2],round:1});
   const command = kind => page.evaluate(kind => window.sa.app.net.send({t:'BattleCommand',kind,target:-1,item:-1}), kind);
@@ -523,7 +533,8 @@ async function checkAssaFightRound(page, trace) {
   await page.waitForFunction(() => !window.sa.battle);
   assert.equal(trace.sent.filter(message => message.t === 'Move').length, 1);
   assert.deepEqual(await check('=,0'), {visited:[1,3],round:0});
-  return {rounds:[0,1,2,0], battleEnd:'escape'};
+  if (stwProgram) assert.deepEqual(await checkStw(),[2,3]);
+  return {rounds:[0,1,2,0], battleEnd:'escape', ...(stwProgram ? {stwStateTransitions:['平时','战斗','平时']} : {})};
 }
 
 async function checkArchiveSharedCommands(page, trace, archive) {
@@ -1989,7 +2000,17 @@ async function runCase(id, opts) {
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
     if (def.kind === 'assa-fight-round') {
-      turn = await checkAssaFightRound(page, trace);
+      let stwProgram;
+      if (def.stwState) {
+        const sha256 = '1ce34016ff9a94a374ac1f4c1671d940feef92e6a350a2407da6d1d1eb0d3a53';
+        const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256);
+        const source = original?.lines.filter(l=>[708,710,711].includes(l.line)).map(l=>l.source);
+        assert.deepEqual(source,['标记 战斗延迟','游戏状态 平时','错误跳转 战斗延迟']);
+        const {scanStwScript}=require('./stw-script.ts');
+        stwProgram=scanStwScript([...source.slice(1),'结束',source[0],'结束'].join('\n')).candidate;
+        assert.ok(stwProgram);
+      }
+      turn = await checkAssaFightRound(page, trace, stwProgram);
     } else if (def.kind === 'assistant-loot-sale') {
       purchase = await checkAssistantLootSale(page,trace,def);
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
@@ -2096,6 +2117,17 @@ async function runCase(id, opts) {
       assert.deepEqual(await executeCompiledArchive(page,candidate),[2,4,6,7]);
       assert.ok(!trace.sent.some(m=>m.t==='PetSkillUse' || m.t==='PetState' || m.t==='Move'));
       npc = {sha256,source:original.path,physicalConditions:[150,155],matchedPetSlot:2};
+    } else if (def.kind === 'assa-joined-walk') {
+      const original = opts.archive?.files.find(f=>f.group==='assa' && f.path==='『找机暴』/找机暴—达那.txt' && f.candidate);
+      const line = original?.lines.find(l=>l.line===12)?.source;
+      assert.equal(line,'walkpos17,16');
+      const visited = await executeFixtureScript(page,`${line}\nend`,{archiveAssa:true});
+      assert.deepEqual(visited,[1,2]);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,5106);
+      const destination = coordinates(await trace.evt('EnterFloor'));
+      assert.deepEqual(destination,{floor:5106,x:17,y:16});
+      npc={source:original.path,sha256:original.sha256,destination,verifiedRelog:true};
     } else if (def.kind === 'assa-archived-gill-herb') {
       const sha256 = '07853d2de1e317c0a9a4b94daf5542984c95542c7ae6d97a36357cd64bbce2c1';
       const original = opts.archive?.files.find(f=>f.group==='assa' && f.sha256===sha256);
@@ -2122,6 +2154,25 @@ async function runCase(id, opts) {
       assert.deepEqual(visited,[2,5,6]);
       assert.ok(!trace.sent.some(m=>m.t==='Chat' || m.t==='Move'));
       npc = {sha256,source:original.path,level:initial.level,visited:visited.map(line=>line+19)};
+    } else if (def.kind === 'stw-effective-quarry-warp') {
+      const sha256 = '92fced458dff70bf8773c9a7cfca590fb2e8c883288cc3524474194bee299e85';
+      const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256 && f.candidate);
+      assert.ok(original);
+      const {lines,steps}=original.candidate;
+      const start=lines.indexOf(400), end=lines.indexOf(409)+1;
+      assert.ok(start>=0 && end>start);
+      const fragment = {steps:[...steps.slice(start,end).map(step=>step.kind==='stwWarpBranch'?{...step,target:step.target-start}:step),{kind:'end'}],lines:[...lines.slice(start,end),410]};
+      const warp = fragment.steps.find(step=>step.kind==='stwWarpBranch');
+      assert.deepEqual(warp,{kind:'stwWarpBranch',floor:300,x:239,y:98,destination:31901,landingX:0,landingY:44,target:0});
+      const visited = await executeCompiledArchive(page,fragment);
+      assert.deepEqual(visited,fragment.lines);
+      const landing = coordinates(await trace.evt('EnterFloor',m=>m.floor===31901));
+      assert.deepEqual(landing,{floor:31901,x:0,y:44});
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,31901);
+      const destination = coordinates(await trace.evt('EnterFloor'));
+      assert.deepEqual(destination,{floor:31901,x:8,y:43});
+      npc = {sha256,source:original.path,landing,destination,verifiedRelog:true};
     } else if (def.kind === 'stw-inferred-turtle-warp') {
       const sha256 = '7dc5ab1837561223af22e34164eaec38fcfe120a58049d35e7b4207bd284c48b';
       const original = opts.archive?.files.find(f=>f.group==='stw' && f.sha256===sha256 && f.candidate);

@@ -65,7 +65,7 @@ ASSA 有 43 份唯一文件的逐行阻塞集中在 `nearpos` 和 `set`。其中
 重扫用现有批量工具，输入为本地已解码的 ASSA 目录与原始 STW 目录。
 
 ```sh
-(cd server && go run ./cmd/quest-warp-export ../gamedata) > "$WARP_EXPORT"
+(cd server && go run ./cmd/quest-warp-export --effective ../gamedata) > "$WARP_EXPORT"
 node client/tools/quest-batch.ts --assa "$ASSA_INPUT" --stw "$STW_INPUT" --warps "$WARP_EXPORT" --out "$SCAN_DIR"
 node client/tools/generate-quest-trials.cjs --stw-report "$SCAN_DIR/report.json" --assa-report "$SCAN_DIR/report.json" --warps "$WARP_EXPORT"
 node --test client/test/quest-batch.test.ts client/tools/generate-quest-trials.test.cjs

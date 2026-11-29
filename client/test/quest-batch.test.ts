@@ -448,3 +448,16 @@ test('batch admits only the established solar accessory description', () => {
   assert.equal(invalid.status,'blocked');assert.deepEqual(invalid.blockers.map((line:{line:number})=>line.line),[1,2,3]);
  } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+test('batch recognizes an archive walkpos with the missing separator', () => {
+  const root = mkdtempSync(join(tmpdir(), 'quest-batch-walkpos-'));
+  try {
+    const assa = join(root, 'assa'), out = join(root, 'out'); mkdirSync(assa);
+    writeFileSync(join(assa, 'route.txt'), "walkpos17,16\nend\n");
+    execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
+    const [entry] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    assert.equal(entry.status, 'candidate');
+    assert.deepEqual(entry.candidate.steps[0], {kind:'walk',x:17,y:16,timeout:5000});
+    assert.deepEqual(entry.candidate.lines, [1,2]);
+  } finally { rmSync(root, {recursive:true, force:true}); }
+});

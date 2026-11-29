@@ -422,7 +422,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     for (let cursor = nextAction(consumed.at(-1)!); cursor < commands.length; cursor = nextAction(cursor)) {
       const command = commands[cursor]?.[1] ?? "";
       if (/^(?:正确|错误)(?:跳转|调用)$/u.test(command) || ["标记", "跳转", "调用", "返回"].includes(command)) { safe = false; break; }
-      if (["对话框", "道具有", "道具空", "道具数", "人物状态", "宠物数", "宠物有", "地图"].includes(command)) break;
+      if (["对话框", "道具有", "道具空", "道具数", "人物状态", "游戏状态", "宠物数", "宠物有", "地图"].includes(command)) break;
     }
     if (!safe) continue;
     gateLines.set(index, "stwbuy(5001,25,13,1,1)");
@@ -649,6 +649,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     }
     if (!match || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
     const condition = match[1] === "人物状态" ? /^(石币|HP|MP|LV|等级)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
+    const gameState = match[1] === "游戏状态" && /^(平时|战斗)$/u.test(match[2] ?? "") ? match[2] : undefined;
     const item = match[1] === "道具有" ? /^([^,]+),\s*([^,]+)$/u.exec(match[2] ?? "") : null;
     const empty = match[1] === "道具空" ? /^([^,]+)$/u.exec(match[2] ?? "") : null;
     const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
@@ -661,7 +662,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const namedComparison = namedCount && isPlainAssaItemText(namedCount[1]) ? namedCount[2] + namedCount[3] : "";
     const namedPresent = ["!=0", ">0", ">=1"].includes(namedComparison);
     const namedAbsent = ["==0", "<=0", "<1"].includes(namedComparison);
-    if (!condition && !item && !empty && !petCount && !petHas && !petStatus && !itemCount && !namedPresent && !namedAbsent) continue;
+    if (!condition && !gameState && !item && !empty && !petCount && !petHas && !petStatus && !itemCount && !namedPresent && !namedAbsent) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转", "正确调用", "错误调用"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
@@ -678,7 +679,9 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       return isTrue ? symbol : inverse[symbol];
     };
     let content: string;
-    if (condition) {
+    if (gameState) {
+      content = `stwgamestate ${(gameState === "战斗") === isTrue ? 1 : 0},${label}`;
+    } else if (condition) {
       const field = condition[1] === "等级" || condition[1] === "LV" ? "level" : condition[1].toLowerCase();
       content = condition[1] === "石币"
         ? `ifstone ${compare(condition[2])},${condition[3]},${label}`

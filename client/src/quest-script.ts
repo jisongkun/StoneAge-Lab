@@ -53,11 +53,12 @@ export type QuestStep =
   | { kind: "stwCount"; first: number; last: number; stack: boolean; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "ifstone" | "iffight"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "stwStatus"; field: "hp" | "mp" | "level"; operator: StoneOperator; amount: number; target: number }
+  | { kind: "stwGameState"; fighting: boolean; target: number }
   | { kind: "stwPetStatus"; slot: number; field: "level" | "loyalty"; operator: StoneOperator; amount: number; expected: boolean; target: number }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "stwStatus" | "stwPetStatus" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "stwStatus" | "stwGameState" | "stwPetStatus" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -228,6 +229,8 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return { kind, operator: numberCondition[2] as StoneOperator, amount, ...branch };
   }
+  const stwGameState = archiveStw && /^stwgamestate[ \t]+([01]),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/u.exec(line.slice(pos));
+  if (stwGameState) return {kind: "stwGameState", fighting: stwGameState[1] === "1", label: stwGameState[2]};
   const stwStatus = archiveStw && /^stwstatus[ \t]+(hp|mp|level),(!=|<=|>=|=|<|>),(\d+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (stwStatus) {
     const amount = Number(stwStatus[3]);
@@ -364,7 +367,8 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     return { kind: "delay", milliseconds };
   }
   // SABotSupport 的料理路线使用裸坐标调用；整行匹配可避免误忽略分支标签或额外参数。
-  const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
+  const asc = /^(walkpos|chmap|waitmap)[ \t]+(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos)) ??
+    (archiveAssa ? /^(walkpos)(\d+)[ \t]*,[ \t]*(\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos)) : null);
   if (asc) {
     const first = Number(asc[2]), second = Number(asc[3]);
     if (asc[1].toLowerCase() === "waitmap") {

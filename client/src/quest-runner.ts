@@ -389,6 +389,12 @@ export async function runQuestSteps(
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
+        case "stwGameState": {
+          const fighting = view().fighting;
+          if (typeof fighting !== "boolean" || typeof step.fighting !== "boolean") throw new Error("游戏状态数据不可用");
+          if (fighting === step.fighting) { checkJump(step.target); index = step.target - 1; }
+          break;
+        }
         case "stwStatus": {
           if (!Number.isSafeInteger(step.amount) || step.amount < 0 || !["hp", "mp", "level"].includes(step.field)) throw new Error("人物状态条件无效");
           const status = view().status;

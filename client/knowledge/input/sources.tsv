@@ -634,3 +634,16 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服 NPC 配置	愿藏祖母灵石配方	repo:/gamedata/npc/king/event69_7	guide-marefiya-elemental-necklace	ready
 本服 NPC 配置	渔村愿藏祖母位置	repo:/gamedata/npc/king/event69_alpha.create	guide-marefiya-elemental-necklace	ready
 本服浏览器抽查	地灵石交换与两页确认	repo:/client/tools/quest-e2e.cjs	guide-marefiya-elemental-necklace	ready
+本服配置	达那村与吉鲁岛换图格	repo:/gamedata/npc/genout/warp_g1_mura.create	guide-jilu-dana-quarry-travel	needs-check	仅核对静态配置，未逐格实走。
+本服配置	吉鲁采石场入口及层间换图格	repo:/gamedata/npc/genout/dungeon02.create	guide-jilu-dana-quarry-travel	needs-check	入口与层间换图格来自静态配置。
+本服浏览器抽查	采石场钥匙守卫	repo:/client/tools/quest-e2e.cjs	guide-jilu-dana-quarry-travel	ready	隔离普通角色验证钥匙守卫及重登。
+本服配置	漆黑洞两处战斗 NPC	repo:/gamedata/npc/300/sb_sikkoku.create	guide-dark-cave-boss-passage	ready	NPC 坐标与模型。
+本服配置	守护兽战斗传送	repo:/gamedata/npc/300/sb_skr.arg	guide-dark-cave-boss-passage	ready	战胜后的传送参数。
+本服配置	帖拉所伊朵战斗传送	repo:/gamedata/npc/300/sb_skt.arg	guide-dark-cave-boss-passage	ready	战胜后的传送参数。
+本服定向测试	漆黑洞路线与战斗	repo:/server/internal/world/quest_cave_test.go	guide-dark-cave-boss-passage	ready	模拟战斗胜利，未由普通角色全程实战。
+本服配置	驯兽机暴条件与候选点	repo:/gamedata/npc/eden3/rider.arg	guide-mechanical-tyrannosaur-licence	needs-check	NPCPOINT 实际刷新、迁移和领取尚未实测。
+本服配置	驯兽机暴初始点	repo:/gamedata/npc/eden3/rider.create	guide-mechanical-tyrannosaur-licence	needs-check	初始坐标来自配置，实际可用性待验证。
+本服配置	机暴骑乘学习同意书	repo:/gamedata/item/itemset6.txt	guide-mechanical-tyrannosaur-licence	ready	物品 20296 与 RIDE_PET0。
+本服定向测试	机暴骑乘学习	repo:/server/internal/world/ride_test.go	guide-mechanical-tyrannosaur-licence	ready	测试预置宠物与证书，不证明获取途径。
+历史脚本	找机暴→伊甸庄	repo:/client/src/quest-trial-catalog.ts	guide-mechanical-tyrannosaur-licence	needs-check	历史脚本路线和刷新提示未由本服验证。
+本服浏览器抽查	吉鲁采石场生效落点与重登	repo:/client/tools/quest-e2e.cjs	guide-jilu-dana-quarry-travel	ready
