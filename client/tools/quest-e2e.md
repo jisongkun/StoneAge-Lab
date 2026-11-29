@@ -16,7 +16,7 @@ node client/tools/quest-e2e.cjs \
 
 If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. Use `--cases cook-assa,merge-assa` to select specific scenarios by name. The default runs the route presets and their battle/resume scenarios.
 
-原包 STW 候选可使用离线扫描输出单独批测：
+日常发布按行为挑选少量 `--cases`，跑同一条路线的不同坐标或同类 NPC 可以共用已有样本。遇到具体问题时，可用离线扫描输出诊断原包 STW 候选。下方显式指定 `stw-candidates` 会尝试整个候选组，耗时较长：
 
 ```sh
 node client/tools/quest-e2e.cjs --cases stw-candidates \

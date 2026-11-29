@@ -216,3 +216,24 @@ func TestNearestRouteStartRealMarinasToAdultGate(t *testing.T) {
 		t.Fatalf("replay ended at %v with %d steps and %d transfers", position, steps, transfers)
 	}
 }
+
+func TestRouteGoalSafetyRejectsBlockedAndConditionalTiles(t *testing.T) {
+	g := routeTestGame(routeTestFloor(1, "...."))
+	g.NPCs[1] = []NPC{{Floor: 1, X: 1, Y: 0, X1: 1, X2: 1, Y1: 0, Y2: 0}}
+	g.Warps[1] = map[[2]int]Warp{{2, 0}: {ToFloor: 1, ToX: 3, Free: "conditional"}, {3, 0}: {ToFloor: 1, ToX: 0}}
+	checker, ok := any(g).(interface{ RouteGoalSafe(RoutePoint) bool })
+	if !ok {
+		t.Fatal("coordinate goal safety check unavailable")
+	}
+	for _, tc := range []struct {
+		p    RoutePoint
+		safe bool
+	}{
+		{RoutePoint{1, 0, 0}, true}, {RoutePoint{1, 1, 0}, false}, {RoutePoint{1, 2, 0}, false},
+		{RoutePoint{1, 3, 0}, true}, {RoutePoint{1, 4, 0}, false}, {RoutePoint{2, 0, 0}, false},
+	} {
+		if got := checker.RouteGoalSafe(tc.p); got != tc.safe {
+			t.Errorf("goal %v: got %v, want %v", tc.p, got, tc.safe)
+		}
+	}
+}

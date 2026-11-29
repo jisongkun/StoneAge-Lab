@@ -531,7 +531,7 @@ func (s *session) handleWorld(m proto.Message) {
 			break
 		}
 		s.lastRoute = time.Now()
-		w.QuestRoute(id, s, m.Request, m.Quest)
+		w.QuestRouteRequest(id, s, m.Request, m.Quest, m.Goal)
 	case *proto.QuestReq:
 		w.QuestReq(id)
 	case *proto.GmCommand:

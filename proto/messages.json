@@ -104,7 +104,7 @@
     "GmCommand": [["text", "string"]],
     "GmListReq": [["kind", "string"]],
     "QuestReq": [],
-    "QuestRouteReq": [["request", "int"], ["quest", "string"]],
+    "QuestRouteReq": [["request", "int"], ["quest", "string"], ["goal", "RoutePoint?"]],
     "GmDetailReq": [["kind", "string"], ["id", "int"]],
     "Logout": []
   },

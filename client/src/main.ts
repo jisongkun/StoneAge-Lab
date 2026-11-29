@@ -4,15 +4,16 @@ import { Assets } from "./assets.ts";
 import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from "./assistant.ts";
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
+import { mountAssistantRoutes } from "./assistant-routes.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
 import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
-import { runQuestSteps, type QuestPort } from "./quest-runner.ts";
+import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
-import type { S2CPetSkillResult } from "./proto.gen.ts";
+import type { RoutePoint, S2CPetSkillResult, S2CQuestRouteResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel, runnableTasks, type QuestPanelHost } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
 import { herbQuestComplete } from "./quest-herb.ts";
@@ -488,6 +489,7 @@ const app: App = {
       questReady = false;
       knowledgeReader?.refreshQuestProgress();
       lootSale.reset();
+      mapRoutes.reset();
     }
   },
   message(text, then) { modal = { kind: "msg", lines: wrap(text), then }; },
@@ -994,8 +996,9 @@ class FieldScreen implements Screen {
     if (!battle && (f.wantDir >= 0 || (mouse.clicked && !bagClick) || mouse.rightClicked || keyPressed.has("Escape"))) {
       questPanel.cancel("已接管角色操作，任务停止");
       lootSale.cancel();
+      mapRoutes.cancel("已接管角色操作，寻路停止。");
     }
-    if (!lootSale.running) this.encountFrame(f, now);
+    if (!lootSale.running && !mapRoutes.running) this.encountFrame(f, now);
 
     // 鼠标操作（原版 map.cpp moveProc / drawGrid / turnAround）
     const onField = mouse.x >= 0 && !modal && !ui.overUi() && f.self !== null && !battle;
@@ -1555,48 +1558,53 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
   return port;
 }
 
+async function requestRoute(quest: string, port: QuestPort, signal: AbortSignal, goal?: RoutePoint) {
+  const net = app.net, f = field;
+  const before = port.view();
+  if (!net || !f || !before || before.moving || before.fighting) throw new Error("角色状态已变化");
+  const request = ++routeRequest;
+  let result: S2CQuestRouteResult | null = null;
+  const off = net.on("QuestRouteResult", m => { if (m.request === request) result = m; });
+  const verifyPosition = () => {
+    const current = port.view();
+    if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
+  };
+  try {
+    // 路线确认和下一段路线请求共用服务端一秒限流。
+    while (performance.now() < nextRouteRequestAt) {
+      signal.throwIfAborted();
+      verifyPosition();
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    signal.throwIfAborted();
+    verifyPosition();
+    nextRouteRequestAt = performance.now() + 1100;
+    net.send({t:"QuestRouteReq", request, quest, ...(goal ? {goal} : {})});
+    const end = performance.now() + 15000;
+    while (!result && performance.now() < end) {
+      signal.throwIfAborted();
+      verifyPosition();
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    signal.throwIfAborted();
+    if (!result) throw new Error("路线规划超时");
+    verifyPosition();
+    return result;
+  } finally { off(); }
+}
+
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
-  open: (friendship, bandit) => openQuestPort(friendship, { bandit }),
+  open: (friendship, bandit) => {
+    if (mapRoutes.running) throw new Error("请先停止地图寻路");
+    return openQuestPort(friendship, { bandit });
+  },
   openGuide: id => {
     assistant.showPane("knowledge");
     void knowledgeReader?.openEntry(id);
   },
   inParty: partyActive,
   adultState: localQuestState,
-  async route(quest, port, signal) {
-    const net = app.net, f = field;
-    const before = port.view();
-    if (!net || !f || !before || before.moving || before.fighting) throw new Error("角色状态已变化");
-    const request = ++routeRequest;
-    let result: import("./proto.gen.ts").S2CQuestRouteResult | null = null;
-    const off = net.on("QuestRouteResult", m => { if (m.request === request) result = m; });
-    const verifyPosition = () => {
-      const current = port.view();
-      if (app.net !== net || field !== f || !current || current.floor !== before.floor || current.x !== before.x || current.y !== before.y || current.floorRevision !== before.floorRevision || current.corrected !== before.corrected || current.moving || current.fighting) throw new Error("角色位置或状态已变化");
-    };
-    try {
-      // 路线确认和下一段路线请求共用服务端一秒限流。
-      while (performance.now() < nextRouteRequestAt) {
-        signal.throwIfAborted();
-        verifyPosition();
-        await new Promise(resolve => setTimeout(resolve, 40));
-      }
-      signal.throwIfAborted();
-      verifyPosition();
-      nextRouteRequestAt = performance.now() + 1100;
-      net.send({t:"QuestRouteReq", request, quest});
-      const end = performance.now() + 15000;
-      while (!result && performance.now() < end) {
-        signal.throwIfAborted();
-        verifyPosition();
-        await new Promise(resolve => setTimeout(resolve, 40));
-      }
-      signal.throwIfAborted();
-      if (!result) throw new Error("路线规划超时");
-      verifyPosition();
-      return result;
-    } finally { off(); }
-  },
+  route: requestRoute,
   verifyAdult: signal => verifyLocalQuest(signal, () => adultQuestComplete(localQuestState())),
   friendshipFromYayoi: () => selfStatus?.hometown === 1,
   verifyFriendship: (signal, fromYayoi) => verifyLocalQuest(signal, () =>
@@ -1624,7 +1632,7 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
 });
 function viewLootSale() {
   if (!app.net || !field?.self || !inventoryReady || battle || !(screen instanceof FieldScreen) || !screen.canSellLoot() ||
-      field.follower || field.locked || field.questMoving(performance.now()) || questPanel.companionSnapshot().running ||
+      field.follower || field.locked || field.questMoving(performance.now()) || questPanel.companionSnapshot().running || mapRoutes.running ||
       (modal && modal.kind !== "shop")) return null;
   return { window: modal?.kind === "shop" ? shop.sellWindow : null, inventory };
 }
@@ -1645,6 +1653,30 @@ const lootSale = mountAssistantLootSale(document.getElementById("assistant-items
     sell: (window, slot, quantity) => view()?.window === window && shop.sellFromAssistant(window, slot, quantity),
   };
 });
+const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
+  current() {
+    if (!app.net || !field?.self || !(screen instanceof FieldScreen || battle)) return null;
+    const { id, x, y } = field.self;
+    return { role: id, point: { floor: field.floor, x, y }, map: simplified(field.floorName) };
+  },
+  async go(target, signal, progress) {
+    if (questPanel.companionSnapshot().running) throw new Error("请先停止正在运行的任务");
+    if (lootSale.running) throw new Error("请等待批量出售完成");
+    const port = openQuestPort(false);
+    const atTarget = (point: RoutePoint) => point.floor === target.floor && point.x === target.x && point.y === target.y;
+    await retryQuestRouteAfterBattle(async () => {
+      progress("正在规划路线…");
+      const route = await requestRoute("", port, signal, target);
+      if (!route.ok) throw new Error(route.message || "没有可用路线");
+      if (!atTarget(route.segments.at(-1)?.to ?? route.origin)) throw new Error("路线终点与目标不符，寻路停止");
+      progress("正在前往目标…");
+      await runQuestRoute(route.segments, route.origin, port, signal);
+      progress("正在向服务器核对位置…");
+      const confirmed = await requestRoute("", port, signal, target);
+      if (!confirmed.ok || confirmed.segments.length || !atTarget(confirmed.origin)) throw new Error("服务器未确认抵达目标");
+    }, port, signal, () => progress("战斗中，战斗结束后重新规划路线…"));
+  },
+});
 mountCompanionOwner(assistant.panes.tasks, () => {
   if (!app.net || !field?.self || !selfStatus || !(screen instanceof FieldScreen || battle)) return null;
   return {
@@ -1656,7 +1688,7 @@ mountCompanionOwner(assistant.panes.tasks, () => {
       map: simplified(field.floorName),
       hp: selfStatus.hp ?? 0,
       maxHp: selfStatus.maxHp,
-      canStart: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower
+      canStart: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower && !mapRoutes.running
         && !field.questMoving(performance.now()) && questReady && inventoryReady,
     },
   };
@@ -1691,6 +1723,7 @@ function updateAssistant() {
     sound: !settings.mute,
   });
   lootSale.refresh();
+  mapRoutes.refresh();
 }
 updateAssistant();
 

@@ -682,8 +682,9 @@ type QuestReq struct {
 func (*QuestReq) MsgType() string { return "QuestReq" }
 
 type QuestRouteReq struct {
-	Request int    `json:"request,omitempty"`
-	Quest   string `json:"quest,omitempty"`
+	Request int         `json:"request,omitempty"`
+	Quest   string      `json:"quest,omitempty"`
+	Goal    *RoutePoint `json:"goal,omitempty"`
 }
 
 func (*QuestRouteReq) MsgType() string { return "QuestRouteReq" }

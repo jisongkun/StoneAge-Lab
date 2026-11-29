@@ -626,3 +626,99 @@ func TestQuestRouteNearposRejectsOtherFloors(t *testing.T) {
 		t.Fatalf("expected no same-floor checkpoint: %+v", result)
 	}
 }
+
+func TestCoordinateRouteUsesLiveOriginAndExactGoal(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routecoordinates", 2006, 20, 20)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	router, ok := any(w).(interface {
+		QuestRouteRequest(int, Client, int, string, *proto.RoutePoint)
+	})
+	if !ok {
+		t.Fatal("coordinate route requests are not supported")
+	}
+	goal := &proto.RoutePoint{Floor: 2000, X: 56, Y: 48}
+	router.QuestRouteRequest(int(c.ID), cl, 81, "", goal)
+	got, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !got.OK || got.Request != 81 || got.Origin != (proto.RoutePoint{Floor: 2006, X: 20, Y: 20}) || len(got.Segments) == 0 || got.Segments[len(got.Segments)-1].To != *goal {
+		t.Fatalf("expected exact cross-map route from authenticated position: %+v", got)
+	}
+	current := &proto.RoutePoint{Floor: 2006, X: 20, Y: 20}
+	router.QuestRouteRequest(int(c.ID), cl, 86, "", current)
+	zero, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !zero.OK || zero.Origin != *current || len(zero.Segments) != 0 {
+		t.Fatalf("expected zero-step route: %+v", zero)
+	}
+	stranger := &fakeClient{}
+	router.QuestRouteRequest(int(c.ID), stranger, 82, "", goal)
+	denied, ok := find[*proto.QuestRouteResult](stranger.take())
+	if !ok || denied.OK {
+		t.Fatalf("unauthorized route: %+v", denied)
+	}
+	w.Do(func() {
+		e := w.players[int(c.ID)]
+		if e.floor != 2006 || e.x != 20 || e.y != 20 {
+			t.Errorf("planning moved player: %d %d %d", e.floor, e.x, e.y)
+		}
+	})
+}
+
+func TestCoordinateRouteRejectsInvalidAndAmbiguousGoals(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeinvalidcoordinates", 2006, 20, 20)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	router, ok := any(w).(interface {
+		QuestRouteRequest(int, Client, int, string, *proto.RoutePoint)
+	})
+	if !ok {
+		t.Fatal("coordinate route requests are not supported")
+	}
+	for _, tc := range []struct {
+		name, quest string
+		goal        *proto.RoutePoint
+	}{
+		{"missing", "", nil},
+		{"ambiguous", "friendship", &proto.RoutePoint{Floor: 2006, X: 20, Y: 20}},
+		{"unknown floor", "", &proto.RoutePoint{Floor: -1, X: 0, Y: 0}},
+		{"outside floor", "", &proto.RoutePoint{Floor: 2006, X: -1, Y: 0}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router.QuestRouteRequest(int(c.ID), cl, 83, tc.quest, tc.goal)
+			got, ok := find[*proto.QuestRouteResult](cl.take())
+			if !ok || got.OK || got.Message == "" {
+				t.Fatalf("accepted invalid request: %+v", got)
+			}
+		})
+	}
+}
+
+func TestCoordinateRouteChecksSafetyAtCurrentPosition(t *testing.T) {
+	w, db, g := setup(t)
+	c := newChar(t, db, "routeunsafeorigin", 2006, 20, 20)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	cloned := *g
+	cloned.NPCs = map[int][]data.NPC{2006: {{Floor: 2006, X: 20, Y: 20, X1: 20, X2: 20, Y1: 20, Y2: 20}}}
+	cloned.Warps = map[int]map[[2]int]data.Warp{}
+	w.Do(func() { w.game = &cloned })
+	point := &proto.RoutePoint{Floor: 2006, X: 20, Y: 20}
+	w.QuestRouteRequest(int(c.ID), cl, 84, "", point)
+	got, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || got.OK {
+		t.Fatalf("accepted a fixed NPC tile at the current position: %+v", got)
+	}
+	conditional := *g
+	conditional.NPCs = map[int][]data.NPC{}
+	conditional.Warps = map[int]map[[2]int]data.Warp{2006: {{20, 20}: {ToFloor: 2000, ToX: 56, ToY: 48, Free: "conditional"}}}
+	w.Do(func() { w.game = &conditional })
+	w.QuestRouteRequest(int(c.ID), cl, 85, "", point)
+	got, ok = find[*proto.QuestRouteResult](cl.take())
+	if !ok || got.OK {
+		t.Fatalf("accepted a conditional warp at the current position: %+v", got)
+	}
+}

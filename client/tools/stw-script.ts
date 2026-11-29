@@ -81,11 +81,15 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       if (args && !/[ \t]+[+-]?\d+$/.test(args)) return isPlainAssaSay(args) ? `say ${args}` : `stwsay(${JSON.stringify(args)})`;
       break;
     case "标记":
-    case "跳转": {
+    case "跳转":
+    case "调用": {
       const label = labels.get(args);
       if (!label) throw new Error("缺少完全匹配的唯一 STW 标记");
-      return command === "标记" ? `label ${label}` : `goto ${label}`;
+      return command === "标记" ? `label ${label}` : `${command === "调用" ? "call" : "goto"} ${label}`;
     }
+    case "返回":
+      if (!args) return "return";
+      break;
     case "暂停":
       if (!args) return "pause";
       break;

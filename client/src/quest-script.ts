@@ -173,9 +173,9 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   }
   const named = /^(label|goto)[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (named) return named[1].toLowerCase() === "label" ? { kind: "label", name: named[2] } : { kind: "goto", label: named[2] };
-  const call = archiveAssa && /^call[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  const call = (archiveAssa || archiveStw) && /^call[ \t]+([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (call) return {kind: "assaCall", label: call[1]};
-  if (archiveAssa && /^return[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return {kind: "assaReturn"};
+  if ((archiveAssa || archiveStw) && /^return[ \t]*(?:'.*)?$/iu.test(line.slice(pos))) return {kind: "assaReturn"};
   const relativeGoto = /^goto[ \t]+([+-]\d+)[ \t]*(?:'.*)?$/i.exec(line.slice(pos));
   if (relativeGoto) {
     const offset = Number(relativeGoto[1]);

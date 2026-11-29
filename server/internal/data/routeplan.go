@@ -64,6 +64,25 @@ func fixedRouteBlocker(n *NPC) bool {
 	}
 }
 
+// RouteGoalSafe validates an exact user-selected destination, including the
+// origin case which the named-route planner intentionally accepts immediately.
+func (g *Game) RouteGoalSafe(p RoutePoint) bool {
+	f := g.Floors[p.Floor]
+	if f == nil || !g.Tiles.Walkable(f, p.X, p.Y) {
+		return false
+	}
+	if warp, ok := g.WarpAt(p.Floor, p.X, p.Y); ok && warp.Free != "" {
+		return false
+	}
+	for i := range g.NPCs[p.Floor] {
+		npc := &g.NPCs[p.Floor][i]
+		if npc.X == p.X && npc.Y == p.Y && fixedRouteBlocker(npc) {
+			return false
+		}
+	}
+	return true
+}
+
 // NearestRouteStart 按步数、传送次数和候选声明顺序择优。搜索超出预算时返回 false。
 func (g *Game) NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (RouteStartPlan, bool) {
 	return g.NearestRouteStartOnFloors(origin, candidates, nil)

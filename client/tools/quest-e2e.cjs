@@ -102,6 +102,8 @@ const CASES = {
   'nearpos-fish-manor': {floor:2030,x:60,y:61,kind:'nearpos-ui',relogFloor:2030,goal:{floor:2030,x:60,y:62},floors:[2030]},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
+  'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
+  'stw-call': {floor:1000,x:56,y:123,kind:'stw-call'},
   friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
   'friendship-yayoi': { title: '运行友谊任务', floor: 2006, x: 20, y: 16, hometown: 1, naturalStart: true, kind: 'complete', reward: 2415, consumed: [2414], events: [2], rewardText: '仙尼亚的花',
@@ -1909,6 +1911,48 @@ async function runCase(id, opts) {
       assert.equal(saved.gold,purchase.goldAfter);
       assert.deepEqual((saved.items ?? []).map(({slot,id,pile}) => [slot??0,id,pile]),purchase.remaining);
       purchase.verifiedRelog = true;
+    } else if (def.kind === 'assistant-map-route') {
+      const open = async () => {
+        await page.locator('#assistant-tab-character').click();
+        return page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'地图寻路',exact:true})});
+      };
+      const card = await open();
+      const {goal} = def;
+      await card.getByText(/地图 1006 \(15, 22\)/).waitFor();
+      await card.getByLabel('地图号').fill(String(goal.floor));
+      await card.getByLabel('目标 X').fill(String(goal.x));
+      await card.getByLabel('目标 Y').fill(String(goal.y));
+      await card.getByLabel('收藏名称').fill('萨村入口');
+      await card.getByRole('button',{name:'保存收藏',exact:true}).click();
+      await card.getByRole('button',{name:'开始寻路',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'已到达目标。'}).waitFor();
+      const requests = trace.sent.filter(m => m.t === 'QuestRouteReq');
+      assert.deepEqual(requests.map(m => [m.quest ?? '',m.goal]), [['',goal],['',goal]]);
+      const confirmed = trace.received.find(m => m.t === 'QuestRouteResult' && m.request === requests.at(-1).request);
+      assert.equal(confirmed?.ok,true);
+      assert.deepEqual(confirmed?.origin,goal);
+      assert.equal((confirmed?.segments ?? []).length,0);
+      initialMoves = trace.sent.filter(m => m.t === 'Move').length;
+      assert.ok(initialMoves > 0);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,goal.floor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),goal);
+      const reopened = await open();
+      await reopened.getByLabel('路线收藏').selectOption({label:`萨村入口 · ${goal.floor} (${goal.x}, ${goal.y})`});
+      assert.equal(await reopened.getByLabel('地图号').inputValue(),String(goal.floor));
+      assert.equal(await reopened.getByLabel('目标 X').inputValue(),String(goal.x));
+      assert.equal(await reopened.getByLabel('目标 Y').inputValue(),String(goal.y));
+      npc = {goal,initialMoves,bookmark:'萨村入口',verifiedRelog:true};
+    } else if (def.kind === 'stw-call') {
+      const {scanStwScript} = require('./stw-script.ts');
+      const {candidate} = scanStwScript('调用 宣传语\n调用 宣传语\n结束\n标记 宣传语\n对话 桥头集合 2\n返回');
+      assert.ok(candidate);
+      const visited = await executeCompiledArchive(page,candidate);
+      assert.deepEqual(visited,[1,4,5,6,2,4,5,6,3]);
+      await trace.evt('ChatMsg',m => m.text==='桥头集合' && m.color===2);
+      const chats = trace.sent.filter(m => m.t === 'Chat');
+      assert.deepEqual(chats.map(m => [m.text,m.color]),[['桥头集合',2],['桥头集合',2]]);
+      npc = {visited,chatCount:chats.length};
     } else if (def.kind === 'guide-native-progress') {
       npc = await checkGuideNativeProgress(page,trace);
     } else if (def.kind==='assistant-mail-shortcut') {

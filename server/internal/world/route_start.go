@@ -126,12 +126,30 @@ func banditNeighbors(floor, x, y int) []data.RoutePoint {
 
 // QuestRoute snapshots the authenticated entity and refuses stale results.
 func (w *World) QuestRoute(id int, client Client, request int, quest string) {
+	w.QuestRouteRequest(id, client, request, quest, nil)
+}
+
+// QuestRouteRequest accepts either a named route or one exact coordinate.
+func (w *World) QuestRouteRequest(id int, client Client, request int, quest string, goal *proto.RoutePoint) {
 	result := &proto.QuestRouteResult{Request: request}
+	if (quest == "") == (goal == nil) {
+		result.Message = "请指定任务或坐标"
+		client.Send(result)
+		return
+	}
 	var goals []data.RoutePoint
 	traffic := false
 	lumber := false
 	nearpos := false
 	switch quest {
+	case "":
+		point := data.RoutePoint{Floor: goal.Floor, X: goal.X, Y: goal.Y}
+		if !w.game.RouteGoalSafe(point) {
+			result.Message = "目标坐标不可用"
+			client.Send(result)
+			return
+		}
+		goals = []data.RoutePoint{point}
 	case "friendship":
 		goals = []data.RoutePoint{{Floor: 1006, X: 15, Y: 22}}
 	case "friendship-yayoi":
