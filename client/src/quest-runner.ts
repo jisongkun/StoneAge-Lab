@@ -633,6 +633,18 @@ export async function runQuestSteps(
           }
           break;
         }
+        case "stwTileWarp": {
+          const from = {floor:step.floor,x:step.x,y:step.y};
+          const enter = {floor:step.floor,x:step.enterX,y:step.enterY};
+          const to = {floor:step.floor,x:step.landingX,y:step.landingY};
+          const crossingPort = {...port, view() {
+            const current = view();
+            if (current.dialog || current.shop) throw new Error("请先关闭当前对话或商店");
+            return current;
+          }, stop() {}};
+          await retryQuestRouteAfterBattle(() => runQuestRoute([{kind:"warp",from,enter,to}],from,crossingPort,signal),crossingPort,signal);
+          break;
+        }
         case "walk": {
           const activeShop = view().shop;
           if (activeShop && activeShop === purchasedShop && !view().dialog) {

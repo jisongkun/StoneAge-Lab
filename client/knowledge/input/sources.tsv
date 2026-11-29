@@ -520,3 +520,18 @@ STW 历史情报	STW 1.82 四洞与转生摘记	repo:/client/knowledge/input/stw
 本服实现	场景道具使用限制	repo:/server/internal/world/itemuse.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
 本服定向测试	战斗中防护道具测试	repo:/server/internal/battle/item_test.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
 本服实现	特殊攻击绕过防护	repo:/server/internal/battle/item2.go	guide-magic-light-shield,guide-magic-mirror-shield,guide-magic-guard-shield	ready
+本服配置	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-pet-item-processing,guide-pet-item-repair,guide-pet-jewel-inlay	ready
+本服配置	物品与材料表	repo:/gamedata/item/itemset6.txt	guide-pet-item-processing,guide-pet-item-repair,guide-pet-jewel-inlay	ready
+本服实现	宠物加工、修复与镶嵌	repo:/server/internal/world/merge.go	guide-pet-item-processing,guide-pet-item-repair,guide-pet-jewel-inlay	ready
+本服实现	宠物技能教学与价格	repo:/server/internal/world/petskillshop.go	guide-pet-item-processing,guide-pet-item-repair	ready
+本服定向测试	加工、修复与镶嵌	repo:/server/internal/world/merge_test.go	guide-pet-item-processing,guide-pet-item-repair,guide-pet-jewel-inlay	ready
+本服配置	渔村加工技能清单	repo:/gamedata/npc/genout/psks_2003_18_14	guide-pet-item-processing	needs-check	静态技能清单和倍率，普通角色购买教学未逐项实测。
+本服配置	尼斯技能店位置	repo:/gamedata/npc/genout/shop_m.create	guide-pet-item-processing	needs-check	静态 NPC 位置。
+本服配置	水城修复技能清单	repo:/gamedata/npc/add80/genout/psks_7205_1_7	guide-pet-item-repair	needs-check	静态技能清单和倍率，普通角色购买教学尚未端到端实测。
+本服配置	四城技能店位置	repo:/gamedata/npc/add80/genout/shop.create	guide-pet-item-repair	needs-check	静态 NPC 位置。
+本服实现	任务交换与融合限制	repo:/server/internal/world/exchangeman.go	guide-fusion	ready
+本服实现	任务宠物交换限制	repo:/server/internal/world/petnpc.go	guide-fusion	ready
+本服资料	海底地图同层水道	repo:/gamedata/map/mapwarp.txt	guide-tear-sea-underwater	ready	核对了入口、固定落点和楼层。
+本服资料	水中呼吸与扣除耐久	repo:/server/internal/world/itemuse3.go	guide-tear-sea-underwater	ready	本服实现列出海底楼层、扣耐久和鱼鳃草消耗。
+本服资料	水道旧坐标与原生传送对照	repo:/client/tools/stw-undersea-warps.ts	guide-tear-sea-underwater	ready	对照原档前后路点和同层水道，保留历史原行。
+本服浏览器抽查	海底七处水道的落点与重登	repo:/client/tools/quest-e2e.cjs	guide-tear-sea-underwater	ready	隔离角色从原档起点走到地图 817（366,210）。

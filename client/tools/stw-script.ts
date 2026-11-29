@@ -4,6 +4,7 @@ import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
 import type { StwWarpIndex } from "./stw-warp-index.ts";
+import { stwUnderseaWarp } from "./stw-undersea-warps.ts";
 
 type StwLine = {
   line: number;
@@ -158,6 +159,21 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     return commands[index]?.[1] === "地图" ? commands[index]?.[2] : undefined;
   };
   const flagBranchAfter = (index: number) => /^(?:正确|错误)(?:跳转|调用)$/u.test(commands[nextAction(index)]?.[1] ?? "");
+  if (warps) {
+    let floor: string | undefined;
+    for (const [index, match] of commands.entries()) {
+      const command = match?.[1];
+      if (command === "地图") floor = match[2];
+      else if (command && /^(?:切换地图|标记|(?:正确|错误)?(?:跳转|调用)|返回|登出)$/u.test(command)) floor = undefined;
+      if (floor !== "817" || command !== "左按" || flagBranchAfter(index)) continue;
+      let from = previousAction(index), following = nextAction(index);
+      if (isAction(from,"对话","欢迎使用Twins制作6.0打素材脚本") || isAction(from,"对话","出发！到海底挂机去咯")) from = previousAction(from);
+      if (isAction(following,"对话","出发！到海底挂机去咯")) following = nextAction(following);
+      if (commands[from]?.[1] !== "坐标" || commands[following]?.[1] !== "坐标") continue;
+      const move = stwUnderseaWarp(coordinates(commands[from][2]), coordinates(match[2]), coordinates(commands[following][2]), warps);
+      if (move) gateLines.set(index, move);
+    }
+  }
   if (warps) for (const [mapIndex, map] of commands.entries()) {
     if (map?.[1] !== "地图" || !/^\d+$/u.test(map[2] ?? "")) continue;
     const branchIndex=nextNonblank(mapIndex), branch=commands[branchIndex];
@@ -188,6 +204,19 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
   }
   for (const [line, replacement] of knownWarpmanReplacements({normalized, commands, prevNonblank, previousAction, nextAction})) {
     gateLines.set(line, replacement);
+  }
+  // Another archived route uses the same verified mine guard with an empty
+  // dialog check and a different old-client YES-button coordinate.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "我要进去") continue;
+    const turn = previousAction(index), position = previousAction(turn);
+    const dialog = nextAction(index), click = nextAction(dialog), destination = nextAction(click);
+    if (!isAction(turn, "人物方向", "东") || !isAction(position, "坐标", "411 339") || priorFloor(position) !== "100" ||
+        commands[dialog]?.[1] !== "对话框" || commands[dialog][2] || !isAction(click, "左按", "239 310") ||
+        !isAction(destination, "地图", "10601") || flagBranchAfter(destination)) continue;
+    gateLines.set(index, 'waitmap(100,5000)\ndir(412,339)');
+    combinedLines.add(dialog);
+    gateLines.set(click, 'waitdlg("你是不是也想来这大捞一笔啊？",5000)\nbutton("YES")');
   }
   const blockedMineEntries = new Set<number>();
   for (const [index, match] of commands.entries()) {
@@ -334,6 +363,53 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     if (commands[cursor]?.[1] !== "取消" || commands[cursor]?.[2] !== "穿墙走路") continue;
     for (const skipped of [...prompt.skipped, cursor]) combinedLines.add(skipped);
     gateLines.set(index, `stwguard(${guard.floor},${guard.x},${guard.y})`);
+  }
+  // Some original Ruri approaches contain an already-recognized battle
+  // guard or a clear-screen notice after the most recent floor check.
+  const floorPastVerifiedGuard = (position: number) => {
+    let i = prevNonblank(position);
+    while (i >= 0) {
+      const command = commands[i];
+      if (["坐标", "延迟", "人物方向"].includes(command?.[1] ?? "") ||
+          command?.[1] === "清屏" && !command[2] ||
+          command?.[1] === "二步" && gateLines.get(i) === "stwguard(200,479,506)") {
+        i = prevNonblank(i);
+      } else break;
+    }
+    return commands[i]?.[1] === "地图" ? commands[i]?.[2] : undefined;
+  };
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "让开") continue;
+    let position = previousAction(index);
+    const direction = commands[position]?.[1] === "人物方向" ? commands[position]?.[2] : undefined;
+    if (direction !== undefined) position = previousAction(position);
+    if (commands[position]?.[1] !== "坐标") continue;
+    const floor = floorPastVerifiedGuard(position), point = coordinates(commands[position]?.[2]);
+    const click = nextAction(index);
+    const ruriEntrance = floor === "200" && (
+      point === "359,672" && direction === "北" && isAction(click, "左按", "236 311") ||
+      point === "360,671" && direction === "西" && isAction(click, "左按", "235 310"));
+    if (ruriEntrance) {
+      const destination = nextAction(click);
+      if (isAction(destination, "地图", "21001") && !flagBranchAfter(destination)) {
+        gateLines.set(index, `stwwarp(200,${point})`);
+        combinedLines.add(click);
+      }
+    }
+    if (floor === "21003" && point === "34,11" && direction === undefined && isAction(click, "左按", "238 311")) {
+      const walk = nextAction(click), destination = nextAction(walk);
+      if (isAction(walk, "切换地图", "34 6") && isAction(destination, "地图", "21004") && !flagBranchAfter(destination)) {
+        gateLines.set(index, "stwwarp(21003,34,11)");
+        combinedLines.add(click);
+      }
+    }
+    if (floor === "20301" && point === "200,38" && direction === undefined && isAction(click, "左按", "237 312")) {
+      const walk = nextAction(click);
+      if (isAction(walk, "坐标", "205 41") && !flagBranchAfter(walk)) {
+        gateLines.set(index, "stwwarp(20301,200,38)");
+        combinedLines.add(click);
+      }
+    }
   }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "对话" || match[2] !== "让开") continue;

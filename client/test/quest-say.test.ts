@@ -57,7 +57,7 @@ test("batch promotes only fully valid say programs", () => {
     const [valid, multi, missing] = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).files;
     assert.equal(valid.status, "candidate");
     assert.deepEqual(valid.candidate.steps[0], {kind: "say", text: "buy"});
-    assert.equal(multi.status, "blocked"); assert.equal(multi.candidate, undefined);
+    assert.equal(multi.status, "candidate"); assert.deepEqual(multi.candidate.steps[0], {kind: "say", text: "buy", color: 4});
     assert.equal(missing.status, "blocked"); assert.equal(missing.candidate, undefined);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
@@ -65,5 +65,20 @@ test("batch promotes only fully valid say programs", () => {
 test("scanner keeps invalid say instructions attributable in the batch inventory", () => {
   const result = scanAssaScript("say buy,4\nsay @name");
   assert.deepEqual(result.instructions.map(i => i.command), ["say", "say"]);
-  assert.deepEqual(result.diagnostics.filter(d => d.code === "malformed-syntax").map(d => d.line), [1, 2]);
+  assert.deepEqual(result.diagnostics.filter(d => d.code === "malformed-syntax").map(d => d.line), [2]);
+});
+
+test("archived literal speech preserves its native color while rejecting ambiguous columns", async () => {
+  const source = "say 老爷爷，我要下海，请给我鱼腮草,4\nend";
+  const program = parseQuestProgram(source, {archiveAssa: true});
+  assert.deepEqual(program.steps[0], {kind: "say", text: "老爷爷，我要下海，请给我鱼腮草", color: 4});
+  const observed: [string, number | undefined][] = [];
+  const {port} = makePort(idle);
+  port.say = (text, color) => {observed.push([text, color]); return true;};
+  await runQuestSteps(program.steps, port, new AbortController().signal);
+  assert.deepEqual(observed, [["老爷爷，我要下海，请给我鱼腮草", 4]]);
+  for (const bad of ["say hi,10", "say hi,4,12,13", "say hi,there,4", "say @x,4", "say hi,4;end"]) {
+    assert.throws(() => parseQuestProgram(bad, {archiveAssa: true}), /第 1 行/, bad);
+  }
+  assert.throws(() => parseQuestProgram("say hi,4"));
 });

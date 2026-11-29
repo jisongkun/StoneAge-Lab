@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaNoticeLine, normalizeAssaSettingLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaColoredSayLine, parseAssaNoticeLine, normalizeAssaSettingLine } from "./quest-assa.ts";
 import { stwBattleGuard } from "./quest-stw-guard.ts";
 import { stwWarp } from "./quest-stw-warp.ts";
 import { stwShopPurchase } from "./quest-stw-shop.ts";
@@ -16,6 +16,7 @@ export type QuestStep =
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwWarp"; floor: number; x: number; y: number }
+  | { kind: "stwTileWarp"; floor: number; x: number; y: number; enterX: number; enterY: number; landingX: number; landingY: number }
   | { kind: "stwWarpBranch"; floor: number; x: number; y: number; destination: number; landingX: number; landingY: number; target: number }
   | { kind: "stwBuy"; floor: number; x: number; y: number; index: number; quantity: number }
   | { kind: "stwNotice"; text: string }
@@ -124,6 +125,13 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if (!Number.isSafeInteger(milliseconds) || milliseconds < 1 || milliseconds > 180000) fail("地图等待需要 1 至 180000 毫秒");
     return { kind: "stwMapWait", milliseconds };
   }
+  const tileWarp = /^stwtilewarp[ \t]+(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)[ \t]*$/i.exec(line.slice(pos));
+  if (archiveStw && tileWarp) {
+    const [floor, x, y, enterX, enterY, landingX, landingY] = tileWarp.slice(1).map(Number);
+    if (floor < 1 || floor > 65535 || [x,y,enterX,enterY,landingX,landingY].some(value => value > 1499) ||
+        Math.max(Math.abs(x-enterX),Math.abs(y-enterY)) !== 1) fail("STW 同图传送格参数无效");
+    return {kind:"stwTileWarp",floor,x,y,enterX,enterY,landingX,landingY};
+  }
   const warpBranch = /^stwwarpbranch[ \t]+(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),([\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (archiveStw && warpBranch) {
     const [floor, x, y, destination, landingX, landingY] = warpBranch.slice(1, 7).map(Number);
@@ -154,6 +162,8 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   const assaEscape = /^set[ \t]+自[动動]逃跑[ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (assaEscape) return {kind: "stwAutoEscape", enabled: assaEscape[1] === "1"};
   if (/^say(?:[ \t]|$)/i.test(line.slice(pos))) {
+    const colored = archiveAssa && parseAssaColoredSayLine(line.slice(pos));
+    if (colored) return {kind: "say", ...colored};
     const text = parseAssaSayLine(line.slice(pos));
     if (text === null) fail("say 需要单列普通文字，不能包含变量、控制字符或超出聊天长度");
     return { kind: "say", text };

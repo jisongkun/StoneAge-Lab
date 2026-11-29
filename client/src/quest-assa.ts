@@ -96,6 +96,14 @@ export function parseAssaSayLine(line: string): string | null {
   return match && isPlainAssaSay(match[1]) ? match[1] : null;
 }
 
+/** Same-package D2: literal text followed by one native chat color, without coordinates. */
+export function parseAssaColoredSayLine(line: string): {text: string; color: number} | null {
+  const match = /^say[ \t]+(.+?),[ \t]*([0-9])[ \t]*$/iu.exec(line);
+  if (!match) return null;
+  const text = match[1].trimEnd();
+  return isPlainAssaSay(text) ? {text, color: Number(match[2])} : null;
+}
+
 /** The same-package help defines msg's | as newline; print options remain unsupported. */
 export function parseAssaNoticeLine(line: string): { kind: "msg" | "print"; text: string } | null {
   const match = /^(msg|print)[ \t]+(.+?)[ \t]*$/iu.exec(line);
@@ -200,7 +208,7 @@ export function scanAssaScript(text: string): AssaScanResult {
     }
     const command = match[1].toLowerCase();
     const recognized = knownCommands.has(command);
-    if (command === "say" && parseAssaSayLine(content) === null) {
+    if (command === "say" && parseAssaSayLine(content) === null && parseAssaColoredSayLine(content) === null) {
       instructions.push({ line, source, command, args, recognized });
       diagnostics.push({ line, code: "malformed-syntax", message: "say requires one unambiguous plain text column." });
       continue;

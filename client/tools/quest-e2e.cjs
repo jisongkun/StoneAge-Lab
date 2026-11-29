@@ -13,6 +13,8 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
+  'stw-undersea-clicks': {floor:817,x:145,y:22,kind:'stw-undersea-clicks',relogFloor:817},
+  'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
@@ -52,6 +54,11 @@ const CASES = {
   'stw-count-15': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{slots:15}},
   'stw-count-ambiguous': {floor:1400,x:70,y:92,kind:'stw-count',countFixture:{slots:14,ambiguous:true}},
   'stw-warp-ticket': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',relogFloor:31904,ticket:true},
+  'stw-ruri-entry-north': {floor:200,x:359,y:672,level:65,adult:true,kind:'stw-legacy-gate',relogFloor:21001,gate:'north'},
+  'stw-ruri-entry-west': {floor:200,x:360,y:671,level:65,adult:true,kind:'stw-legacy-gate',relogFloor:21001,gate:'west'},
+  'stw-ruri-entry-denied': {floor:200,x:359,y:672,level:64,adult:true,kind:'stw-legacy-gate',gate:'north',denied:true},
+  'stw-ruri-inner': {floor:21003,x:34,y:11,warpEvents:[39],kind:'stw-legacy-gate',relogFloor:21004,gate:'ruri'},
+  'stw-latra-inner': {floor:20301,x:200,y:38,warpEvents:[4,40],kind:'stw-legacy-gate',relogFloor:20301,gate:'latra'},
   'stw-warp-denied': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',denied:true},
   'stw-warp-chain': {floor:300,x:102,y:228,level:80,kind:'stw-fixed-warp',relogFloor:32001,warpEvents:[39,40,42,46]},
   'trial-quarry-entire': {floor:5106,x:16,y:17,level:80,gold:500,ticket:true,kind:'trial',relogFloor:31904,trial:{
@@ -625,6 +632,36 @@ async function checkImplicitAirlineWarp(page,trace,opts) {
     moves:trace.sent.filter(m=>m.t==='Move').length,destination:{floor:5570,x:0,y:55}};
 }
 
+async function checkUnderseaClicks(page, trace, opts) {
+  const source = opts.archive?.files.find(f => f.group === 'stw' && f.sha256 === 'bf926dcebe2c0cccb7699e891a50c433897c251427f714ad20acc39eb90a0190');
+  assert.ok(source?.candidate, 'Provide the compiled undersea archive with --stw-report');
+  const stopAt = source.candidate.lines.indexOf(173) + 1;
+  assert.ok(stopAt > 0);
+  const program = {steps:source.candidate.steps.slice(0,stopAt), lines:source.candidate.lines.slice(0,stopAt)};
+  assert.deepEqual(await executeCompiledArchive(page,program),program.lines);
+  const arrivals = trace.received.filter(m=>m.t==='EnterFloor').map(coordinates);
+  assert.deepEqual(arrivals, [[145,22],[143,34],[145,52],[148,70],[262,72],[272,40],[358,132],[369,207]]
+    .map(([x,y])=>({floor:817,x,y})));
+  const destination = await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
+  assert.deepEqual(destination,{floor:817,x:366,y:210});
+  assert.ok(!trace.sent.some(m=>['Talk','NpcWindowReply','GmCommand'].includes(m.t)));
+  return {archiveSteps:program.lines.length, destination, arrivals, source:source.path, sha256:source.sha256};
+}
+
+async function checkAssaArchiveChatColor(page, trace, opts) {
+  const source = opts.archive?.files.find(f=>f.group==='assa' && f.sha256==='07853d2de1e317c0a9a4b94daf5542984c95542c7ae6d97a36357cd64bbce2c1');
+  assert.ok(source, 'Provide the combined archive scan with --stw-report');
+  const original = source.lines.find(line=>line.line===65);
+  assert.equal(original?.status,'supported');
+  const {parseQuestProgram}=require('../src/quest-script.ts');
+  assert.deepEqual(await executeCompiledArchive(page,parseQuestProgram(original.source,{archiveAssa:true})),[1]);
+  const text='老爷爷，我要下海，请给我鱼腮草';
+  const chat=await trace.evt('ChatMsg',m=>m.channel==='near' && m.text===text);
+  assert.equal(chat.color,4);
+  assert.deepEqual(trace.sent.filter(m=>m.t==='Chat').map(m=>[m.text,m.color]),[[text,4]]);
+  return {source:source.path,line:65,echo:chat.text,color:chat.color};
+}
+
 async function checkWarpRetry(page,trace,def) {
   const retry=def.kind==='stw-warp-retry', wrongFloor=def.kind==='stw-warp-wrong-floor';
   const branch=retry ? 'stwwarpbranch 10004,25,28,10005,47,23,retry'
@@ -910,6 +947,39 @@ async function checkFixedWarp(page, trace, def) {
   const destination=expected.at(-1);
   assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),destination);
   return {npc,guardId,arrivals,confirmations:replies.length,destination};
+}
+
+async function checkStwLegacyGate(page, trace, def, opts) {
+  const cases={
+    north:{suffix:'/抓利则诺顿（加加）.sec',sha:'e281e0bd66f31ef9ce164d8c0869f610d11e8c432a1c230368cbdacc89febe85',first:99,last:108,npc:[359,671],prompt:'你进入这个洞窟',end:{floor:21001,x:7,y:8}},
+    west:{suffix:'/鳞9（加加）.sec',sha:'e08d4508f140c517db2455a7607bfde6a41fa94a95826126f5e3cb635807059d',first:67,last:75,npc:[359,671],prompt:'你进入这个洞窟',end:{floor:21001,x:7,y:8}},
+    ruri:{suffix:'/抓利则诺顿（加加）.sec',sha:'e281e0bd66f31ef9ce164d8c0869f610d11e8c432a1c230368cbdacc89febe85',first:182,last:191,npc:[34,10],prompt:'你似乎拥有能够继续往前',end:{floor:21004,x:29,y:9}},
+    latra:{suffix:'/抓加斯（加加）.sec',sha:'b43fd7275b9015bc2cf2d25661a5c8467763868fcf666f70ff2c60ef0ad149a3',first:152,last:158,npc:[200,39],prompt:'你想要继续前进吗？',end:{floor:20301,x:205,y:41}},
+  };
+  const expected=cases[def.gate], file=opts.archive?.files.find(f=>f.group==='stw'&&f.path.endsWith(expected.suffix)&&f.sha256===expected.sha);
+  assert.ok(file,'Provide the matching original batch report with --stw-report');
+  const rows=file.lines.filter(line=>line.line>=expected.first&&line.line<=expected.last);
+  assert.equal(rows.length,expected.last-expected.first+1);
+  const {scanStwScript}=require('./stw-script.ts');
+  const scanned=scanStwScript([`地图 ${def.floor}`,...rows.map(row=>row.source),'结束'].join('\n'));
+  assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(line=>line.status==='blocked')));
+  await page.waitForFunction(([x,y])=>[...window.sa.field.actors.values()].some(a=>a.kind==='npc'&&a.x===x&&a.y===y),expected.npc);
+  const guardId=await page.evaluate(([x,y])=>[...window.sa.field.actors.values()].find(a=>a.kind==='npc'&&a.x===x&&a.y===y).id,expected.npc);
+  if(def.denied) {
+    await assert.rejects(executeCompiledArchive(page,scanned.candidate),/守卫未允许通行/);
+    assert.ok(!trace.sent.some(m=>m.t==='NpcWindowReply'&&m.id===guardId));
+    return {source:file.path,denied:true,npc:expected.npc,confirmations:0};
+  }
+  await executeCompiledArchive(page,scanned.candidate);
+  const window=await trace.evt('NpcWindow',m=>m.id===guardId&&m.text.includes(expected.prompt));
+  assert.equal(window.buttons,12);
+  assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.id===guardId).map(m=>m.button),[4]);
+  const destination=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
+  assert.deepEqual(destination,expected.end);
+  assert.ok(trace.sent.some(m=>m.t==='Move'));
+  assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
+  assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
+  return {source:file.path,sourceLines:[expected.first,expected.last],npc:expected.npc,guardId,destination,confirmations:1};
 }
 
 async function checkItemBranch(page, text, expected) {
@@ -1672,6 +1742,15 @@ async function runCase(id, opts) {
         assert.equal((await trace.evt('QuestLog')).quests?.find(q=>q.id===6)?.state,def.questState);
         geyaRefill.verifiedRelog=true;
       }
+    } else if (def.kind === 'stw-undersea-clicks') {
+      fixedWarp=await checkUnderseaClicks(page,trace,opts);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),fixedWarp.destination);
+      fixedWarp.verifiedRelog=true;
+    } else if (def.kind === 'assa-archive-chat-color') {
+      chatColor=await checkAssaArchiveChatColor(page,trace,opts);
     } else if (def.kind==='stw-implicit-warp-airline') {
       archiveStw=await checkImplicitAirlineWarp(page,trace,opts);
       initialMoves=archiveStw.moves;
@@ -1722,6 +1801,15 @@ async function runCase(id, opts) {
       }
     } else if (def.kind === 'stw-count') {
       itemCount=await checkStwCount(page,trace,def);
+    } else if (def.kind === 'stw-legacy-gate') {
+      archiveStw=await checkStwLegacyGate(page,trace,def,opts);
+      initialMoves=trace.sent.filter(m=>m.t==='Move').length;
+      if(def.relogFloor !== undefined) {
+        await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
+        await login(page,url,trace,def.relogFloor);
+        assert.deepEqual(coordinates(await trace.evt('EnterFloor')),archiveStw.destination);
+        archiveStw.verifiedRelog=true;
+      }
     } else if (def.kind === 'stw-fixed-warp') {
       if(def.ticket) assert.ok((await trace.evt('Inventory')).items.some(i=>i.id===2549));
       fixedWarp=await checkFixedWarp(page,trace,def);
