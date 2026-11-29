@@ -47,7 +47,8 @@ export interface QuestPort {
   renamePet?(pets: S2CPets, slot: number, name: string): boolean;
   setBattlePet?(pets: S2CPets, slot: number, state?: "battle" | "rest"): boolean;
   moveItem?(inventory: S2CInventory, from: number, to: number): boolean;
-  mix?(inventory: S2CInventory, pets: S2CPets, petSlot: number, skillSlot: number, slots: readonly number[], signal: AbortSignal): Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>;
+  mix?(inventory: S2CInventory, pets: S2CPets, petSlot: number, skillSlot: number, slots: readonly number[], signal: AbortSignal,
+    inventoryRevision?: number): Promise<{ result: S2CPetSkillResult; inventory: S2CInventory }>;
   stop(): void;
 }
 
@@ -441,6 +442,20 @@ export async function runQuestSteps(
           const matches = compareAmount(15 - occupied, step.operator, step.amount);
           if (matches === undefined) throw new Error("ifitem 空位数量条件无效");
           if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
+          break;
+        }
+        case "assaItemRange": {
+          if (!Number.isInteger(step.first) || !Number.isInteger(step.last) || step.first < 9 || step.last > 23 || step.first > step.last || !isPlainAssaItemText(step.text)) throw new Error("ifitem 条件无效");
+          const inventory = view().inventory;
+          if (!inventory || (inventory.items !== undefined && !Array.isArray(inventory.items))) throw new Error("背包数据不可用");
+          const items = inventory.items ?? [];
+          if (!validInventory({...inventory, items})) throw new Error("背包数据无效");
+          const text = simplifyCharacters(step.text);
+          const scoped = items.filter(item => item.slot >= step.first && item.slot <= step.last);
+          if (scoped.length === step.last - step.first + 1 && scoped.every(item =>
+            simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text))) {
+            checkJump(step.target, step.relative); index = step.target - 1;
+          }
           break;
         }
         case "ifitem": {

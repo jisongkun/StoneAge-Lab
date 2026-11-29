@@ -64,9 +64,10 @@ export function isPlainStwSay(text: string): boolean {
   return isPlainSpeech(text);
 }
 
-/** Only unquoted, non-numeric literal item text is established. */
+/** Unquoted item text includes archived progress fractions and enhancement text. */
 export function isPlainAssaItemText(text: string): boolean {
-  return text.length > 0 && text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text) && !/^\d+$/u.test(text);
+  return text.length > 0 && text.length <= 256 &&
+    (/^[\p{L}\p{N}_]+$/u.test(text) && !/^\d+$/u.test(text) || /^\d+\/\d+$/u.test(text) || /^[\p{L}\p{N}_]+\+\d+$/u.test(text));
 }
 
 /** Bare literals are limited to complete known item names or feather descriptions. */

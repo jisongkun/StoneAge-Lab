@@ -5,6 +5,7 @@ import { mountAssistant, verifiedKnowledgePreset, type AssistantAction } from ".
 import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { mountAssistantAutoStats } from "./assistant-auto-stats.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
+import { confirmedInlays, mountAssistantInlay } from "./assistant-inlay.ts";
 import { mountAssistantRefine } from "./assistant-refine.ts";
 import { mountAssistantRepair } from "./assistant-repair.ts";
 import { mountAssistantRoleRefresh } from "./assistant-role-refresh.ts";
@@ -696,7 +697,7 @@ class FieldScreen implements Screen {
     dropGold: (amount) => app.net?.send({ t: "GoldDrop", amount }),
     itemDrop: (slot, name) => app.confirm(`要丢掉${name}吗？`, (yes) => { if (yes) app.net?.send({ t: "ItemDrop", slot }); }),
     petItem: (pet, from, to) => app.net?.send({ t: "PetItemEquip", pet, from, to }),
-    petSkill: (pet, skill, data) => app.net?.send({ t: "PetSkillUse", pet, skill, data }),
+    petSkill: (pet, skill, data, inventoryRevision) => app.net?.send({ t: "PetSkillUse", pet, skill, data, inventoryRevision }),
     petState: (slot, state) => app.net?.send({ t: "PetState", slot, state }),
     petRename: sendPetRename,
     petRide: (slot) => app.net?.send({ t: "PetRide", slot }),
@@ -789,8 +790,8 @@ class FieldScreen implements Screen {
     return false;
   }
 
-  requestQuestMix(pet: number, skill: number, slots: readonly number[]) {
-    return this.menus.items.requestScriptMix(pet, skill, slots);
+  requestQuestMix(pet: number, skill: number, slots: readonly number[], inventoryRevision?: number) {
+    return this.menus.items.requestScriptMix(pet, skill, slots, inventoryRevision);
   }
 
   finishQuestMix(pet: number, skill: number) {
@@ -1480,7 +1481,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       net.send({ t: "PetState", slot, state });
       return true;
     },
-    async mix(expectedInventory, expectedPets, petSlot, skillSlot, slots, signal) {
+    async mix(expectedInventory, expectedPets, petSlot, skillSlot, slots, signal, inventoryRevision) {
       const active = currentQuestScreen();
       signal.throwIfAborted();
       if (!active || !inventoryReady || inventory !== expectedInventory || pets !== expectedPets) throw new Error("宠物或背包已变化");
@@ -1516,7 +1517,7 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
           fail(new Error("服务器未返回合成结果"));
         });
         signal.addEventListener("abort", abort, { once: true });
-        if (!active.requestQuestMix(petSlot, skillSlot, slots)) {
+        if (!active.requestQuestMix(petSlot, skillSlot, slots, inventoryRevision)) {
           unlisten();
           fail(new Error("请先结束当前的道具操作或合成"));
           return;
@@ -1600,7 +1601,7 @@ async function requestRoute(quest: string, port: QuestPort, signal: AbortSignal,
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open: (friendship, bandit) => {
     if (mapRoutes.running) throw new Error("请先停止地图寻路");
-    if (refine.running || repair.running) throw new Error("请先等待宠物操作结果");
+    if (refine.running || repair.running || inlay.running) throw new Error("请先等待宠物操作结果");
     return openQuestPort(friendship, { bandit });
   },
   openGuide: id => {
@@ -1667,7 +1668,7 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
   async go(target, signal, progress) {
     if (questPanel.companionSnapshot().running) throw new Error("请先停止正在运行的任务");
     if (lootSale.running) throw new Error("请等待批量出售完成");
-    if (refine.running || repair.running) throw new Error("请先等待宠物操作结果");
+    if (refine.running || repair.running || inlay.running) throw new Error("请先等待宠物操作结果");
     const port = openQuestPort(false);
     const atTarget = (point: RoutePoint) => point.floor === target.floor && point.x === target.x && point.y === target.y;
     await retryQuestRouteAfterBattle(async () => {
@@ -1692,12 +1693,12 @@ function readAssistantPetCraft() {
   };
 }
 async function runAssistantPetSkill(before: NonNullable<ReturnType<typeof readAssistantPetCraft>>, pet: number, skill: number,
-    slots: number[], signal: AbortSignal) {
+    slots: number[], signal: AbortSignal, inventoryRevision?: number) {
   if (app.net !== before.net || field?.self?.id !== before.role || inventory !== before.inventory || pets !== before.pets) {
     throw new Error("宠物或背包已变化，请重新选择材料");
   }
   const port = openQuestPort(false, {manageMovement:false});
-  return port.mix!(before.inventory, before.pets, pet, skill, slots, signal);
+  return port.mix!(before.inventory, before.pets, pet, skill, slots, signal, inventoryRevision);
 }
 const craftPanel = document.getElementById("assistant-items") ?? assistant.panes.character;
 const refine = mountAssistantRefine(craftPanel, {
@@ -1714,6 +1715,18 @@ const repair = mountAssistantRepair(craftPanel, {
     const repaired = response.inventory.items.find(item => item.slot === target.slot && item.id === target.id)?.repair;
     return response.result.ok && !!repaired && repaired.maximum === target.repair?.maximum && repaired.durability === repaired.maximum &&
       !response.inventory.items.some(item => item.slot === material.slot);
+  },
+});
+const inlay = mountAssistantInlay(craftPanel, {
+  view: readAssistantPetCraft,
+  async run(before, pet, skill, target, gems, limit, signal) {
+    const revision = before.inventory.revision;
+    if (!revision) return undefined;
+    const response = await runAssistantPetSkill(before, pet, skill, [target.slot, ...gems.map(item => item.slot)], signal, revision);
+    if (response.inventory === before.inventory) return undefined;
+    const count = confirmedInlays(target, response.inventory, gems, limit);
+    if (response.result.ok && count !== gems.length) return undefined;
+    return count || undefined;
   },
 });
 const roleRefresh = mountAssistantRoleRefresh(assistant.panes.character, () => {
@@ -1781,6 +1794,7 @@ function updateAssistant() {
   mapRoutes.refresh();
   refine.refresh();
   repair.refresh();
+  inlay.refresh();
   roleRefresh.refresh();
   autoStats.refresh();
 }

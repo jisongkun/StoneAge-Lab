@@ -83,6 +83,7 @@ type entity struct {
 	account          string       // 登录账号名（GM 的 /setpw、/setsecret 用）
 	questDirty       bool         // 任务旗标改过、任务日志还没重送（quest.go）
 	questSig         string       // 上次送出的任务日志签名（道具栏变动后比对，quest.go refreshQuests）
+	invRevision      int          // 最近发送的道具栏快照编号
 	muteUntil        time.Time    // GM 的 /mute：这之前不能说话（不存档）
 	mind             int          // 留在头上的心情图示（CHAR_MIND_NUM：睡觉 / 咖啡 / 强调）
 	worldSentAt      time.Time    // 上次在世界频道说话（CHAR_WORKWORLDSENDTIME）

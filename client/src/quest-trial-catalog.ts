@@ -116271,6 +116271,341 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-02e125af261e078c92b71f5e",
+    "title": "『交通』卡庄→卡村记录点",
+    "sourcePaths": [
+      "脚本/【交通脚本】/庄园交通/【卡村、卡庄出发】/『交通』卡庄→卡村记录点.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 4030,
+      "x": 33,
+      "y": 19
+    },
+    "floor": 4030,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 4030,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_3"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 2
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 24,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 28,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 30,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 34,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 200
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 200,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 277,
+        "y": 539,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 277,
+        "y": 545,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 278,
+        "y": 553,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 280,
+        "y": 554,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 284,
+        "y": 559,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 283,
+        "y": 563,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 285,
+        "y": 569,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 287,
+        "y": 575,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 291,
+        "y": 580,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 295,
+        "y": 585,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 298,
+        "y": 590,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 302,
+        "y": 595,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 303,
+        "y": 596,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 304,
+        "y": 597,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 304,
+        "y": 600,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 200
+      },
+      {
+        "kind": "walk",
+        "x": 303,
+        "y": 600,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 4000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 94,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 92,
+        "y": 64,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 86,
+        "y": 63,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 58,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 57,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 66,
+        "y": 55,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 2
+      },
+      {
+        "kind": "say",
+        "text": "目的地到了谢谢使用〖脚指头〗为你制作的脚本"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_46"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ]
+  },
+  {
     "id": "trial-c24175a96fb37080d5d830e6",
     "title": "『交通』卡村→卡庄",
     "sourcePaths": [

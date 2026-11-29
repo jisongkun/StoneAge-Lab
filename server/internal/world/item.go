@@ -155,7 +155,8 @@ func (w *World) weapon(inv *inventory) *data.ItemDef {
 }
 
 func (w *World) inventoryOf(e *entity) *proto.Inventory {
-	msg := &proto.Inventory{Gold: e.char.Gold, Items: []proto.InvItem{}}
+	e.invRevision++
+	msg := &proto.Inventory{Gold: e.char.Gold, Items: []proto.InvItem{}, Revision: e.invRevision}
 	for i, it := range e.inv {
 		if it == nil {
 			continue
@@ -207,6 +208,7 @@ func invItem(slot int, it *Item, def *data.ItemDef) proto.InvItem {
 	}
 	if slot >= data.EquipSlots {
 		x.Repair = repairItemInfo(def, it)
+		x.Inlay = inlayItemInfo(def, it)
 	}
 	return x
 }

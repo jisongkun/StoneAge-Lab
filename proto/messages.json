@@ -20,11 +20,12 @@
       ["rideName", "string"], ["rideLevel", "int"], ["rideHp", "int"], ["rideMaxHp", "int"], ["fallSprite", "int"]],
     "ItemRepair": [["durability", "int"], ["maximum", "int"], ["parts", "string[]"],
       ["material", "string"], ["universal", "bool"]],
+    "ItemInlay": [["codes", "string[]"], ["gem", "string"], ["hasMagic", "bool"]],
     "InvItem": [["slot", "int"], ["id", "int"], ["name", "string"], ["image", "int"], ["memo", "string"], ["level", "int"],
       ["pile", "int"], ["type", "int"], ["field", "int"], ["target", "int"], ["usable", "bool"], ["equip", "int"],
       ["params", "string"], ["damage", "string"],
       ["magic", "string"], ["magicMemo", "string"], ["magicMp", "int"], ["magicField", "int"], ["magicTarget", "int"], ["magicDead", "bool"], ["magicFunc", "string"], ["magicOption", "string"],
-      ["flags", "int"], ["alch", "string"], ["merged", "bool"], ["jigsaw", "string"], ["repair", "ItemRepair?"]],
+      ["flags", "int"], ["alch", "string"], ["merged", "bool"], ["jigsaw", "string"], ["repair", "ItemRepair?"], ["inlay", "ItemInlay?"]],
     "BattleEvent": [["actor", "int"], ["kind", "string"], ["target", "int"], ["result", "string"],
       ["damage", "int"], ["hp", "int"], ["dead", "bool"], ["ok", "bool"], ["skill", "string"], ["status", "int"],
       ["guardian", "int"], ["combo", "bool"], ["actorHp", "int"], ["mpDamage", "int"], ["guarded", "bool"],
@@ -94,7 +95,7 @@
     "PetRide": [["slot", "int"]],
     "ItemMove": [["from", "int"], ["to", "int"]],
     "PetItemEquip": [["pet", "int"], ["from", "int"], ["to", "int"]],
-    "PetSkillUse": [["pet", "int"], ["skill", "int"], ["data", "string"]],
+    "PetSkillUse": [["pet", "int"], ["skill", "int"], ["data", "string"], ["inventoryRevision", "int?"]],
     "ItemUse": [["slot", "int"], ["target", "int"]],
     "MagicUse": [["slot", "int"], ["target", "int"]],
     "ItemDrop": [["slot", "int"]],
@@ -185,6 +186,6 @@
     "BattleEnd": [["result", "string"], ["exp", "int"], ["levelUp", "int"], ["level", "int"], ["items", "string[]"],
       ["pets", "PetResult[]"]],
     "Pets": [["battle", "int"], ["ride", "int"], ["pets", "PetInfo[]"]],
-    "Inventory": [["gold", "int"], ["items", "InvItem[]"]]
+    "Inventory": [["gold", "int"], ["items", "InvItem[]"], ["revision", "int?"]]
   }
 }

@@ -70,10 +70,15 @@ func mergeTableNum(v int) int {
 var mergeOdds = []float64{0.1, 0.25, 0.35, 0.4, 0.42, 0.44, 0.46, 0.47, 0.48, 0.49, 0.5, 0.51, 0.52, 0.53}
 
 // PetSkillUse 是 lssproto_PS_recv：地图上用宠物 petSlot 的第 skill 个技能。战斗中不理（原版直接 return）。
-func (w *World) PetSkillUse(charID, petSlot, skill int, arg string) {
+func (w *World) PetSkillUse(charID, petSlot, skill int, arg string, inventoryRevision int) {
 	w.Do(func() {
 		e := w.players[charID]
 		if e == nil || e.busy() || petSlot < 0 || petSlot >= PetSlots || e.pets.Pets[petSlot] == nil {
+			return
+		}
+		if inventoryRevision != 0 && inventoryRevision != e.invRevision {
+			w.sysMsg(e, "道具栏已变化，请重新选择。", colorYellow)
+			e.client.Send(&proto.PetSkillResult{Pet: petSlot, Skill: skill})
 			return
 		}
 		p := e.pets.Pets[petSlot]
@@ -536,6 +541,33 @@ func (w *World) petInslay(e *entity, s *data.Skill, slots []int) int {
 	return ret
 }
 
+func inlayCodes(def *data.ItemDef, item *Item) []string {
+	codes := make([]string, 25)
+	for i := range codes {
+		codes[i] = "NULL"
+	}
+	inlay := item.Inlay
+	if inlay == "" {
+		inlay = def.InlayCode
+	}
+	for i, c := range strings.Split(inlay, "|") {
+		if i < len(codes) && c != "" {
+			codes[i] = c
+		}
+	}
+	return codes
+}
+
+func inlayItemInfo(def *data.ItemDef, item *Item) *proto.ItemInlay {
+	if strings.Contains(def.TypeCode, "INSLAY") {
+		return &proto.ItemInlay{Codes: inlayCodes(def, item)}
+	}
+	if def.Type == data.ItemJewel && def.TypeCode != "" && def.TypeCode != "NULL" {
+		return &proto.ItemInlay{Gem: def.TypeCode, HasMagic: def.MagicID > 0}
+	}
+	return nil
+}
+
 // inslay 是 PETSKILL_ITEM_inslay：宝石的代码放进第一个空位（"NULL"），攻防敏 HP MP 运加上宝石的，宝石带的咒术换上去，
 // 说明改成"攻+n 防+n 敏+n HP+n MP+n 伤+n 吸+n 咒术名"。宝石的功能与参数原版也照抄过去，这份数据的宝石都没有，略过；
 // 伤 / 吸（ITEM_OTHERDAMAGE / OTHERDEFC）这里的道具没有，一律是 0。
@@ -545,19 +577,7 @@ func (w *World) inslay(e *entity, base, gem, most int) bool {
 	if gdef.TypeCode == "NULL" {
 		return false
 	}
-	codes := make([]string, 25)
-	for i := range codes {
-		codes[i] = "NULL"
-	}
-	inlay := bit.Inlay
-	if inlay == "" {
-		inlay = bdef.InlayCode
-	}
-	for i, c := range strings.Split(inlay, "|") {
-		if i < most && c != "" {
-			codes[i] = c
-		}
-	}
+	codes := inlayCodes(bdef, bit)
 	at := 0
 	for at < most && codes[at] != "NULL" {
 		at++

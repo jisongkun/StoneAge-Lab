@@ -158,7 +158,9 @@ const CASES = {
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   'assistant-refine': {floor:1400,x:70,y:92,kind:'assistant-refine',mix:{pet:1,skill:2,skillId:202,materials:[[9,12000],[10,12001],[11,11900]]}},
   'assistant-repair': {floor:1400,x:70,y:92,kind:'assistant-repair',mix:{pet:1,skill:2,skillId:540,materials:[[9,1],[10,11807],[11,11900],[12,1638]]}},
+  'assistant-inlay': {floor:1400,x:70,y:92,kind:'assistant-inlay',mix:{pet:1,skill:2,skillId:572,materials:[[9,1780],[10,20288],[11,20289],[12,20290],[13,11900]]}},
   'assa-named-slot': {floor:1400,x:70,y:92,kind:'assa-named-slot',bag:[[9,12175,1],[10,12176,1]]},
+  'assa-matching-range': {floor:1400,x:70,y:92,kind:'assa-matching-range',bag:[9,10,11,12,13].map(slot=>[slot,13071,1])},
   'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
   'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -1930,6 +1932,10 @@ async function runCase(id, opts) {
           items[9].crush = 1;
           items[10].n = 2;
         }
+        if (def.kind === 'assistant-inlay') {
+          items[9].inlay = 'Aa|NULL|NULL';
+          items[10].n = 2;
+        }
         itemSql = ",items='" + JSON.stringify(items) + "'";
       }
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
@@ -2049,6 +2055,43 @@ async function runCase(id, opts) {
       assert.deepEqual(await run(opening),[1,2,3]);
       assert.deepEqual(await run(absent),[1,3,4]);
       npc={source:original.path,sha256:original.sha256,matchedItem:12175,emptySlotMismatch:true};
+    } else if (def.kind === 'assa-matching-range') {
+      const sha256 = '3794daac8c45a1ec47f2997e3972ba3d5155d0b575bd4bcdef63ab84d01f121b';
+      const original = opts.archive?.files.find(f=>f.group==='assa'&&f.sha256===sha256);
+      assert.ok(original,'Provide the full archive scan with --stw-report');
+      const opening = original.lines.filter(l=>l.line>=24&&l.line<=26).map(l=>l.source);
+      assert.deepEqual(opening,['ifitem 1-5,=,羽毛,+3','say 第一到第五格放上羽毛,4','end']);
+      const script = [...opening,'end'].join('\n');
+      const filled = await executeFixtureScript(page,script,{archiveAssa:true});
+      assert.deepEqual(filled,[1,4]);
+      await page.evaluate(()=>window.sa.app.net.send({t:'ItemMove',from:11,to:24}));
+      await trace.evt('Inventory',m=>m.items?.some(i=>i.slot===24&&i.id===13071));
+      const missingOne = await executeFixtureScript(page,script,{archiveAssa:true});
+      assert.deepEqual(missingOne,[1,2,3]);
+      npc = {source:original.path,sha256,filled,missingOne};
+    } else if (def.kind === 'assistant-inlay') {
+      const tab = page.locator('#assistant-tab-items');
+      await (await tab.count() ? tab : page.locator('#assistant-tab-character')).click();
+      const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'宠物镶宝石',exact:true})});
+      await card.getByLabel('精工装备').selectOption('9');
+      assert.equal(await card.getByRole('checkbox').count(),3);
+      await card.getByText('已用 1/3 孔，可镶 2 格宝石。',{exact:true}).waitFor();
+      await card.getByRole('checkbox',{name:/红宝石/}).check();
+      await card.getByRole('checkbox',{name:/蓝宝石/}).check();
+      assert.ok(await card.getByRole('checkbox',{name:/绿宝石/}).isDisabled());
+      await card.getByText('本次将消耗 2 格（共 3 颗）宝石。',{exact:true}).waitFor();
+      assert.ok(!trace.sent.some(m=>m.t==='PetSkillUse'));
+      await card.getByRole('button',{name:'消耗选中宝石并镶嵌',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'已确认镶嵌 2 格宝石。'}).waitFor();
+      assert.deepEqual(trace.sent.filter(m=>m.t==='PetSkillUse').map(m=>[m.pet,m.skill,m.data]),[[1,2,'9|10|11']]);
+      assert.ok(trace.sent.find(m=>m.t==='PetSkillUse').inventoryRevision>0);
+      const after = await trace.evt('Inventory',m=>m.items?.some(i=>i.slot===9&&i.inlay?.codes?.slice(0,3).join('|')==='Aa|Aa|Ab'));
+      assert.deepEqual(after.items.map(i=>[i.slot,i.id]),[[9,1780],[12,20290],[13,11900]]);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.floor);
+      const saved = await trace.evt('Inventory');
+      assert.deepEqual(saved.items?.map(i=>[i.slot,i.id,i.inlay?.codes]),after.items.map(i=>[i.slot,i.id,i.inlay?.codes]));
+      npc = {equipment:1780,consumed:[20288,20289],pileConsumed:3,kept:[20290,11900],codes:['Aa','Aa','Ab'],verifiedRelog:true};
     } else if (def.kind === 'assistant-repair') {
       const tab = page.locator('#assistant-tab-items');
       await (await tab.count() ? tab : page.locator('#assistant-tab-character')).click();

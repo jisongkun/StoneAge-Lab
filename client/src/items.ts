@@ -105,7 +105,7 @@ export interface ItemHost {
   magicUse(slot: number, target: number): void; // lssproto_MU_send：target 0 自己、1..5 第几只宠物
   dropGold(amount: number): void;               // lssproto_DG_send
   petList(): PetInfo[];                         // 宠物栏（宠物页、加工要的技能）
-  petSkill(pet: number, skill: number, data: string): void; // lssproto_PS_send
+  petSkill(pet: number, skill: number, data: string, inventoryRevision?: number): void; // lssproto_PS_send
   ridePet(): number;                            // 骑着的宠物格位（-1 没有）
   petItem(pet: number, from: number, to: number): void; // lssproto_PetItemEquip_send：to -1 装到该放的格、-2 丢掉
   notice(text: string): void;                   // StockChatBufferLine（黄字）
@@ -407,10 +407,10 @@ export class ItemWindow {
     return this.startMix(pet, skill);
   }
 
-  requestScriptMix(pet: number, skill: number, slots: readonly number[]): boolean {
+  requestScriptMix(pet: number, skill: number, slots: readonly number[], inventoryRevision?: number): boolean {
     if (this.anim || this.scriptMix || this.held >= 0 || this.mix.size > 0) return false;
     this.scriptMix = { pet, skill };
-    this.host.petSkill(pet, skill, slots.join("|"));
+    this.host.petSkill(pet, skill, slots.join("|"), inventoryRevision);
     return true;
   }
 

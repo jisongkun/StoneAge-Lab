@@ -55,7 +55,7 @@ func TestPetMerge(t *testing.T) {
 			e.inv[bag], e.inv[bag+1] = w.newItem(a), w.newItem(b)
 			e.lastMerge = 0
 		})
-		w.PetSkillUse(id, ps, 0, "9|10")
+		w.PetSkillUse(id, ps, 0, "9|10", 0)
 		w.Do(func() {
 			e := w.players[id]
 			var got []*Item
@@ -85,7 +85,7 @@ func TestPetMerge(t *testing.T) {
 		e := w.players[id]
 		e.inv[bag], e.inv[bag+1], e.lastMerge = w.newItem(dishes[0]), w.newItem(mats[0]), 0
 	})
-	w.PetSkillUse(id, ps, 0, "9|10")
+	w.PetSkillUse(id, ps, 0, "9|10", 0)
 	w.Do(func() {})
 	if msgs := fmtMsgs(cl.take()); !strings.Contains(msgs, "非法的合成方法") {
 		t.Errorf("料理与道具混合应是非法的：%s", msgs)
@@ -115,13 +115,13 @@ func TestPetFixItem(t *testing.T) {
 		e := w.players[id]
 		e.inv[bag], e.inv[bag+1] = w.newItem(arm), w.newItem(mat)
 	})
-	w.PetSkillUse(id, ps, 0, "9|10")
+	w.PetSkillUse(id, ps, 0, "9|10", 0)
 	w.Do(func() {})
 	if msgs := fmtMsgs(cl.take()); !strings.Contains(msgs, "并没有损坏到需要修复") {
 		t.Fatalf("满耐久不用修：%s", msgs)
 	}
 	w.Do(func() { w.players[id].inv[bag].Dur, w.players[id].inv[bag].Crush = arm.Durability/2, 2 })
-	w.PetSkillUse(id, ps, 0, "9|10")
+	w.PetSkillUse(id, ps, 0, "9|10", 0)
 	w.Do(func() {
 		e := w.players[id]
 		if it := e.inv[bag]; it.Dur != arm.Durability || it.Crush != 0 || e.inv[bag+1] != nil {
@@ -151,7 +151,7 @@ func TestPetInslay(t *testing.T) {
 			e.inv[bag+i] = w.newItem(ruby)
 		}
 	})
-	w.PetSkillUse(id, ps, 0, "9|10|11|12|13")
+	w.PetSkillUse(id, ps, 0, "9|10|11|12|13", 0)
 	w.Do(func() {
 		e := w.players[id]
 		it := e.inv[bag]
@@ -165,4 +165,42 @@ func TestPetInslay(t *testing.T) {
 	if msgs := fmtMsgs(cl.take()); !strings.Contains(msgs, "已经镶满3颗") {
 		t.Errorf("第 4 颗应镶不下：%s", msgs)
 	}
+}
+
+func TestPetInslayUsesCurrentInventoryAndPreservesExistingCodes(t *testing.T) {
+	w, g, id, ps, cl := mergeSetup(t, "inslayrev", 572)
+	bases := sortedItems(g, func(d *data.ItemDef) bool { return strings.Contains(d.TypeCode, "INSLAY") })
+	ruby, sapphire := g.Items[20288], g.Items[20289]
+	if len(bases) == 0 || ruby == nil || sapphire == nil {
+		t.Skip("没有精工装备或宝石")
+	}
+	bag := data.EquipSlots
+	var before, current int
+	w.Do(func() {
+		e := w.players[id]
+		e.inv[bag] = w.newItem(bases[0])
+		e.inv[bag].Inlay = "NULL|NULL|NULL|Ad"
+		e.inv[bag+1] = w.newItem(ruby)
+		before = w.inventoryOf(e).Revision
+		e.inv[bag+1] = w.newItem(sapphire)
+		w.itemsChanged(e)
+		current = e.invRevision
+	})
+	w.PetSkillUse(id, ps, 0, "9|10", before)
+	w.Do(func() {
+		e := w.players[id]
+		if e.inv[bag].Inlay != "NULL|NULL|NULL|Ad" || e.inv[bag+1] == nil || e.inv[bag+1].ID != sapphire.ID {
+			t.Error("旧快照不能使用新格位中的宝石")
+		}
+	})
+	if msgs := fmtMsgs(cl.take()); !strings.Contains(msgs, "道具栏已变化") {
+		t.Errorf("应提示重新选择：%s", msgs)
+	}
+	w.PetSkillUse(id, ps, 0, "9|10", current)
+	w.Do(func() {
+		e := w.players[id]
+		if !strings.HasPrefix(e.inv[bag].Inlay, sapphire.TypeCode+"|NULL|NULL|Ad|") || e.inv[bag+1] != nil {
+			t.Errorf("镶入蓝宝石且保留已有孔记录：%q", e.inv[bag].Inlay)
+		}
+	})
 }

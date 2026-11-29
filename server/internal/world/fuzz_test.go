@@ -81,7 +81,7 @@ func TestHostileClientInputs(t *testing.T) {
 		"Vendor":           func() { w.Vendor(id, S(), S(), []int{I(), I()}, []int{I(), I()}, []int{I(), I()}) },
 		"BattleHelp":       func() { w.BattleHelp(id, B()) },
 		"JoinBattle":       func() { w.JoinBattle(id) },
-		"PetSkillUse":      func() { w.PetSkillUse(id, I(), I(), S()) },
+		"PetSkillUse":      func() { w.PetSkillUse(id, I(), I(), S(), 0) },
 		"PetItemEquip":     func() { w.PetItemEquip(id, I(), I(), I()) },
 		"ItemUse":          func() { w.ItemUse(id, I(), I()) },
 		"MagicUse":         func() { w.MagicUse(id, I(), I()) },

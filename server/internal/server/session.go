@@ -598,7 +598,7 @@ func (s *session) handleWorld(m proto.Message) {
 	case *proto.JoinBattle:
 		w.JoinBattle(id)
 	case *proto.PetSkillUse:
-		w.PetSkillUse(id, m.Pet, m.Skill, m.Data)
+		w.PetSkillUse(id, m.Pet, m.Skill, m.Data, m.InventoryRevision)
 	case *proto.PetItemEquip:
 		w.PetItemEquip(id, m.Pet, m.From, m.To)
 	case *proto.ItemUse:

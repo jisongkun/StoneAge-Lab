@@ -46,6 +46,7 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
+  | { kind: "assaItemRange"; first: number; last: number; text: string; target: number; relative?: true }
   | { kind: "assaEmptyCount"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "stwItem"; first: number; last: number; expected: boolean; text?: string; all?: true; target: number; relative?: true }
   | { kind: "stwPetCount"; first: number; last: number; operator: StoneOperator; amount: number; text?: string; target: number; relative?: true }
@@ -54,7 +55,7 @@ export type QuestStep =
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
+type ConditionalStep = Extract<QuestStep, { kind: "ifmap" | "ifpos" | "ifitem" | "assaItemRange" | "assaEmptyCount" | "stwItem" | "stwPetCount" | "stwCount" | "stwWarpBranch" | "ifstone" | "iffight" | "ifpet" | "assaCheckPetSkill" }>;
 type WithoutTarget<T> = T extends ConditionalStep ? Omit<T, "target" | "relative"> : never;
 type ParsedStep = Exclude<QuestStep, ConditionalStep | { kind: "goto" | "assaCall" | "waitmap" | "assaWaitdlg" }>
   | { kind: "goto"; label: string }
@@ -273,6 +274,15 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
     return emptySlot ? {kind: "stwItem", first: slot + 8, last: lastSlot + 8, expected: emptySlot[3] === "=", ...(emptySlot[2] === undefined ? {} : {all: true as const}), ...branch}
       : { kind: "ifitem", text: ifitem![1], ...branch };
+  }
+  // Cooking archives verify each purchased ingredient or finished dish in a range.
+  const itemRange = /^ifitem[ \t]+(\d+)[ \t]*-[ \t]*(\d+)[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (itemRange && isPlainAssaItemText(itemRange[3])) {
+    const first = Number(itemRange[1]), last = Number(itemRange[2]), target = itemRange[4];
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last > 15 || first > last) fail("ifitem 需要 1 至 15 的背包格范围");
+    const branch = /^[+-]/.test(target) ? {offset: Number(target)} : {label: target};
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return {kind: "assaItemRange", first: first + 8, last: last + 8, text: itemRange[3], ...branch};
   }
   const itemSlot = /^ifitem[ \t]+(\d+)[ \t]*,[ \t]*(=|!=)[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (itemSlot && isPlainAssaItemText(itemSlot[3])) {

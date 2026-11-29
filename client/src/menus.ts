@@ -104,7 +104,7 @@ export interface MenuHost {
   dropGold(amount: number): void;               // 丢石币（lssproto_DG_send）
   itemDrop(slot: number, name: string): void;
   petItem(pet: number, from: number, to: number): void; // 宠物身上的道具（lssproto_PetItemEquip_send）
-  petSkill(pet: number, skill: number, data: string): void; // 地图上用宠物技能（lssproto_PS_send）
+  petSkill(pet: number, skill: number, data: string, inventoryRevision?: number): void; // 地图上用宠物技能（lssproto_PS_send）
   petState(slot: number, state: string): void;  // 宠物窗口的状态钮（rest / standby / battle）
   petRename(slot: number, name: string): void;
   petDrop(slot: number): void;                  // 由主程序弹确认框
@@ -180,7 +180,7 @@ export class Menus {
       magicUse: (s, t) => host.magicUse(s, t), dropGold: (n) => host.dropGold(n), canvas: host.canvas,
       petList: () => this.pets?.pets ?? [], ridePet: () => this.pets?.ride ?? -1,
       petItem: (p, f, t) => host.petItem(p, f, t), notice: (text) => host.chat(text, FONT.YELLOW),
-      petSkill: (p, s, d) => host.petSkill(p, s, d),
+      petSkill: (p, s, d, revision) => host.petSkill(p, s, d, revision),
     });
     this.ai = new AiWindow({
       ui, canvas: host.canvas, inv: () => this.items.inv.items,

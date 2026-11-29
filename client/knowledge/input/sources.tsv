@@ -601,3 +601,18 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服配置	萨村素材屋牙、皮与线清单	repo:/gamedata/npc/genout/ss_1009_27_24	guide-repair-armour-materials,guide-repair-amulet-materials	needs-check	静态商品清单。
 本服配置	萨村素材屋贝壳与叶清单	repo:/gamedata/npc/genout/ss_1009_27_28	guide-repair-amulet-materials	needs-check	静态商品清单。
 本服浏览器抽查	宠物修复筛选、材料与存档	repo:/client/tools/quest-e2e.cjs	guide-pet-item-repair	ready	隔离普通角色核对两件堆叠材料消耗、耐久和重登。
+本服战斗配置	宝石矿敌人与战斗组	repo:/gamedata/battle/enemy1.txt	guide-jewel-ore-sources	needs-check	仅静态配置，普通角色未实测。
+本服战斗配置	宝石矿战斗组	repo:/gamedata/battle/group1.txt	guide-jewel-ore-sources	needs-check	仅静态配置，普通角色未实测。
+本服战斗配置	宝石矿遭遇区域	repo:/gamedata/battle/encount.txt	guide-jewel-ore-sources	needs-check	仅静态配置，普通角色未实测。
+本服物品配置	宝石及魔法钻戒	repo:/gamedata/item/itemset6.txt	guide-jewel-ore-sources,guide-jewel-refiner,guide-jewel-color-effects,guide-diamond-magic-rings	ready
+本服 NPC 配置	宝石及魔法钻戒加工师位置	repo:/gamedata/npc/eden3/process/process.create	guide-jewel-refiner,guide-diamond-magic-rings	needs-check	位置为 NPC 配置，普通角色路线未实测。
+本服 NPC 配置	宝石提炼配方	repo:/gamedata/npc/eden3/process/maker1.arg	guide-jewel-refiner	needs-check	钻石分支有定向测试，彩宝分支未实测。
+本服定向测试	宝石提炼师钻石兑换	repo:/server/internal/world/npcs3_test.go	guide-jewel-refiner	ready
+本服实现	宠物镶嵌及材料条件	repo:/server/internal/world/merge.go	guide-jewel-refiner,guide-jewel-color-effects	ready
+本服定向测试	宠物镶嵌	repo:/server/internal/world/merge_test.go	guide-jewel-color-effects	ready
+本服 NPC 配置	地系魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith1.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
+本服 NPC 配置	水系魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith2.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
+本服 NPC 配置	火系魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith3.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
+本服 NPC 配置	风系魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith4.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
+本服 NPC 配置	毁天灭地魔法钻戒	repo:/gamedata/npc/eden3/process/blacksmith5.arg	guide-diamond-magic-rings	needs-check	普通角色未端到端验证。
+本服浏览器抽查	精工装备与整格宝石消耗	repo:/client/tools/quest-e2e.cjs	guide-pet-jewel-inlay	ready

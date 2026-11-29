@@ -126,6 +126,12 @@ type ItemRepair struct {
 	Universal  bool     `json:"universal,omitempty"`
 }
 
+type ItemInlay struct {
+	Codes    []string `json:"codes,omitempty"`
+	Gem      string   `json:"gem,omitempty"`
+	HasMagic bool     `json:"hasMagic,omitempty"`
+}
+
 type InvItem struct {
 	Slot        int         `json:"slot,omitempty"`
 	ID          int         `json:"id,omitempty"`
@@ -154,6 +160,7 @@ type InvItem struct {
 	Merged      bool        `json:"merged,omitempty"`
 	Jigsaw      string      `json:"jigsaw,omitempty"`
 	Repair      *ItemRepair `json:"repair,omitempty"`
+	Inlay       *ItemInlay  `json:"inlay,omitempty"`
 }
 
 type BattleEvent struct {
@@ -613,9 +620,10 @@ type PetItemEquip struct {
 func (*PetItemEquip) MsgType() string { return "PetItemEquip" }
 
 type PetSkillUse struct {
-	Pet   int    `json:"pet,omitempty"`
-	Skill int    `json:"skill,omitempty"`
-	Data  string `json:"data,omitempty"`
+	Pet               int    `json:"pet,omitempty"`
+	Skill             int    `json:"skill,omitempty"`
+	Data              string `json:"data,omitempty"`
+	InventoryRevision int    `json:"inventoryRevision,omitempty"`
 }
 
 func (*PetSkillUse) MsgType() string { return "PetSkillUse" }
@@ -1257,8 +1265,9 @@ type Pets struct {
 func (*Pets) MsgType() string { return "Pets" }
 
 type Inventory struct {
-	Gold  int       `json:"gold,omitempty"`
-	Items []InvItem `json:"items,omitempty"`
+	Gold     int       `json:"gold,omitempty"`
+	Items    []InvItem `json:"items,omitempty"`
+	Revision int       `json:"revision,omitempty"`
 }
 
 func (*Inventory) MsgType() string { return "Inventory" }

@@ -1,5 +1,5 @@
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
-import { isPlainAssaSay } from "../src/quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay } from "../src/quest-assa.ts";
 import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { mayMatchExactFeather } from "../src/quest-feathers.ts";
 import { knownWarpmanReplacements } from "./stw-known-warpman.ts";
@@ -134,9 +134,26 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     if (/^二步[ \t]+\d+[ \t]+\d+[ \t]+[^\s]+$/u.test(normalized[before]?.trim() ?? "") &&
         /^坐标[ \t]+\d+[ \t]+\d+$/u.test(normalized[after]?.trim() ?? "")) joinedGuardWalks.set(index, joined);
   }
+  // Recover a lost newline only within a local run of waypoints. A distant
+  // embedded coordinate can be corruption, even when the syntax looks valid.
+  const joinedChatWalks = new Map<number, RegExpExecArray>();
+  for (const [index, line] of normalized.entries()) {
+    const joined = /^对话[ \t]+(.+?)[ \t]+([0-9])坐标[ \t]+(\d+)[ \t]+(\d+)[ \t]*$/u.exec(line.trim());
+    if (!joined || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
+    let before = index - 1, after = index + 1;
+    while (before >= 0 && (!normalized[before].trim() || /^对话[ \t]+/u.test(normalized[before].trim()))) before--;
+    while (after < normalized.length && !normalized[after].trim()) after++;
+    const previous = /^坐标[ \t]+(\d+)[ \t]+(\d+)$/u.exec(normalized[before]?.trim() ?? "");
+    const next = /^坐标[ \t]+(\d+)[ \t]+(\d+)$/u.exec(normalized[after]?.trim() ?? "");
+    const [x,y] = [Number(joined[3]),Number(joined[4])];
+    const nearby = (point: RegExpExecArray | null) => point && [x,y,Number(point[1]),Number(point[2])].every(Number.isSafeInteger) &&
+      Math.max(Math.abs(x - Number(point[1])), Math.abs(y - Number(point[2]))) <= 8;
+    if (nearby(previous) && nearby(next)) joinedChatWalks.set(index, joined);
+  }
   const commands = normalized.map((line, index) => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(
     joinedMaps.has(index) ? `地图 ${joinedMaps.get(index)![1]}` :
-    joinedGuardWalks.has(index) ? `坐标 ${joinedGuardWalks.get(index)![2]} ${joinedGuardWalks.get(index)![3]}` : line.trim()));
+    joinedGuardWalks.has(index) ? `坐标 ${joinedGuardWalks.get(index)![2]} ${joinedGuardWalks.get(index)![3]}` :
+    joinedChatWalks.has(index) ? `对话 ${joinedChatWalks.get(index)![1]} ${joinedChatWalks.get(index)![2]}` : line.trim()));
   const labels = new Map<string, string | null>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "标记" || !match[2]) continue;
@@ -587,7 +604,13 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const petCount = match[1] === "宠物数" ? /^(\*|[\p{L}\p{N}_]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
     const petHas = match[1] === "宠物有" ? /^(?:(\*)|([1-5])(?:\s*-\s*([1-5]))?)\s*,\s*([\p{L}\p{N}_]+)$/u.exec(match[2] ?? "") : null;
     const itemCount = match[1] === "道具数" ? /^(\*|\d+(?:\s*-\s*\d+)?)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "") : null;
-    if (!condition && !item && !empty && !petCount && !petHas && !itemCount) continue;
+    // A named count tested against zero has the same truth value whether the
+    // old client counted occupied slots or the items within stacks.
+    const namedCount = match[1] === "道具数" ? /^([^,\s]+)\s*,\s*(==|!=|<=|>=|<|>)\s*,\s*([01])$/u.exec(match[2] ?? "") : null;
+    const namedComparison = namedCount && isPlainAssaItemText(namedCount[1]) ? namedCount[2] + namedCount[3] : "";
+    const namedPresent = ["!=0", ">0", ">=1"].includes(namedComparison);
+    const namedAbsent = ["==0", "<=0", "<1"].includes(namedComparison);
+    if (!condition && !item && !empty && !petCount && !petHas && !itemCount && !namedPresent && !namedAbsent) continue;
     const branchIndex = nextNonblank(index), branch = commands[branchIndex];
     if (!branch || !["正确跳转", "错误跳转", "正确调用", "错误调用"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
     const next = commands[nextNonblank(branchIndex)];
@@ -606,6 +629,8 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     let content: string;
     if (condition) {
       content = `ifstone ${compare(condition[1])},${condition[2]},${label}`;
+    } else if (namedCount && (namedPresent || namedAbsent)) {
+      content = `stwitem 9,23,${namedPresent === isTrue ? 1 : 0},${JSON.stringify(namedCount[1])},${label}`;
     } else if (itemCount) {
       const [a,b] = itemCount[1] === "*" ? [1,15] : itemCount[1].split("-").map(Number);
       const last = b ?? a;
@@ -654,6 +679,8 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       if (joinedGuardWalk) content = `delay ${joinedGuardWalk[1]}\n${content}`;
       const joinedMap = joinedMaps.get(index);
       if (joinedMap) content += `\nfindpath(${joinedMap[2]},${joinedMap[3]})`;
+      const joinedChatWalk = joinedChatWalks.get(index);
+      if (joinedChatWalk) content += `\nfindpath(${joinedChatWalk[3]},${joinedChatWalk[4]})`;
       for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine, {archiveStw:true});
       native[index] = content;
       return { line, source: raw, status: "supported", command };
