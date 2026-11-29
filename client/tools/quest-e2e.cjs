@@ -37,6 +37,7 @@ const CASES = {
   'cucumber-juice-partial': { title: '运行小黄瓜汁采购与料理', floor: 2009, x: 25, y: 36, gold: 120, stockedCucumber: true, kind: 'cucumber-juice', relogFloor: 2009 },
   geya: { title: '运行哥亚山小猪传情', floor: 20401, x: 11, y: 14, kind: 'geya', relogFloor: 20401 },
   lumber: { title: '运行伐木任务', floor: 3300, x: 58, y: 75, level: 15, kind: 'lumber', relogFloor: 3000 },
+  fishing: { title: '运行钓鱼任务', floor: 3000, x: 113, y: 69, level: 140, kind: 'fishing', relogFloor: 4000 },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -46,7 +47,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber', 'fishing'];
 
 function parseArgs(args) {
   const options = {};
@@ -107,14 +108,34 @@ function lumberOverlay(data, dir) {
   fields.splice(2, 4, '543', '398', '544', '398');
   return battleOverlay(data, dir, fields.join(','));
 }
+function fishingOverlay(data, dir) {
+  const rows = readFileSync(join(data, 'battle', 'encount.txt'), 'utf8').split(/\r?\n/);
+  const regions = [
+    { prefix:'398,200,', rectangle:['390','273','391','273'], group:'541' },
+    { prefix:'335,31501,', rectangle:['10','99','11','100'], group:'468' },
+  ];
+  const narrowed = regions.map(({ prefix, rectangle, group }) => {
+    const original = rows.find(line => line.startsWith(prefix));
+    assert.ok(original);
+    const fields = original.split(',');
+    fields.splice(2,4,...rectangle);
+    const index = fields.slice(10,20).indexOf(group);
+    assert.ok(index >= 0);
+    for (let i=0;i<10;i++) if (i !== index) { fields[10+i] = ''; fields[20+i] = ''; }
+    return fields.join(',');
+  });
+  return battleOverlay(data, dir, narrowed.join('\n'));
+}
 async function launchGame(opts, def, dir, port) {
   const lumber = def.kind === 'lumber';
-  const data = lumber ? lumberOverlay(opts.data, dir) : def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
+  const fishing = def.kind === 'fishing';
+  const gather = lumber || fishing;
+  const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
-    '  battleSpeed: 12', `  walkSpeed: ${lumber ? 4 : 3}`, '  turnTime: 30',
-    `  encounterRate: ${lumber ? 120 : def.kind === 'battle' ? 1 : 0}`, ...(lumber ? ['  dropRate: 5'] : []), '',
+    '  battleSpeed: 12', `  walkSpeed: ${gather ? 4 : 3}`, '  turnTime: 30',
+    `  encounterRate: ${gather ? 120 : def.kind === 'battle' ? 1 : 0}`, ...(gather ? ['  dropRate: 5'] : []), '',
   ].join('\n');
   writeFileSync(join(dir, 'config.yaml'), yaml);
   const log = createWriteStream(join(dir, 'server.log'));
@@ -546,6 +567,44 @@ async function checkLumber(page, trace, def) {
   return {moveCount, battlesWon:battles.length, gathered:woodCount(woods), bracelet:2481, initialGold:initial.gold ?? 0};
 }
 
+const fishCount = (inventory, id) => (inventory.items ?? []).filter(item => item.id === id).reduce((sum,item) => sum + item.pile,0);
+function checkFishingReward(inventory) {
+  for (const [id,count] of [[2481,1],[2437,1],[11872,2],[11863,1],[2571,0],[2434,0]]) assert.equal(fishCount(inventory,id),count,`item ${id}`);
+  assert.equal(inventory.gold ?? 0,0);
+}
+async function checkFishing(page, trace, def) {
+  const initial = await trace.evt('Inventory');
+  assert.deepEqual(initial.items.map(item => item.id),[2481]);
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill('超级加克拉');
+  const launch = pane.getByRole('button',{name:def.title,exact:true});
+  const status = pane.locator('p.assistant-tool-message[role=status]').last();
+  const stop = pane.getByRole('button',{name:'停止任务',exact:true});
+  await launch.click();
+  await waitFor(() => stop.isEnabled(),'fishing start',10000);
+  await waitFor(() => stop.isDisabled(),'fishing finish including game nighttime',2550000);
+  assert.match(await status.textContent(),/^已交付名人的钓竿，获得/);
+  const blank = await trace.evt('Inventory',m => fishCount(m,2571) === 1);
+  const line = await trace.evt('Inventory',m => fishCount(m,2574) > 0);
+  const crafted = await trace.evt('Inventory',m => fishCount(m,2434) === 1);
+  const reward = await trace.evt('Inventory',m => fishCount(m,2437) === 1);
+  assert.ok(trace.received.indexOf(blank) < trace.received.indexOf(line));
+  assert.ok(trace.received.indexOf(line) < trace.received.indexOf(crafted));
+  assert.ok(trace.received.indexOf(crafted) < trace.received.indexOf(reward));
+  const beforeCraft = trace.received.slice(0,trace.received.indexOf(crafted)).findLast(m => m.t === 'Inventory');
+  assert.equal(fishCount(crafted,2574),fishCount(beforeCraft,2574)-1);
+  checkFishingReward(reward);
+  const actualLoot = trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win').flatMap(m => m.items ?? []);
+  assert.ok(actualLoot.includes('卡库尔竿') && actualLoot.includes('超级加克拉'));
+  assert.deepEqual(trace.received.filter(m => m.t === 'EnterFloor').map(m => m.floor),[3000,200,31501,200,4000]);
+  assert.deepEqual(trace.sent.filter(m => m.t === 'NpcWindowReply').map(m => m.button),[4,1,4,1]);
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand') && !trace.received.some(m => m.t === 'PosCorrect'));
+  const moveCount = trace.sent.filter(m => m.t === 'Move').length;
+  assert.ok(moveCount >= 1300);
+  return {moveCount, materialDrops:[2571,2574], crafted:2434, rewards:[[2437,1],[11872,2],[11863,1]], remainderLines:fishCount(reward,2574)};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -556,7 +615,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -581,10 +640,15 @@ async function runCase(id, opts) {
       }
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
     }
+    if (def.kind === 'fishing') {
+      const bag = Array(54).fill(null);
+      bag[9] = {id:2481,n:1};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
-      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31' : '';
+      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31' : def.kind === 'fishing' ? ',vital=100,str=180,tgh=90,dex=67' : '';
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
@@ -594,11 +658,15 @@ async function runCase(id, opts) {
     }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext({viewport:{width:1440,height:900}});
-    if (def.kind === 'lumber') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
+    const gather = def.kind === 'lumber' || def.kind === 'fishing';
+    if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
+    if (def.kind === 'fishing') await context.addInitScript(name => {
+      localStorage.setItem(`sa.ai.${name}`, '{"v":2,"escape":false}');
+    }, user.name);
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
     await context.routeWebSocket(u => u.hostname !== '127.0.0.1' || Number(u.port) !== port, ws => ws.close());
     page = await context.newPage(); trace = traceSocket(page, errors, port);
-    await login(page,url,trace,def.floor,user,def.kind === 'lumber' ? 65 : 87);
+    await login(page,url,trace,def.floor,user,gather ? 65 : 87);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
@@ -685,6 +753,15 @@ async function runCase(id, opts) {
       await login(page, url, trace, def.relogFloor, user, 65);
       checkLumberReward(await trace.evt('Inventory'), lumber.initialGold);
       assert.ok((await trace.evt('QuestLog')).quests.some(quest => quest.id === 13 && quest.state === '已完成'));
+    } else if (def.kind === 'fishing') {
+      fishing = await checkFishing(page, trace, def);
+      initialMoves = fishing.moveCount;
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor, user, 65);
+      const saved = await trace.evt('Inventory');
+      checkFishingReward(saved);
+      assert.equal(fishCount(saved,2574),fishing.remainderLines);
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -776,7 +853,9 @@ async function runCase(id, opts) {
     return {id,status:'passed',durationMs:Date.now()-started,scenario:def.kind,
       ...(def.naturalStart ? {naturalSpawn:{floor:def.floor,x:def.x,y:def.y}} : {prepositioned:{floor:def.floor,x:def.x,y:def.y}}),
       initialLevel:initial.level,
-      encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture' : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
+      encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture'
+        : def.kind === 'fishing' ? 'native tree and Jacra groups at controlled encounter and drop rates'
+        : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(id === 'friendship' ? {verifiedNameBranch:true} : {}),
@@ -789,6 +868,7 @@ async function runCase(id, opts) {
       ...(mix ? {mix} : {}),
       ...(geya ? {geya} : {}),
       ...(lumber ? {lumber} : {}),
+      ...(fishing ? {fishing} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
@@ -801,6 +881,8 @@ async function runCase(id, opts) {
       writeFileSync(join(dir, 'diagnostic.json'), JSON.stringify({state, errors,
         sentTypes:trace?.sent.slice(-30).map(m => m.t), receivedTypes:trace?.received.slice(-30).map(m => m.t),
         recentMoves:trace?.sent.filter(m => m.t === 'Move').slice(-20).map(({x,y,dir}) => ({x,y,dir})),
+        recentBattleCommands:trace?.sent.filter(m => m.t === 'BattleCommand').slice(-4).map(({kind,target}) => ({kind,target})),
+        recentBattleResults:trace?.received.filter(m => m.t === 'BattleEnd').slice(-4).map(({result,items}) => ({result,items})),
         recentCorrections:trace?.received.filter(m => m.t === 'PosCorrect').slice(-20).map(({x,y,dir}) => ({x,y,dir}))}, null, 2));
       await page.screenshot({path:join(dir, 'failure.png'),timeout:5000}).catch(() => {});
     }
@@ -835,7 +917,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,npc-pages-assa,npc-board-assa,npc-yam-assa,lumber]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,npc-pages-assa,npc-board-assa,npc-yam-assa,lumber,fishing]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

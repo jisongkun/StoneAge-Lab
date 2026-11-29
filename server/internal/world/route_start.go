@@ -139,6 +139,16 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals, lumber = []data.RoutePoint{{Floor: 3000, X: 113, Y: 69}}, true
 	case "lumber-field":
 		goals, lumber = []data.RoutePoint{{Floor: 200, X: 543, Y: 398}}, true
+	case "fishing-rod":
+		goals = []data.RoutePoint{{Floor: 200, X: 390, Y: 273}}
+	case "fishing-line":
+		goals = []data.RoutePoint{{Floor: 31501, X: 11, Y: 99}}
+	case "fishing-craft":
+		goals = []data.RoutePoint{{Floor: 2000, X: 77, Y: 110}, {Floor: 4000, X: 77, Y: 94}}
+	case "fishing-elder-marinas":
+		goals = []data.RoutePoint{{Floor: 2000, X: 41, Y: 63}}
+	case "fishing-elder-karu":
+		goals = []data.RoutePoint{{Floor: 4000, X: 35, Y: 62}}
 	default:
 		result.Message = "未知任务"
 		client.Send(result)

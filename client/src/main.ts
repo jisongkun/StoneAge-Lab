@@ -9,7 +9,7 @@ import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestSteps } from "./quest-runner.ts";
-import { shouldSkipLumberEncounter, type LumberBattleOutcome } from "./quest-lumber-farm.ts";
+import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import type { S2CPetSkillResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
@@ -356,11 +356,12 @@ const app: App = {
       field.target = null;
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
       const quick = settings.quickBattle && !m.watch && !m.pvp;
-      const owner = lumberBattles;
-      const lumber = owner && !owner.signal.aborted && owner.net === c && owner.field === field && owner.role === field.self?.id
+      const owner = questBattles;
+      const questFight = owner && !owner.signal.aborted && owner.net === c && owner.field === field && owner.role === field.self?.id
         && !m.watch && !m.pvp && !m.event ? owner : null;
-      const isLumberBattle = () => !!lumber && !lumber.signal.aborted && lumberBattles === lumber;
-      const skipLumberEncounter = !!lumber && !!field.self && shouldSkipLumberEncounter(field.floor, field.self.x, field.self.y, m.fighters);
+      const isQuestBattle = () => !!questFight && !questFight.signal.aborted && questBattles === questFight;
+      const skipEncounter = !!questFight?.spot && !!field.self
+        && shouldSkipGatheringEncounter(questFight.spot, field.floor, field.self.x, field.self.y, m.fighters);
       // 遇敌：SE 215，地图音乐马上停（不淡出），记下来打完再从头播；环境音停掉
       const fieldBgm = audio.currentBgm, bgm = battleBgm(m.pvp || m.event, field.floor, fieldBgm);
       if (!quick) {
@@ -378,13 +379,13 @@ const app: App = {
         pets: () => pets,
         inventory: () => inventory,
         chat,
-        auto: () => settings.autoBattle || quick || isLumberBattle(),
-        autoEscape: () => skipLumberEncounter && isLumberBattle(),
+        auto: () => settings.autoBattle || quick || isQuestBattle(),
+        autoEscape: () => skipEncounter && isQuestBattle(),
         quick: () => quick,
     names: () => settings.names,
         aiSettings: () => {
           const ai = loadAi(selfStatus?.name ?? "");
-          return isLumberBattle() && ai.capture ? { ...ai, capture: false } : ai;
+          return isQuestBattle() && ai.capture ? { ...ai, capture: false } : ai;
         },
         aiMemory: () => aiMemory(selfStatus?.name ?? ""),
         myAtk: () => selfStatus?.atk ?? 10,
@@ -400,10 +401,10 @@ const app: App = {
           }
           if (!quick) app.go(back);
           if (pendingDuel) { back.showDuelResult(pendingDuel.delta, pendingDuel.dp); pendingDuel = null; }
-          else if (end?.result === "win" && !quick && !isLumberBattle()) back.showResult(end); // 自动采集由任务页显示进度。
+          else if (end?.result === "win" && !quick && !isQuestBattle()) back.showResult(end); // 自动采集由任务页显示进度。
         },
       }, m);
-      if (lumber) { lumber.screen = battle; lumber.skipped = skipLumberEncounter; }
+      if (questFight) { questFight.screen = battle; questFight.skipped = skipEncounter; }
       const b = battle;
       // 戰鬥畫面物件註冊 leave 鉤子，保證在任何情境下切換離開戰鬥畫面皆會重置戰鬥狀態。
       if (!quick) app.go({
@@ -414,7 +415,7 @@ const app: App = {
     c.on("BattleTurn", (m) => { if (battle) { battle.onTurn(m); assistantBattle.turn(m); } });
     c.on("BattleEnd", (m) => {
       if (battle) assistantBattle.end(m);
-      if (battle && lumberBattles?.screen === battle) lumberBattles.latest = { result: m.result, skipped: lumberBattles.skipped };
+      if (battle && questBattles?.screen === battle) questBattles.latest = { result: m.result, skipped: questBattles.skipped };
       assistantTools.battleEnd(m);
       const pvp = battle?.pvp ?? false;
       battle?.onEnd(m);
@@ -490,8 +491,9 @@ const app: App = {
 
 let field: Field | null = null;
 let battle: BattleScreen | null = null;
-let lumberBattles: {
-  net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null; skipped: boolean; latest: LumberBattleOutcome | null;
+let questBattles: {
+  net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null;
+  spot: GatheringSpot | null; skipped: boolean; latest: QuestBattleOutcome | null;
 } | null = null;
 let selfStatus: S2CStatus | null = null;
 let inventory: S2CInventory = { t: "Inventory", gold: 0, items: [] };
@@ -1467,12 +1469,30 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
   verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
   verifyHerb: signal => verifyLocalQuest(signal, () => herbQuestComplete(localQuestState())),
   verifyTaskState: verifyLocalQuest,
-  beginLumberBattles(signal) {
+  beginQuestBattles(signal) {
     const net = app.net, currentField = field, self = currentField?.self;
     if (!net || !currentField || !self) throw new Error("角色已离开游戏");
-    const owner: NonNullable<typeof lumberBattles> = { net, field: currentField, role: self.id, signal, screen: null, skipped: false, latest: null };
-    lumberBattles = owner;
-    return { latest: () => owner.latest, stop() { if (lumberBattles === owner) lumberBattles = null; } };
+    const owner: NonNullable<typeof questBattles> = { net, field: currentField, role: self.id, signal, screen: null, spot: null, skipped: false, latest: null };
+    questBattles = owner;
+    return {
+      latest: () => owner.latest,
+      target(spot) { owner.spot = spot; },
+      stop() { if (questBattles === owner) questBattles = null; },
+    };
+  },
+  async waitForFishingDay(signal, notice) {
+    const net = app.net, currentField = field, role = currentField?.self?.id;
+    let hour = saHour(performance.now());
+    // 留出两次对话回复的时间，避免专家在交易确认途中进入夜间。
+    while (hour >= 297 && hour <= 700) {
+      signal.throwIfAborted();
+      if (!net || !currentField || app.net !== net || field !== currentField || currentField.self?.id !== role) throw new Error("角色已离开游戏");
+      const minutes = Math.ceil((701 - hour) * SA_DAY / (1024 * 60));
+      notice(`等待专家白天制竿，预计约 ${minutes} 分钟后天亮…`);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      hour = saHour(performance.now());
+    }
+    signal.throwIfAborted();
   },
 });
 let assistantLoaded = false;

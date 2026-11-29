@@ -315,3 +315,57 @@ func TestTrafficRouteFallsBackWhenSameFloorCandidateIsIsolated(t *testing.T) {
 		t.Fatalf("fallback must follow the declared warp: %+v (%v)", segments, ok)
 	}
 }
+
+func TestQuestRouteFishingNativeEntrances(t *testing.T) {
+	w, db, _ := setup(t)
+	for i, tc := range []struct {
+		name, key string
+		from, to  proto.RoutePoint
+		candidate int
+		zero      bool
+	}{
+		{"lumber_to_rod", "fishing-rod", proto.RoutePoint{Floor: 3000, X: 113, Y: 69}, proto.RoutePoint{Floor: 200, X: 390, Y: 273}, 0, false},
+		{"rod_entry", "fishing-rod", proto.RoutePoint{Floor: 200, X: 390, Y: 273}, proto.RoutePoint{Floor: 200, X: 390, Y: 273}, 0, true},
+		{"rod_alternate", "fishing-rod", proto.RoutePoint{Floor: 200, X: 391, Y: 273}, proto.RoutePoint{Floor: 200, X: 390, Y: 273}, 0, false},
+		{"rod_to_line", "fishing-line", proto.RoutePoint{Floor: 200, X: 390, Y: 273}, proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, 0, false},
+		{"alternate_rod_to_line", "fishing-line", proto.RoutePoint{Floor: 200, X: 391, Y: 273}, proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, 0, false},
+		{"line_entry", "fishing-line", proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, 0, true},
+		{"line_alternate", "fishing-line", proto.RoutePoint{Floor: 31501, X: 10, Y: 100}, proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, 0, false},
+		{"line_to_nearest_craft", "fishing-craft", proto.RoutePoint{Floor: 31501, X: 11, Y: 99}, proto.RoutePoint{Floor: 4000, X: 77, Y: 94}, 1, false},
+		{"alternate_line_to_nearest_craft", "fishing-craft", proto.RoutePoint{Floor: 31501, X: 10, Y: 100}, proto.RoutePoint{Floor: 4000, X: 77, Y: 94}, 1, false},
+		{"marinas_craft_entry", "fishing-craft", proto.RoutePoint{Floor: 2000, X: 77, Y: 110}, proto.RoutePoint{Floor: 2000, X: 77, Y: 110}, 0, true},
+		{"karu_craft_entry", "fishing-craft", proto.RoutePoint{Floor: 4000, X: 77, Y: 94}, proto.RoutePoint{Floor: 4000, X: 77, Y: 94}, 1, true},
+		{"marinas_elder", "fishing-elder-marinas", proto.RoutePoint{Floor: 2000, X: 77, Y: 110}, proto.RoutePoint{Floor: 2000, X: 41, Y: 63}, 0, false},
+		{"marinas_elder_entry", "fishing-elder-marinas", proto.RoutePoint{Floor: 2000, X: 41, Y: 63}, proto.RoutePoint{Floor: 2000, X: 41, Y: 63}, 0, true},
+		{"karu_elder", "fishing-elder-karu", proto.RoutePoint{Floor: 4000, X: 77, Y: 94}, proto.RoutePoint{Floor: 4000, X: 35, Y: 62}, 0, false},
+		{"karu_elder_entry", "fishing-elder-karu", proto.RoutePoint{Floor: 4000, X: 35, Y: 62}, proto.RoutePoint{Floor: 4000, X: 35, Y: 62}, 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newChar(t, db, fmt.Sprintf("fish%d", i), tc.from.Floor, tc.from.X, tc.from.Y)
+			cl := &fakeClient{}
+			w.Enter(c, cl)
+			cl.take()
+			w.QuestRoute(int(c.ID), cl, i+1, tc.key)
+			got, ok := find[*proto.QuestRouteResult](cl.take())
+			if !ok || !got.OK || got.Origin != tc.from || got.Candidate != tc.candidate {
+				t.Fatalf("route %s: %+v", tc.key, got)
+			}
+			if tc.zero {
+				if len(got.Segments) != 0 {
+					t.Fatalf("expected arrival without movement: %+v", got)
+				}
+				return
+			}
+			if len(got.Segments) == 0 || got.Segments[len(got.Segments)-1].To != tc.to {
+				t.Fatalf("route %s did not reach %v: %+v", tc.key, tc.to, got)
+			}
+			var warps int
+			for _, segment := range got.Segments {
+				if segment.Kind == "warp" {
+					warps++
+				}
+			}
+			t.Logf("%s: %d moves, %d warps", tc.name, len(got.Segments), warps)
+		})
+	}
+}
