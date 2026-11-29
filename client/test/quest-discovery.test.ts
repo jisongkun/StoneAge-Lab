@@ -87,7 +87,7 @@ test("filtering during a task leaves its stop and progress available and uses th
     assert.deepEqual(app.calls, ["friendship"]);
     const search = app.find("搜索任务");
     search.value = "塔姆"; search.dispatch("input");
-    assert.deepEqual(app.titles(), ["塔姆塔姆的药草"]);
+    assert.deepEqual(app.titles(), ["塔姆塔姆的药草", "加加村到塔姆塔姆村"]);
     assert.equal(app.find("运行塔姆塔姆的药草").disabled, true);
     app.find("停止任务").dispatch("click");
     await new Promise(resolve => setImmediate(resolve));

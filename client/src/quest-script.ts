@@ -2,6 +2,7 @@
 import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
+type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
 export type QuestStep =
   | { kind: "waitmap"; floor: number; timeout: number; onTimeout?: number; relative?: true }
   | { kind: "walk"; x: number; y: number; timeout: number }
@@ -26,13 +27,14 @@ export type QuestStep =
   | { kind: "ifmap"; floor: number; target: number; relative?: true }
   | { kind: "ifpos"; x: number; y: number; target: number; relative?: true }
   | { kind: "ifitem"; text: string; target: number; relative?: true }
+  | { kind: "ifstone"; operator: StoneOperator; amount: number; target: number; relative?: true }
   | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201; target: number; relative?: true }
   | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string; target: number; relative?: true };
 
-type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "ifpet" | "assaCheckPetSkill" }>
+type ParsedStep = Exclude<QuestStep, { kind: "goto" | "waitmap" | "assaWaitdlg" | "ifmap" | "ifpos" | "ifitem" | "ifstone" | "ifpet" | "assaCheckPetSkill" }>
   | { kind: "goto"; label: string }
   | { kind: "goto"; offset: number }
-  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
+  | ({ kind: "ifmap"; floor: number } | { kind: "ifpos"; x: number; y: number } | { kind: "ifitem"; text: string } | { kind: "ifstone"; operator: StoneOperator; amount: number } | { kind: "ifpet"; slot: number; operator: "=" | "!="; text: string } | { kind: "assaCheckPetSkill"; petSlot: number; skillSlot: number; skillId: 200 | 201 }) & ({ label: string } | { offset: number })
   | { kind: "waitmap"; floor: number; timeout: number; failureLabel?: string; offset?: number }
   | { kind: "assaWaitdlg"; title?: string; line?: 2 | 3; timeout: number; failureLabel?: string; offset?: number };
 
@@ -134,6 +136,14 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     const slots = mix[3].split("|").map(value => Number(value.trim()));
     if (slots.some(slot => !Number.isInteger(slot) || slot < 1 || slot > 15) || new Set(slots).size !== slots.length) fail("LL 需要至少两个不重复的 1 至 15 背包格");
     return { kind: "assaMix", petSlot: Number(mix[1]) - 1, skillSlot: Number(mix[2]) - 1, slots: slots.map(slot => slot + 8).sort((a, b) => a - b) };
+  }
+  const ifstone = /^ifstone[ \t]+(!=|<=|>=|=|<|>)[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (ifstone) {
+    const amount = Number(ifstone[2]), target = ifstone[3];
+    if (!Number.isSafeInteger(amount)) fail("石币数值超出范围");
+    const branch = /^[+-]/.test(target) ? { offset: Number(target) } : { label: target };
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return { kind: "ifstone", operator: ifstone[1] as StoneOperator, amount, ...branch };
   }
   const ifitem = /^ifitem[ \t]+\?[ \t]*,[ \t]*=[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
   if (ifitem && isPlainAssaItemText(ifitem[1])) {
@@ -320,8 +330,8 @@ export function parseQuestProgram(source: string): { steps: QuestStep[]; lines: 
     if (step.kind === "goto") return "offset" in step
       ? { kind: "goto", target: resolveOffset(step.offset, index), relative: true }
       : { kind: "goto", target: resolveLabel(step.label, index) };
-    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
-      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
+    if (step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill") {
+      const condition = step.kind === "ifmap" ? { kind: step.kind, floor: step.floor } : step.kind === "ifpos" ? { kind: step.kind, x: step.x, y: step.y } : step.kind === "ifitem" ? { kind: step.kind, text: step.text } : step.kind === "ifstone" ? { kind: step.kind, operator: step.operator, amount: step.amount } : step.kind === "ifpet" ? { kind: step.kind, slot: step.slot, operator: step.operator, text: step.text } : { kind: step.kind, petSlot: step.petSlot, skillSlot: step.skillSlot, skillId: step.skillId };
       return "offset" in step
         ? { ...condition, target: resolveOffset(step.offset, index), relative: true }
         : { ...condition, target: resolveLabel(step.label, index) };

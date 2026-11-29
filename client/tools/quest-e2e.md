@@ -16,6 +16,17 @@ node client/tools/quest-e2e.cjs \
 
 If building, omit `--client` and/or `--server` and set `--go /path/to/go`. `--sqlite` selects the local `sqlite3` executable. The environment equivalents are `STONEAGE_E2E_PLAYWRIGHT`, `STONEAGE_E2E_CHROME`, `STONEAGE_E2E_GO`, and `STONEAGE_E2E_SQLITE`. `--parallel` is limited to 1–4. Use `--cases cook-assa,merge-assa` to select specific scenarios by name. The default runs the route presets and their battle/resume scenarios.
 
+原包 STW 候选可使用离线扫描输出单独批测：
+
+```sh
+node client/tools/quest-e2e.cjs --cases stw-candidates \
+  --stw-report /path/to/offline-scan/report.json \
+  --playwright /path/to/node_modules/playwright-core \
+  --chrome /path/to/Chrome --out /path/to/e2e-report
+```
+
+工具为每份候选生成独立用例；不符合可验证路线限制的候选会记录原因。测试从脚本首个行走点预置普通角色，关闭随机遇敌，核对实际执行行、换图、终点及重登结果。报告保留原文件路径和 SHA-256。它验证路线片段，不能证明完整任务、前置或奖励。25/25 指本次原包候选结果；包含其他命名用例的同一报告总体失败；另一份串行报告中五条新预装路线 5/5 通过。此前高并发测试中四条曾因位置修正暂停，串行重测通过。
+
 The JSON report is written to `quest-e2e-report.json` under `--out`; its status and the process exit code fail if any scenario fails. It records the supplied source/client/server paths, source revision when available, release manifest when available, SHA-256 hashes of the served main bundle and server binary, fixture setup and per-case results. Resumed scenarios report movement counts separately for the initial and resumed browser sessions. Temporary run directories and server logs are retained at the report's `runDir` for diagnosis. A source revision does not prove that an independently supplied client or server came from that revision: check the supplied artifacts and release manifest.
 
 Every case starts its own loopback-only server, fresh SQLite database, generated test account and Chromium context. It creates an ordinary character through the game protocol. Friendship uses the original spawn and level. Other cases set their temporary starting location. The adult ceremony starts at level 30 and lumber at level 15. Fishing and the bandit cave start at level 140 with allocated level-up points. Encounter chance is zero except for `battle`, `lumber` and `fishing`, which use temporary copies of game data. Browser HTTP and WebSocket traffic is restricted to that case's loopback server. There are no GM accounts. Fixtures never open the repository's default database.

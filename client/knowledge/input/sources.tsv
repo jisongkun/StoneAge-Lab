@@ -317,7 +317,7 @@ STW 历史情报	STW 7.0 任务情报摘记	repo:/client/knowledge/input/stw-v70
 STW 历史情报	STW 7.0 收集任务摘记	repo:/client/knowledge/input/stw-v70-collection-notes.md	quest-mission-v70-007,quest-mission-v70-017,quest-mission-v70-022	needs-check	原始资料对坐标、重复条件或配方有差异，本服流程未验证。
 本地资料	本服任务奖励与收集物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v70-007,quest-mission-v70-017,quest-mission-v70-022	needs-check	物品静态记录不证明掉落、捕获、交付、配方或效果可用。
 本地资料	本服战斗敌人配置	repo:/gamedata/battle/enemy1.txt	quest-mission-v70-007	needs-check	敌人记录不证明指定地点出现 1 级可捕宠物。
-STW 历史情报	STW 1.82 经典任务摘记	repo:/client/knowledge/input/stw-v182-classic-notes.md	quest-mission-v182-001,quest-mission-v182-011,quest-mission-v182-014,quest-mission-v182-018	needs-check	历史资料的坐标、奖励和配方有分歧，本服验证范围见对应条目。
+STW 历史情报	STW 1.82 经典任务摘记	repo:/client/knowledge/input/stw-v182-classic-notes.md	quest-mission-v182-001,quest-mission-v182-002,quest-mission-v182-004,quest-mission-v182-005,quest-mission-v182-007,quest-mission-v182-011,quest-mission-v182-012,quest-mission-v182-013,quest-mission-v182-014,quest-mission-v182-018	needs-check	历史资料的坐标、奖励和配方有分歧，本服验证范围见对应条目。
 本地资料	本服经典任务物品配置	repo:/gamedata/item/itemset6.txt	quest-mission-v182-001,quest-mission-v182-011,quest-mission-v182-014,quest-mission-v182-018	needs-check	静态物品记录不证明任务入口、交付、掉落或奖励可用。
 本地资料	本服哥亚山贝壳委托	repo:/gamedata/npc/jaruga/event/event06_1	quest-mission-v182-019	ready	接取、交付、奖励与事件 6。
 本地资料	本服玛丽娜丝商人	repo:/gamedata/npc/jaruga/event/event06_2	quest-mission-v182-019	ready	贝壳领取条件与数量。
@@ -339,4 +339,4 @@ STW 历史情报	STW 7.0 战斗、寻人与交付任务摘记	repo:/client/knowl
 本地资料	本服 7.0 战斗和寻人任务物品	repo:/gamedata/item/itemset6.txt	quest-mission-v70-009,quest-mission-v70-011,quest-mission-v70-013,quest-mission-v70-015,quest-mission-v70-018,quest-mission-v70-021,quest-mission-v70-026	needs-check	静态名称和说明不证明实际遇敌、掉落、交付或奖励可用。
 STW 历史情报	STW 7.0 职业及村庄任务摘记	repo:/client/knowledge/input/stw-v70-trials-notes.md	quest-mission-v70-001,quest-mission-v70-002,quest-mission-v70-003,quest-mission-v70-008,quest-mission-v70-014,quest-mission-v70-016,quest-mission-v70-023,quest-mission-v70-024,quest-mission-v70-025	needs-check	历史资料对职业门槛、材料和开放版本有差异；本服流程尚未验证。
 本服	物品静态记录	repo:/gamedata/item/itemset6.txt	quest-mission-v70-008,quest-mission-v70-023,quest-mission-v70-025	needs-check	物品存在不证明任务、掉落或效果可用。
-STW 历史情报	STW 7.5 主线任务摘记	repo:/client/knowledge/input/stw-v75-mainline-notes.md	quest-mission-v75-001,quest-mission-v75-002,quest-mission-v75-003,quest-mission-v75-005	needs-check	历史资料的前置、坐标与奖励存在差异；本服完整流程尚未端到端验证。
+STW 历史情报	STW 7.5 主线任务摘记	repo:/client/knowledge/input/stw-v75-mainline-notes.md	quest-mission-v75-001,quest-mission-v75-002,quest-mission-v75-003,quest-mission-v75-004,quest-mission-v75-005	needs-check	历史资料的前置、坐标与奖励存在差异；本服完整流程尚未端到端验证。

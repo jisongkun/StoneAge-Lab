@@ -194,7 +194,7 @@ export async function runQuestSteps(
   let currentLine: number | undefined;
   try {
     let executed = 0;
-    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
+    const hasJumps = steps.some(step => step.kind === "goto" || step.kind === "ifmap" || step.kind === "ifpos" || step.kind === "ifitem" || step.kind === "ifstone" || step.kind === "ifpet" || step.kind === "assaCheckPetSkill" || ((step.kind === "waitmap" || step.kind === "assaWaitdlg") && step.onTimeout !== undefined));
     for (let index = 0; index < steps.length; index++) {
       signal.throwIfAborted();
       currentLine = lines?.[index];
@@ -221,6 +221,23 @@ export async function runQuestSteps(
             checkJump(step.target, step.relative);
             index = step.target - 1;
           }
+          break;
+        }
+        case "ifstone": {
+          if (!Number.isSafeInteger(step.amount) || step.amount < 0) throw new Error("ifstone 条件无效");
+          const inventory = view().inventory;
+          if (!inventory) throw new Error("背包数据不可用");
+          // The server omits zero-valued gold from JSON.
+          const gold = inventory.gold === undefined ? 0 : inventory.gold;
+          if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("石币数据无效");
+          const comparisons = {
+            "=": gold === step.amount, "!=": gold !== step.amount,
+            "<": gold < step.amount, "<=": gold <= step.amount,
+            ">": gold > step.amount, ">=": gold >= step.amount,
+          };
+          if (!Object.hasOwn(comparisons, step.operator)) throw new Error("ifstone 条件无效");
+          const matches = comparisons[step.operator];
+          if (matches) { checkJump(step.target, step.relative); index = step.target - 1; }
           break;
         }
         case "ifitem": {
@@ -378,7 +395,19 @@ export async function runQuestSteps(
           }
           if (view().dialog || view().shop) throw new Error("请先关闭当前对话或商店");
           const { floor, corrected } = view();
-          const next = steps.slice(index + 1).find(candidate => candidate.kind !== "label");
+          // Only follow control flow whose next instruction is unconditional.
+          // A loop, invalid target, condition or action gives no known destination.
+          let lookahead = index + 1;
+          const visited = new Set<number>();
+          while (lookahead < steps.length && !visited.has(lookahead)) {
+            visited.add(lookahead);
+            const candidate = steps[lookahead];
+            if (candidate.kind === "label") { lookahead++; continue; }
+            if (candidate.kind === "goto" && Number.isInteger(candidate.target) && candidate.target >= 0 && candidate.target < steps.length &&
+                (candidate.relative || steps[candidate.target].kind === "label")) { lookahead = candidate.target; continue; }
+            break;
+          }
+          const next = visited.has(lookahead) && steps[lookahead]?.kind === "waitmap" ? steps[lookahead] : undefined;
           const destination = next?.kind === "waitmap" ? next.floor : floor;
           let requested = false;
           await wait(() => {

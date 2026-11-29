@@ -166,6 +166,16 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 2000, X: 41, Y: 63}}
 	case "fishing-elder-karu":
 		goals = []data.RoutePoint{{Floor: 4000, X: 35, Y: 62}}
+	case "jaja-tamtam":
+		goals = []data.RoutePoint{{Floor: 3000, X: 89, Y: 94}, {Floor: 200, X: 587, Y: 316}, {Floor: 3100, X: 84, Y: 79}, {Floor: 3100, X: 77, Y: 77}}
+	case "samgir-love-tree":
+		goals = []data.RoutePoint{{Floor: 1000, X: 86, Y: 100}, {Floor: 100, X: 637, Y: 491}, {Floor: 100, X: 411, Y: 537}}
+	case "samgir-white-wolf":
+		goals = []data.RoutePoint{{Floor: 1000, X: 87, Y: 99}, {Floor: 100, X: 637, Y: 492}, {Floor: 8216, X: 2, Y: 22}, {Floor: 8216, X: 27, Y: 23}}
+	case "wind-manor":
+		goals = []data.RoutePoint{{Floor: 7407, X: 27, Y: 6}, {Floor: 7400, X: 102, Y: 77}, {Floor: 704, X: 103, Y: 104}, {Floor: 9030, X: 84, Y: 18}}
+	case "sig-eden":
+		goals = []data.RoutePoint{{Floor: 60044, X: 3, Y: 6}, {Floor: 60043, X: 35, Y: 34}, {Floor: 60042, X: 32, Y: 49}, {Floor: 60041, X: 48, Y: 34}, {Floor: 60040, X: 19, Y: 10}, {Floor: 7000, X: 21, Y: 63}, {Floor: 7000, X: 21, Y: 65}}
 	case "bandit-sadon":
 		goals = banditNeighbors(1112, 16, 15)
 	case "bandit-first":

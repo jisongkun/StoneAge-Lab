@@ -61,17 +61,43 @@ export function scanStwScript(text: string): {
     labels.set(name, labels.has(name) ? null : `stw_${String(index).padStart(8, "0")}`);
   }
   const native = source.map(() => "");
+  // Only fuse a literal condition with the immediately following flag consumer.
+  // Blank physical lines are harmless, but labels and other commands are not.
+  const coveredConditions = new Set<number>();
+  const fusedBranches = new Map<number, string>();
+  const nextNonblank = (index: number) => {
+    while (++index < source.length && !source[index].trim()) { /* skip blank rows */ }
+    return index;
+  };
+  const inverse: Record<string, string> = {"<": ">=", "<=": ">", ">=": "<", ">": "<="};
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "人物状态" || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
+    const condition = /^石币\s*,\s*(<=|>=|<|>)\s*,\s*(\d+)$/u.exec(match[2] ?? "");
+    if (!condition) continue;
+    const branchIndex = nextNonblank(index), branch = commands[branchIndex];
+    if (!branch || !["正确跳转", "错误跳转"].includes(branch[1]) || /[\p{Cc}\p{Cf}]/u.test(source[branchIndex].replaceAll("\t", ""))) continue;
+    const next = commands[nextNonblank(branchIndex)];
+    if (next && /^(?:正确|错误)(?:跳转|调用)$/u.test(next[1])) continue;
+    const label = labels.get(branch[2] ?? "");
+    if (!label) continue;
+    const operator = branch[1] === "错误跳转" ? inverse[condition[1]] : condition[1];
+    const content = `ifstone ${operator},${condition[2]},${label}`;
+    try { validateQuestLineSyntax(content); } catch { continue; }
+    coveredConditions.add(index);
+    fusedBranches.set(branchIndex, content);
+  }
   const lines = source.map((raw, index): StwLine => {
     const line = index + 1;
     if (!raw.trim()) return { line, source: raw, status: "ignored" };
     const match = commands[index], command = match?.[1];
     try {
       if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
+      if (coveredConditions.has(index)) return { line, source: raw, status: "supported", command };
       if (command === "切换地图") {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
-      const content = translate(match[1], match[2] ?? "", labels);
+      const content = fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
       validateQuestLineSyntax(content);
       native[index] = content;
       return { line, source: raw, status: "supported", command };

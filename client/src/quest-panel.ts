@@ -7,6 +7,7 @@ import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
+import { jajaTamtamCandidates, samgirLoveTreeCandidates, samgirWhiteWolfCandidates, windManorCandidates, sigEdenCandidates } from "./quest-stw-routes.ts";
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
 import { runGeyaShell } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
@@ -18,7 +19,24 @@ import { banditRouteGoals, runBandit, type BanditFight, type BanditRoute } from 
 import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "marinas-manor" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit";
+const travelPresets = {
+  "hotel-katan": {candidates:hotelKatanCandidates,end:hotelKatanEnd,label:"卡坦村"},
+  "samgir-manor": {candidates:samgirManorCandidates,end:samgirManorEnd,label:"萨村庄园"},
+  "kakara-manor": {candidates:kakaraManorCandidates,end:kakaraManorEnd,label:"卡庄"},
+  "samgir-marinas": {candidates:samgirMarinasCandidates,end:samgirMarinasEnd,label:"玛丽娜丝渔村"},
+  "marinas-manor": {candidates:marinasManorCandidates,end:marinasManorEnd,label:"渔村庄园"},
+  "jaja-tamtam": {candidates:jajaTamtamCandidates,end:{floor:3100,x:77,y:77},label:"塔姆塔姆村"},
+  "samgir-love-tree": {candidates:samgirLoveTreeCandidates,end:{floor:100,x:411,y:537},label:"爱情树"},
+  "samgir-white-wolf": {candidates:samgirWhiteWolfCandidates,end:{floor:8216,x:27,y:23},label:"白狼勇士公会"},
+  "wind-manor": {candidates:windManorCandidates,end:{floor:9030,x:84,y:18},label:"风城庄园"},
+  "sig-eden": {candidates:sigEdenCandidates,end:{floor:7000,x:21,y:65},label:"伊甸园"},
+} satisfies Record<string, {candidates:readonly {start:RoutePoint;script:string}[];end:RoutePoint;label:string}>;
+type TravelPreset = keyof typeof travelPresets;
+const travelGoals = Object.fromEntries(
+  Object.entries(travelPresets).map(([key, route]) => [key, route.candidates.map(candidate => candidate.start)]),
+) as Record<TravelPreset, RoutePoint[]>;
+
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit" | TravelPreset;
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
 type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
 
@@ -80,6 +98,21 @@ export const runnableTasks = [
   { id: "bandit", title: "强盗洞窟", action: "运行强盗洞窟", name: "强盗洞窟", category: "北岛",
     aliases: ["盗贼洞窟", "萨顿", "盗贼的足迹", "三件传家宝"], locations: ["柯奥村", "柯尔克山"], rewards: ["萨顿家的秘药"],
     summary: "单人、16 级起。替萨顿从洞窟一、三、五楼的首领手里取回三件传家宝，换取秘药。已有战利品可继续。" },
+  { id: "jaja-tamtam", title: "加加村到塔姆塔姆村", action: "运行加加村到塔姆塔姆村", name: "加加村到塔姆塔姆村", category: "南岛",
+    aliases: ["加加到塔姆塔姆村"], locations: ["加加村", "加鲁卡", "塔姆塔姆村"], rewards: [],
+    summary: "从加加村经加鲁卡到塔姆塔姆村（77,77）。可从途中接续。" },
+  { id: "samgir-love-tree", title: "萨姆吉尔村到爱情树", action: "运行萨姆吉尔村到爱情树", name: "萨姆吉尔村到爱情树", category: "南岛",
+    aliases: ["萨村到爱情树", "石器观光"], locations: ["萨姆吉尔村", "萨伊那斯", "爱情树"], rewards: [],
+    summary: "沿旧版观光路线到萨伊那斯的爱情树（411,537）。" },
+  { id: "samgir-white-wolf", title: "去白狼勇士公会", action: "运行去白狼勇士公会", name: "去白狼勇士公会", category: "南岛",
+    aliases: ["白狼就职地点", "萨村到白狼勇士公会"], locations: ["萨姆吉尔村", "白狼勇士公会"], rewards: [],
+    summary: "从萨姆吉尔村走到白狼勇士公会（27,23）。就职条件及步骤见离线百科。" },
+  { id: "wind-manor", title: "风城到风城庄园", action: "运行风城到风城庄园", name: "风城到风城庄园", category: "伊甸",
+    aliases: ["风城到风庄"], locations: ["风城", "风城庄园"], rewards: [],
+    summary: "从风城记录点出发，沿本服传送格进入风城庄园（84,18）。可从途中接续。" },
+  { id: "sig-eden", title: "席格回伊甸园", action: "运行席格回伊甸园", name: "席格回伊甸园", category: "伊甸",
+    aliases: ["席格回城", "动物园返回伊甸园"], locations: ["席格", "伊甸园"], rewards: [],
+    summary: "从席格的旧脚本起点或途中检查点返回伊甸园（21,65）。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -172,7 +205,7 @@ const scenicScript = [
 
 export function questStepLabel(step: QuestStep): string {
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
-    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", say: "附近发话" };
+    delay: "等待", end: "结束脚本", label: "到达标签", goto: "跳转步骤", ifmap: "检查地图", ifpos: "检查坐标", ifstone: "检查石币", say: "附近发话" };
   return labels[step.kind] ?? "执行步骤";
 }
 
@@ -231,11 +264,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
     scenic: [scenicStart],
-    "hotel-katan": hotelKatanCandidates.map(candidate => candidate.start),
-    "samgir-manor": samgirManorCandidates.map(candidate => candidate.start),
-    "kakara-manor": kakaraManorCandidates.map(candidate => candidate.start),
-    "samgir-marinas": samgirMarinasCandidates.map(candidate => candidate.start),
-    "marinas-manor": marinasManorCandidates.map(candidate => candidate.start),
+    ...travelGoals,
     "cucumber-juice": [cucumberJuiceEntrance],
     "geya-shell": [{ floor: 20401, x: 11, y: 13 }],
     "geya-merchant": [{ floor: 4000, x: 70, y: 97 }],
@@ -334,11 +363,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
       let program;
       if (quest === "friendship") program = parseQuestProgram(friendshipScript);
       if (quest === "scenic") program = parseQuestProgram(scenicScript);
-      const traffic = quest === "hotel-katan" ? hotelKatanCandidates
-        : quest === "samgir-manor" ? samgirManorCandidates
-        : quest === "kakara-manor" ? kakaraManorCandidates
-        : quest === "samgir-marinas" ? samgirMarinasCandidates
-        : quest === "marinas-manor" ? marinasManorCandidates : null;
+      const traffic = Object.hasOwn(travelPresets, quest) ? travelPresets[quest as TravelPreset] : null;
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
       const open = () => {
         solo();
@@ -466,7 +491,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (quest === "adult") adultQuestScript({...state, floor: state.floor === 10204 ? 10204 : 10202}, 30, 13);
           if (itemQuest) verifyItemStage(itemQuest.script({ ...state, floor: itemQuest.floor }));
         });
-        if (traffic) program = parseQuestProgram(traffic[candidate].script);
+        if (traffic) program = parseQuestProgram(traffic.candidates[candidate].script);
       }
       if (cookJuice) {
         const product = await runCucumberJuice(port, controller.signal, message => { status.textContent = message; });
@@ -485,17 +510,15 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         const action = questStepLabel(step);
         status.textContent = `第 ${index + 1} / ${steps.length} 步 · ${action}`;
       }, lines);
-      if (quest === "scenic" || quest === "hotel-katan" || quest === "samgir-manor" || quest === "kakara-manor" || quest === "samgir-marinas" || quest === "marinas-manor") {
-        const end = quest === "scenic" ? scenicEnd : quest === "hotel-katan" ? hotelKatanEnd : quest === "samgir-manor" ? samgirManorEnd
-          : quest === "kakara-manor" ? kakaraManorEnd : quest === "marinas-manor" ? marinasManorEnd : samgirMarinasEnd;
+      const arrival = quest === "scenic" ? {end:scenicEnd,label:"萨姆吉尔村"} : traffic;
+      if (arrival) {
+        const {end,label} = arrival;
         status.textContent = "正在向服务器核对终点坐标…";
         const { ok, origin } = await host.route(quest, port, controller.signal);
         if (!ok || origin.floor !== end.floor || origin.x !== end.x || origin.y !== end.y) {
           throw new Error("服务器尚未确认抵达终点");
         }
-        const destination = quest === "scenic" ? "萨姆吉尔村" : quest === "hotel-katan" ? "卡坦村" : quest === "samgir-manor" ? "萨村庄园"
-          : quest === "kakara-manor" ? "卡庄" : quest === "marinas-manor" ? "渔村庄园" : "玛丽娜丝渔村";
-        status.textContent = `已到达${destination}（${end.x},${end.y}）`;
+        status.textContent = `已到达${label}（${end.x},${end.y}）`;
       } else if (quest === "adult") {
         status.textContent = "正在核对成人仪式的任务记录与仪之兜…";
         if (!await host.verifyAdult(controller.signal)) throw new Error("服务器尚未确认成人仪式完成并换得仪之兜");

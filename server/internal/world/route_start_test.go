@@ -408,3 +408,84 @@ func TestQuestRouteBanditReachesNativeNpcNeighbors(t *testing.T) {
 		}
 	}
 }
+
+func TestSTWRouteStartsUseNativeCheckpoints(t *testing.T) {
+	for _, tc := range []struct {
+		id          string
+		start, want proto.RoutePoint
+		candidate   int
+	}{
+		{"jaja-tamtam", proto.RoutePoint{Floor: 3000, X: 89, Y: 94}, proto.RoutePoint{Floor: 3000, X: 89, Y: 94}, 0},
+		{"jaja-tamtam", proto.RoutePoint{Floor: 200, X: 587, Y: 316}, proto.RoutePoint{Floor: 200, X: 587, Y: 316}, 1},
+		{"jaja-tamtam", proto.RoutePoint{Floor: 3100, X: 84, Y: 79}, proto.RoutePoint{Floor: 3100, X: 84, Y: 79}, 2},
+		{"samgir-love-tree", proto.RoutePoint{Floor: 1000, X: 86, Y: 100}, proto.RoutePoint{Floor: 1000, X: 86, Y: 100}, 0},
+		{"samgir-love-tree", proto.RoutePoint{Floor: 100, X: 637, Y: 491}, proto.RoutePoint{Floor: 100, X: 637, Y: 491}, 1},
+		{"samgir-white-wolf", proto.RoutePoint{Floor: 1000, X: 87, Y: 99}, proto.RoutePoint{Floor: 1000, X: 87, Y: 99}, 0},
+		{"samgir-white-wolf", proto.RoutePoint{Floor: 8216, X: 2, Y: 22}, proto.RoutePoint{Floor: 8216, X: 2, Y: 22}, 2},
+		{"jaja-tamtam", proto.RoutePoint{Floor: 3100, X: 77, Y: 77}, proto.RoutePoint{Floor: 3100, X: 77, Y: 77}, 3},
+		{"samgir-love-tree", proto.RoutePoint{Floor: 100, X: 411, Y: 537}, proto.RoutePoint{Floor: 100, X: 411, Y: 537}, 2},
+		{"samgir-white-wolf", proto.RoutePoint{Floor: 8216, X: 27, Y: 23}, proto.RoutePoint{Floor: 8216, X: 27, Y: 23}, 3},
+		{"sig-eden", proto.RoutePoint{Floor: 60044, X: 3, Y: 6}, proto.RoutePoint{Floor: 60044, X: 3, Y: 6}, 0},
+		{"sig-eden", proto.RoutePoint{Floor: 60043, X: 35, Y: 34}, proto.RoutePoint{Floor: 60043, X: 35, Y: 34}, 1},
+		{"sig-eden", proto.RoutePoint{Floor: 60042, X: 32, Y: 49}, proto.RoutePoint{Floor: 60042, X: 32, Y: 49}, 2},
+		{"sig-eden", proto.RoutePoint{Floor: 60041, X: 48, Y: 34}, proto.RoutePoint{Floor: 60041, X: 48, Y: 34}, 3},
+		{"sig-eden", proto.RoutePoint{Floor: 60040, X: 19, Y: 10}, proto.RoutePoint{Floor: 60040, X: 19, Y: 10}, 4},
+		{"sig-eden", proto.RoutePoint{Floor: 7000, X: 21, Y: 63}, proto.RoutePoint{Floor: 7000, X: 21, Y: 63}, 5},
+		{"sig-eden", proto.RoutePoint{Floor: 7000, X: 21, Y: 65}, proto.RoutePoint{Floor: 7000, X: 21, Y: 65}, 6},
+		{"wind-manor", proto.RoutePoint{Floor: 7407, X: 27, Y: 6}, proto.RoutePoint{Floor: 7407, X: 27, Y: 6}, 0},
+		{"wind-manor", proto.RoutePoint{Floor: 704, X: 103, Y: 104}, proto.RoutePoint{Floor: 704, X: 103, Y: 104}, 2},
+		{"wind-manor", proto.RoutePoint{Floor: 9030, X: 84, Y: 18}, proto.RoutePoint{Floor: 9030, X: 84, Y: 18}, 3},
+	} {
+		t.Run(fmt.Sprintf("%s_%d_%d_%d", tc.id, tc.start.Floor, tc.start.X, tc.start.Y), func(t *testing.T) {
+			w, db, _ := setup(t)
+			c := newChar(t, db, "stwroute", tc.start.Floor, tc.start.X, tc.start.Y)
+			cl := &fakeClient{}
+			w.Enter(c, cl)
+			cl.take()
+			w.QuestRoute(int(c.ID), cl, 61, tc.id)
+			result, ok := find[*proto.QuestRouteResult](cl.take())
+			if !ok || !result.OK || result.Origin != tc.start || result.Candidate != tc.candidate || len(result.Segments) != 0 {
+				t.Fatalf("expected zero-step native checkpoint %v candidate %d: %+v", tc.want, tc.candidate, result)
+			}
+		})
+	}
+}
+
+func TestSTWJajaRouteChoosesCloserCrossFloorCheckpoint(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "stwcross", 3000, 73, 56)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 62, "jaja-tamtam")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Candidate != 1 || len(result.Segments) == 0 || result.Segments[len(result.Segments)-1].To != (proto.RoutePoint{Floor: 200, X: 587, Y: 316}) {
+		t.Fatalf("expected closest native checkpoint across the warp: %+v", result)
+	}
+}
+
+func TestSTWNativeRouteWarps(t *testing.T) {
+	_, _, g := setup(t)
+	for _, tc := range []struct {
+		entry, landing data.RoutePoint
+	}{
+		{data.RoutePoint{60044, 0, 6}, data.RoutePoint{60043, 35, 34}},
+		{data.RoutePoint{60043, 16, 3}, data.RoutePoint{60042, 32, 49}},
+		{data.RoutePoint{60042, 0, 17}, data.RoutePoint{60041, 48, 34}},
+		{data.RoutePoint{60041, 0, 29}, data.RoutePoint{60040, 19, 10}},
+		{data.RoutePoint{60040, 16, 19}, data.RoutePoint{7000, 21, 63}},
+		{data.RoutePoint{3000, 73, 57}, data.RoutePoint{200, 587, 316}},
+		{data.RoutePoint{200, 480, 94}, data.RoutePoint{3100, 84, 79}},
+		{data.RoutePoint{1000, 49, 116}, data.RoutePoint{100, 637, 491}},
+		{data.RoutePoint{1000, 49, 117}, data.RoutePoint{100, 637, 492}},
+		{data.RoutePoint{100, 653, 608}, data.RoutePoint{8216, 2, 22}},
+		{data.RoutePoint{7407, 3, 13}, data.RoutePoint{7400, 102, 77}},
+		{data.RoutePoint{7400, 97, 46}, data.RoutePoint{704, 103, 104}},
+		{data.RoutePoint{704, 307, 273}, data.RoutePoint{9030, 84, 18}},
+	} {
+		warp, ok := g.WarpAt(tc.entry.Floor, tc.entry.X, tc.entry.Y)
+		if !ok || warp.Free != "" || (data.RoutePoint{Floor: warp.ToFloor, X: warp.ToX, Y: warp.ToY}) != tc.landing {
+			t.Errorf("entry %v: got %+v, want fixed landing %v", tc.entry, warp, tc.landing)
+		}
+	}
+}

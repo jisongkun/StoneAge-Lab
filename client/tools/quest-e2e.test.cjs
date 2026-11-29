@@ -2,6 +2,42 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseArgs, runJobs } = require('./quest-e2e.cjs');
 
+test('STW archive candidates are an explicit batch and require a local scan report', () => {
+  assert.ok(!parseArgs([]).cases.includes('stw-candidates'));
+  assert.throws(() => parseArgs(['--cases', 'stw-candidates']), /--stw-report/);
+  assert.deepEqual(parseArgs(['--cases','stw-candidates,scenic','--stw-report','local.json']).cases, ['stw-candidates','scenic']);
+});
+
+test('STW probe derives only a finite native movement path and preserves its archive identity', () => {
+  const { planStwProbes } = require('./stw-native-cases.cjs');
+  const program = {
+    lines:[1,2,3,4,5,6,7,8],
+    steps:[{kind:'waitmap',floor:3000,timeout:180000},{kind:'walk',x:1,y:2,timeout:180000},
+      {kind:'walk',x:3,y:4,timeout:180000},{kind:'waitmap',floor:200,timeout:180000},
+      {kind:'goto',target:6},{kind:'walk',x:9,y:9,timeout:180000},
+      {kind:'walk',x:5,y:6,timeout:180000},{kind:'end'}],
+  };
+  const candidate = (path, steps = program.steps) => ({
+    group:'stw',status:'candidate',path,sha256:'a'.repeat(64),candidate:{...program,steps},
+  });
+  const probes = planStwProbes({files:[
+    candidate('root/routing.sec'),
+    candidate('root/loop.sec', program.steps.map((step,i) => i===4 ? {kind:'goto',target:2} : step)),
+    candidate('root/items.sec', program.steps.map((step,i) => i===4 ? {kind:'assaMoveItem',from:9,to:10} : step)),
+    candidate('root/landing.sec', program.steps.map((step,i) => i===4 ? {kind:'end'} : step)),
+  ]});
+  const [route,loop,items,landing] = probes;
+  assert.equal(route.path,'root/routing.sec');
+  assert.equal(route.sha256,'a'.repeat(64));
+  assert.deepEqual(route.start,{floor:3000,x:1,y:2});
+  assert.deepEqual(route.end,{floor:200,x:5,y:6});
+  assert.deepEqual(route.floorSequence,[3000,200]);
+  assert.deepEqual(route.visitedLines,[1,2,3,4,5,7,8]);
+  assert.match(loop.reason,/loop/i);
+  assert.match(items.reason,/assaMoveItem/);
+  assert.deepEqual(landing.end,{floor:200});
+});
+
 test('invalid concurrency and unknown or duplicate cases are rejected before launching anything', () => {
   assert.throws(() => parseArgs(['--parallel','0']), /parallel/);
   assert.throws(() => parseArgs(['--cases','herb,missing']), /case/);
