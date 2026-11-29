@@ -17,7 +17,7 @@
     "VendorEntry": [["index", "int"], ["kind", "int"], ["slot", "int"], ["price", "int"], ["name", "string"], ["pile", "int"], ["image", "int"], ["level", "int"], ["sprite", "int"]],
     "BattleFighter": [["slot", "int"], ["name", "string"], ["sprite", "int"], ["level", "int"],
       ["hp", "int"], ["maxHp", "int"], ["mp", "int"], ["maxMp", "int"],
-      ["rideName", "string"], ["rideLevel", "int"], ["rideHp", "int"], ["rideMaxHp", "int"], ["fallSprite", "int"]],
+      ["rideName", "string"], ["rideLevel", "int"], ["rideHp", "int"], ["rideMaxHp", "int"], ["fallSprite", "int"], ["captureEligibility", "string?"]],
     "ItemRepair": [["durability", "int"], ["maximum", "int"], ["parts", "string[]"],
       ["material", "string"], ["universal", "bool"]],
     "ItemInlay": [["codes", "string[]"], ["gem", "string"], ["hasMagic", "bool"]],

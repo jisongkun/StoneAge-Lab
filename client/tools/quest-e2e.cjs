@@ -18,7 +18,8 @@ const CASES = {
   'stw-seal-maze-exit': {floor:30628,x:43,y:41,kind:'stw-maze-click',relogFloor:30620,sourceHash:'da02c11a0c24c44a84a6edafdcf8f12af4d75c135325aa34ef7ee279d55c263c',sourceLines:[240,240],destination:{floor:30620,x:34,y:20}},
   'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
-  'assistant-capture-level': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400},
+  'assistant-capture-level': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'昆伊',bounds:[2,3],group:89,eligible:true}},
+  'assistant-capture-ineligible': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'木',bounds:[1,1],group:407,eligible:false}},
   'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
   'marinus-roe': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'roe',relogFloor:2009},
@@ -93,6 +94,8 @@ const CASES = {
   'stw-guard-poor': {floor:40,x:11,y:18,gold:299,kind:'stw-guard',nativeEncounter:true,guard:{npc:[12,18],direction:'东',pixel:[238,313],destination:{floor:31501,x:32,y:2},source:'福村到塔姆塔姆.sec',poor:true}},
   'stw-guard-north-cave': {floor:100,x:278,y:326,level:70,adult:true,gold:500,kind:'stw-guard',relogFloor:11201,
     guard:{npc:[278,325],direction:'北',pixel:[232,310],destination:{floor:11201,x:29,y:79},source:'牙9（卡坦）.sec',fee:0}},
+  'stw-guard-magic-cave': {floor:1400,x:99,y:97,gold:500,kind:'stw-guard',relogFloor:10402,
+    guard:{npc:[100,97],pixel:[237,310],destination:{floor:10402,x:25,y:19},source:'抓贝洛宝利（萨村）.sec',fee:0}},
   'stw-guard-north-denied': {floor:100,x:278,y:326,level:69,adult:true,gold:500,kind:'stw-guard',
     guard:{npc:[278,325],direction:'北',pixel:[232,310],destination:{floor:11201,x:29,y:79},source:'牙9（卡坦）.sec',denied:true}},
   'stw-guard-south-cave': {floor:200,x:73,y:697,level:65,adult:true,gold:500,kind:'stw-guard',relogFloor:21201,
@@ -340,7 +343,7 @@ async function launchGame(opts, def, dir, port) {
   const capture = def.kind === 'assistant-capture-level';
   const encounter = capture || def.kind === 'battle' || def.kind === 'assa-fight-round' || def.kind === 'stw-auto-escape' || def.kind === 'stw-auto-escape-stop';
   const data = lumber ? lumberOverlay(opts.data, dir) : fishing ? fishingOverlay(opts.data, dir) : encounter
-    ? battleOverlay(opts.data, dir, capture ? '2001,1400,69,91,69,91,120,120,1,200,89,,,,,,,,,,100,,,,,,,,,' : undefined) : opts.data;
+    ? battleOverlay(opts.data, dir, capture ? `2001,1400,69,91,69,91,120,120,1,200,${def.capture.group},,,,,,,,,,100,,,,,,,,,` : undefined) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
@@ -547,7 +550,7 @@ async function checkAssaFightRound(page, trace, stwProgram) {
   return {rounds:[0,1,2,0], battleEnd:'escape', ...(stwProgram ? {stwStateTransitions:['平时','战斗','平时']} : {})};
 }
 
-async function checkNativeCaptureLevel(page, trace) {
+async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible}) {
   const battle = page.getByRole('tabpanel',{name:'战斗',exact:true});
   await page.getByRole('tab',{name:'战斗',exact:true}).click();
   await battle.getByRole('button',{name:'战斗设置',exact:true}).click();
@@ -555,14 +558,14 @@ async function checkNativeCaptureLevel(page, trace) {
   const range = ['等级下限','等级上限'].map(name => page.getByLabel(name,{exact:true}));
   for (const [index,bound] of range.entries()) {
     assert.equal(await bound.inputValue(),'1');
-    await bound.fill(String(index + 2));
+    await bound.fill(String(bounds[index]));
   }
-  await page.getByLabel('目标宠名',{exact:true}).fill('昆伊');
+  await page.getByLabel('目标宠名',{exact:true}).fill(name);
   await clickHit(page,'ai-filter-save');
-  await page.waitForFunction(name => {
-    const settings = JSON.parse(localStorage.getItem(`sa.ai.${name}`));
-    return settings?.captureMinLevel === 2 && settings?.captureMaxLevel === 3;
-  },user.name);
+  await page.waitForFunction(({character,name,bounds}) => {
+    const settings = JSON.parse(localStorage.getItem(`sa.ai.${character}`));
+    return settings?.captureName === name && settings.captureMinLevel === bounds[0] && settings.captureMaxLevel === bounds[1];
+  },{character:user.name,name,bounds});
   await clickHit(page,'ai-close');
   for (const name of ['自动战斗','自动抓宠']) {
     const toggle = battle.getByRole('button',{name,exact:true});
@@ -571,8 +574,15 @@ async function checkNativeCaptureLevel(page, trace) {
   }
   await page.waitForFunction(() => window.sa.field.startQuestWalk(69,91) === 'started');
   const start = await trace.evt('BattleStart', message => !message.event && !message.pvp && !message.watch,30000);
-  const target = start.fighters.find(fighter => fighter.name === '昆伊' && [2,3].includes(fighter.level));
+  const target = start.fighters.find(fighter => fighter.name === name && fighter.level >= bounds[0] && fighter.level <= bounds[1]);
   assert.ok(target);
+  assert.equal(target.captureEligibility,eligible ? 'eligible' : 'ineligible');
+  if (!eligible) {
+    await trace.evt('BattleEnd',message => message.result==='escape',30000);
+    const commands = trace.sent.filter(message => message.t === 'BattleCommand');
+    assert.ok(commands.length && commands.every(message => message.kind === 'escape'));
+    return {name,level:target.level,eligible,action:'escape'};
+  }
   const caught = await trace.evt('BattleTurn', message => message.events.some(event =>
     event.kind === 'capture' && (event.actor ?? 0) === (start.mySlot ?? 0) && event.target === target.slot && event.ok),30000);
   const pets = await trace.evt('Pets', message => message.pets?.some(pet => pet.name === target.name && pet.level === target.level));
@@ -581,7 +591,7 @@ async function checkNativeCaptureLevel(page, trace) {
   assert.ok(commands.some(message => message.kind === 'capture' && message.target === target.slot));
   assert.ok(!commands.some(message => message.kind === 'attack' && message.target === target.slot));
   await trace.evt('BattleEnd');
-  return {name:pet.name,level:pet.level,slot:pet.slot ?? 0,turn:caught.turn};
+  return {name:pet.name,level:pet.level,eligible,slot:pet.slot ?? 0,turn:caught.turn};
 }
 
 async function checkArchiveSharedCommands(page, trace, archive) {
@@ -1045,7 +1055,7 @@ async function checkStwGuard(page, trace, def) {
     : guard.archiveDialog
     ? [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,`人物方向 ${guard.direction}`,'对话 我要过去 9',
         '延迟 300','对话框','延迟 300',`左按 ${px} ${py}`,'延迟 300',`地图 ${guard.destination.floor}`,'结束'].join('\n')
-    : [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,'延迟 1000',`人物方向 ${guard.direction}`,
+    : [`地图 ${def.floor}`,`坐标 ${def.x} ${def.y}`,'延迟 1000',...(guard.direction ? [`人物方向 ${guard.direction}`] : []),
         '对话 让开','延迟 1000',`左按 ${px} ${py}`,'延迟 1000',`地图 ${guard.destination.floor}`,'结束'].join('\n');
   const scanned = scanStwScript(source);
   assert.ok(scanned.candidate,JSON.stringify(scanned.lines.filter(line=>line.status==='blocked')));
@@ -2078,11 +2088,13 @@ async function runCase(id, opts) {
       }
       turn = await checkAssaFightRound(page, trace, stwProgram);
     } else if (def.kind === 'assistant-capture-level') {
-      captureRun = await checkNativeCaptureLevel(page,trace);
+      captureRun = await checkNativeCaptureLevel(page,trace,def.capture);
       initialMoves = trace.sent.filter(message => message.t === 'Move').length;
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
-      await trace.evt('Pets', message => message.pets?.some(pet => pet.name === captureRun.name && pet.level === captureRun.level && (pet.slot ?? 0) === captureRun.slot));
+      const roster = await trace.evt('Pets');
+      assert.equal((roster.pets ?? []).some(pet => pet.name === captureRun.name && pet.level === captureRun.level &&
+        (!captureRun.eligible || (pet.slot ?? 0) === captureRun.slot)),captureRun.eligible);
       captureRun.verifiedRelog = true;
     } else if (def.kind === 'assistant-loot-sale') {
       purchase = await checkAssistantLootSale(page,trace,def);

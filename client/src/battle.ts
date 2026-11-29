@@ -1597,7 +1597,7 @@ export class BattleScreen {
     const sf = new Map<number, SmartFighter>();
     for (const [slot, a] of this.fighters) {
       sf.set(slot, { slot, name: a.f.name, hp: a.dead ? 0 : a.hp, maxHp: a.f.maxHp, mp: a.mp, level: a.f.level, status: a.status, gone: a.gone || a.hidden,
-        rideHp: a.rideHp, rideMaxHp: a.f.rideMaxHp });
+        rideHp: a.rideHp, rideMaxHp: a.f.rideMaxHp, captureEligibility: a.f.captureEligibility });
     }
     const cmd = smartChoose(s, {
       me: this.me, first: this.aiFirst, fighters: sf, inv: this.host.inventory().items, myAtk: this.host.myAtk(),

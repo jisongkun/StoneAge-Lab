@@ -674,3 +674,22 @@ STW 历史情报	柯尔克采矿与暴龙之路摘记	repo:/client/knowledge/inp
 本服配置	灵力护铠兑换	repo:/gamedata/npc/king/event69_11	quest-mission-v25-003	ready	静态材料与事件条件。
 本服配置	黑暗精灵王穿铠条件	repo:/gamedata/npc/king/event69_13.arg	quest-mission-v25-002	ready	静态战斗胜利后换图条件。
 本服配置	柯黑穆肯奖励	repo:/gamedata/npc/king/event69_24	quest-mission-v25-002	ready	静态奖励及完成条件。
+本服配置	四守护战后领奖位置	repo:/gamedata/npc/king/event69_alpha.create	guide-elemental-rings-first	ready	静态坐标，领奖和战斗 NPC 不同。
+本服配置	地守护一级戒指	repo:/gamedata/npc/king/event69_16	guide-elemental-rings-first	ready	静态条件；完整普通角色路线未验证。
+本服配置	水守护一级戒指	repo:/gamedata/npc/king/event69_18	guide-elemental-rings-first	ready	静态条件；完整普通角色路线未验证。
+本服配置	火守护一级戒指	repo:/gamedata/npc/king/event69_20	guide-elemental-rings-first	ready	静态条件；完整普通角色路线未验证。
+本服配置	风守护一级戒指	repo:/gamedata/npc/king/event69_22	guide-elemental-rings-first	ready	静态条件；完整普通角色路线未验证。
+本服定向测试	天空岛四守护奖励	repo:/server/internal/world/quest_cave_test.go	guide-elemental-rings-first	ready	预置事件及材料并模拟战斗。
+STW 历史情报	天空岛摘记	repo:/client/knowledge/input/stw-v20-v25-notes.md	guide-elemental-rings-first	needs-check	历史路线及重领与本服不一定一致。
+本服配置	老人地水二级戒指	repo:/gamedata/npc/add80/eden1/saveking/saveking1	guide-elemental-rings-second	needs-check	静态条件，完整流程未验证。
+本服配置	黑暗精灵王火风二级戒指	repo:/gamedata/npc/add80/eden1/saveking/saveking2	guide-elemental-rings-second	needs-check	静态条件，完整流程未验证。
+本服配置	地系钻戒加工	repo:/gamedata/npc/eden3/process/blacksmith1.arg	guide-magic-rings-grade-mapping	needs-check	静态配方与数量，取得和加工尚未端到端验证。
+本服配置	水系钻戒加工	repo:/gamedata/npc/eden3/process/blacksmith2.arg	guide-magic-rings-grade-mapping	needs-check	静态配方与数量，取得和加工尚未端到端验证。
+本服配置	火系钻戒加工	repo:/gamedata/npc/eden3/process/blacksmith3.arg	guide-magic-rings-grade-mapping	needs-check	静态配方与数量，取得和加工尚未端到端验证。
+本服配置	风系钻戒加工	repo:/gamedata/npc/eden3/process/blacksmith4.arg	guide-magic-rings-grade-mapping	needs-check	静态配方与数量，取得和加工尚未端到端验证。
+本服配置	魔法钻戒精工师位置	repo:/gamedata/npc/eden3/process/process.create	guide-magic-rings-grade-mapping,guide-magic-ring-final	ready	静态 NPC 位置。
+本服配置	魔法戒指及钻戒	repo:/gamedata/item/itemset6.txt	guide-elemental-rings-first,guide-elemental-rings-second,guide-magic-rings-grade-mapping,guide-magic-ring-final	ready	物品记录和基础耗气。
+本服配置	毁天灭地钻戒配方	repo:/gamedata/npc/eden3/process/blacksmith5.arg	guide-magic-ring-final	needs-check	静态配方，完整流程未验证。
+本服配置	雷尔事件魔法戒LV5线索	repo:/gamedata/npc/add80/eden3/earth/earth60101_47_32	guide-magic-ring-final	needs-check	静态奖励条件，任务全流程未验证。
+本服配置	卡坦水井的看守位置	repo:/gamedata/npc/genout/1400npc_m.create	quest-mission-v182-013	ready	已在隔离存档验收入口。
+本服配置	迷幻洞窟入口的条件和落点	repo:/gamedata/npc/genout/wpm_1400_100_97	quest-mission-v182-013	ready	隔离普通角色免费进入并重登核对。

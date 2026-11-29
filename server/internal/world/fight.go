@@ -205,6 +205,13 @@ func (w *World) sendBattleStart(m *entity, field, surprise int) {
 func (w *World) fighterInfo(room *battleRoom, f *battle.Fighter) proto.BattleFighter {
 	bf := proto.BattleFighter{Slot: f.Slot, Name: f.Name, Sprite: f.Sprite,
 		Level: f.Level, HP: f.HP, MaxHp: f.MaxHP, Mp: f.MP, MaxMp: f.MaxMP}
+	// 捕捉资格来自敌方模板。角色的前置、栏位和概率由实际捕捉处理。
+	if f.Enemy() && f.Seed != nil {
+		bf.CaptureEligibility = "ineligible"
+		if f.Seed.Capture {
+			bf.CaptureEligibility = "eligible"
+		}
+	}
 	if r := f.Ride; r != nil {
 		// 落马后换回拿武器的形象（BATTLE_changeRideImage）
 		bf.RideName, bf.RideLevel, bf.RideHp, bf.RideMaxHp = r.Name, r.Level, r.HP, r.MaxHP

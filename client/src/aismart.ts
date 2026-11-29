@@ -24,6 +24,7 @@ import { simplified } from "./localization.ts";
 export interface SmartFighter {
   slot: number; name: string; hp: number; maxHp: number; mp: number; level: number; status: number; gone: boolean;
   rideHp?: number; rideMaxHp?: number; // 骑着的宠物（没骑为 0）：补血时连它一起算（回复会按缺的比例分给骑宠）
+  captureEligibility?: string;
 }
 
 export interface SmartContext {
@@ -213,7 +214,8 @@ export function smartChoose(s: AiSettings, c: SmartContext): AiCommand & { key: 
   };
   const captureName = simplified(s.captureName.trim()).toLowerCase();
   const capturing = s.capture && c.capturePlace && c.captureAllowed !== false;
-  const captureTarget = capturing && !c.petFull ? enemies.find((e) => e.level >= s.captureMinLevel && e.level <= s.captureMaxLevel && e.level <= meF.level + 5
+  const captureTarget = capturing && !c.petFull ? enemies.find((e) => e.captureEligibility !== "ineligible"
+    && e.level >= s.captureMinLevel && e.level <= s.captureMaxLevel && e.level <= meF.level + 5
     && (!captureName || simplified(e.name.trim()).toLowerCase() === captureName)
     && (s.captureMinHp === null || e.maxHp >= s.captureMinHp)
     && (s.captureMaxHp === null || e.maxHp <= s.captureMaxHp)) : undefined;

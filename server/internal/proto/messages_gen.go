@@ -103,19 +103,20 @@ type VendorEntry struct {
 }
 
 type BattleFighter struct {
-	Slot       int    `json:"slot,omitempty"`
-	Name       string `json:"name,omitempty"`
-	Sprite     int    `json:"sprite,omitempty"`
-	Level      int    `json:"level,omitempty"`
-	HP         int    `json:"hp,omitempty"`
-	MaxHp      int    `json:"maxHp,omitempty"`
-	Mp         int    `json:"mp,omitempty"`
-	MaxMp      int    `json:"maxMp,omitempty"`
-	RideName   string `json:"rideName,omitempty"`
-	RideLevel  int    `json:"rideLevel,omitempty"`
-	RideHp     int    `json:"rideHp,omitempty"`
-	RideMaxHp  int    `json:"rideMaxHp,omitempty"`
-	FallSprite int    `json:"fallSprite,omitempty"`
+	Slot               int    `json:"slot,omitempty"`
+	Name               string `json:"name,omitempty"`
+	Sprite             int    `json:"sprite,omitempty"`
+	Level              int    `json:"level,omitempty"`
+	HP                 int    `json:"hp,omitempty"`
+	MaxHp              int    `json:"maxHp,omitempty"`
+	Mp                 int    `json:"mp,omitempty"`
+	MaxMp              int    `json:"maxMp,omitempty"`
+	RideName           string `json:"rideName,omitempty"`
+	RideLevel          int    `json:"rideLevel,omitempty"`
+	RideHp             int    `json:"rideHp,omitempty"`
+	RideMaxHp          int    `json:"rideMaxHp,omitempty"`
+	FallSprite         int    `json:"fallSprite,omitempty"`
+	CaptureEligibility string `json:"captureEligibility,omitempty"`
 }
 
 type ItemRepair struct {

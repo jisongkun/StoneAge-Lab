@@ -107,9 +107,14 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
   reason?: string;
 } {
   const source = text.replace(/^\uFEFF/u, "").split(/\r\n|[\r\n]/);
-  // Keep one entry per physical source line while treating full-line comments
-  // exactly like blank lines for both parsing and adjacency checks.
-  const normalized = source.map(line => /^\s*[;；]/u.test(line) ? "" : line);
+  // Keep physical source lines while treating comments and the archive's
+  // unmistakable component dividers like blanks for adjacency checks.
+  // Titles without both borders or with command arguments remain blocked.
+  const normalized = source.map(line => {
+    const trimmed = line.trim();
+    const divider = /^(?:([-=/+])\1{4,}|={5,}[\p{L}\p{N}_]{1,30}组件={5,}|-{5,}[\p{L}\p{N}_]{1,30}组件-{5,})$/u.test(trimmed);
+    return /^\s*[;；]/u.test(line) || divider ? "" : line;
+  });
   // Some archives lost a newline between a numeric map check and the first
   // waypoint. Only recover the unambiguous transition/waypoint sequence.
   const joinedMaps = new Map<number, RegExpExecArray>();
@@ -196,6 +201,7 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     { source: "704", point: "309,93", direction: "东", click: "235,311", floor: "7402", npc: [310, 93], text: "这里已变成很危险的地方，不过以你的能力，应该可以应付吧。" },
     { source: "100", point: "411,339", direction: "东", click: "237,311", floor: "10601", npc: [412, 339], text: "你是不是也想来这大捞一笔啊？" },
     { source: "100", point: "411,339", direction: "东", click: "234,314", floor: "10601", npc: [412, 339], text: "你是不是也想来这大捞一笔啊？" },
+    { source: "1400", point: "99,97", direction: "东", click: "237,310", floor: "10402", npc: [100, 97], text: "这里是迷幻洞窟" },
   ];
   const coordinates = (args: string | undefined) => {
     const match = xy.exec(args ?? "");

@@ -77,6 +77,17 @@ test("capture with no filters still chooses the first level-one pet", () => {
   assert.equal(result.target, 11);
 });
 
+test("capture skips known ineligible targets and accepts older battle messages", () => {
+  const settings = { ...defaultAi(), capture: true, captureName: "昆伊", captureMinLevel: 2, captureMaxLevel: 3 };
+  const barred = { ...fighter(10, "昆伊", 2, 64), captureEligibility: "ineligible" };
+  const available = { ...fighter(11, "昆伊", 3, 64), captureEligibility: "eligible" };
+  const legacy = fighter(12, "昆伊", 2, 64);
+  assert.equal(choose(settings, [barred, available]).target, 11);
+  assert.equal(choose(settings, [barred, legacy]).target, 12);
+  assert.equal(choose(settings, [barred]).kind, "escape");
+  assert.equal(choose(settings, [barred], true).kind, "attack");
+});
+
 test("the capture preset loads old saves and keeps filters separate by character", t => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const values = new Map([["sa.ai.旧角色", '{"v":2,"capture":true}']]);

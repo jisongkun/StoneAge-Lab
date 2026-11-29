@@ -23,6 +23,24 @@ test('fixed map guards compile to a fresh targeted NPC dialog and affirmative re
   }
 });
 
+test('native 卡坦 well entrance keeps the matching guard and destination', () => {
+  // 抓贝洛宝利（萨村）.sec lines 123 and 134–140.
+  const source = '地图 1400\n坐标 99 97\n延迟 1000\n对话 让开\n延迟 1000\n左按 237 310\n延迟 1000\n地图 10402\n结束';
+  const candidate = scanStwScript(source).candidate;
+  assert.ok(candidate);
+  assert.ok(candidate.steps.some(s => s.kind === 'dir' && s.x === 100 && s.y === 97));
+  assert.ok(candidate.steps.some(s => s.kind === 'waitdlg' && s.match === '这里是迷幻洞窟'));
+  assert.ok(candidate.steps.some(s => s.kind === 'button' && s.choice === 'YES'));
+  assert.ok(candidate.steps.some(s => s.kind === 'waitmap' && s.floor === 10402));
+  assert.ok(scanStwScript(source.replace('对话 让开', '人物方向 东\n对话 让开')).candidate);
+  for (const changed of [source.replace('地图 1400','地图 1401'), source.replace('坐标 99 97','坐标 98 97'),
+    source.replace('对话 让开', '人物方向 北\n对话 让开'),
+    source.replace('对话 让开','对话 你好'), source.replace('左按 237 310','左按 238 310'),
+    source.replace('地图 10402','地图 10403'), source.replace('地图 10402','地图 10402\n错误跳转 目标\n标记 目标')]) {
+    assert.equal(scanStwScript(changed).candidate, undefined, changed);
+  }
+});
+
 test('guard dialogs remain blocked when the map, trigger, dialog or answer differs', () => {
   const source = examples[0][0];
   for (const changed of [
