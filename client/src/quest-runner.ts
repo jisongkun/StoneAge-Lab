@@ -28,7 +28,7 @@ export interface QuestPort {
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
   reply(window: S2CNpcWindow, button: number, data: string): boolean;
-  say?(text: string): boolean;
+  say?(text: string, color?: number): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
   useWarpItem?(inventory: S2CInventory, item: InvItem): boolean;
   closeShop?(window: S2CShopWindow): boolean;
@@ -348,12 +348,12 @@ export async function runQuestSteps(
           await sleep(step.milliseconds, signal);
           break;
         case "say": {
-          if (!isPlainAssaSay(step.text)) throw new Error("say 文字无效");
+          if (!isPlainAssaSay(step.text) || (step.color !== undefined && (!Number.isInteger(step.color) || step.color < 0 || step.color > 9))) throw new Error("say 文字或颜色无效");
           const current = view();
           if (current.moving || current.fighting || current.dialog || current.shop) throw new Error("角色当前不能发言");
           observation = { dialog: current.dialog, shop: current.shop ?? null, npc: null, anchor: anchor(current) };
           npc = null; matched = null;
-          if (!port.say || !port.say(step.text)) throw new Error("发言不可用或已被拒绝");
+          if (!port.say || !port.say(step.text, step.color)) throw new Error("发言不可用或已被拒绝");
           break;
         }
         case "assaTurn":

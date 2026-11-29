@@ -185,9 +185,12 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	case "bandit-fifth":
 		goals = banditNeighbors(10705, 44, 41)
 	default:
-		result.Message = "未知任务"
-		client.Send(result)
-		return
+		goals = generatedTravelGoals[quest]
+		if len(goals) == 0 {
+			result.Message = "未知任务"
+			client.Send(result)
+			return
+		}
 	}
 	select {
 	case routeSlots <- struct{}{}:

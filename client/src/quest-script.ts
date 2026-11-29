@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine } from "./quest-assa.ts";
+import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, parseAssaSayLine } from "./quest-assa.ts";
 // .asc 换图通过本服原生移动走进传送点，等待单位为秒；Lua 等待单位为毫秒。
 type ButtonName = "OK" | "CANCEL" | "YES" | "NO" | "NEXT" | "PREVIOUS";
 type StoneOperator = "=" | "!=" | "<" | "<=" | ">=" | ">";
@@ -20,7 +20,7 @@ export type QuestStep =
   | { kind: "assaMix"; petSlot: number; skillSlot: number; slots: number[] }
   | { kind: "assaMoveItem"; from: number; to: number }
   | { kind: "delay"; milliseconds: number }
-  | { kind: "say"; text: string }
+  | { kind: "say"; text: string; color?: number }
   | { kind: "end" }
   | { kind: "label"; name: string }
   | { kind: "goto"; target: number; relative?: true }
@@ -244,6 +244,11 @@ function parseLine(line: string, lineNo: number): ParsedStep | undefined {
     return args[i] == null ? fallback : integer(i, 1, 180000);
   }
   switch (name) {
+    case "say": {
+      count(2);
+      if (typeof args[0] !== "string" || !isPlainAssaSay(args[0])) fail("say 需要普通文字");
+      return { kind: "say", text: args[0], color: integer(1, 0, 9) };
+    }
     case "waitmap":
       count(1, 2);
       return { kind: "waitmap", floor: integer(0, 1, 65535), timeout: timeout(1, 5000) };

@@ -137,6 +137,8 @@ collection	title	url	entryIds	status	reason
 17173	爱作画的少女	https://news.17173.com/z/stoneage/renwu/sa80_05.shtml	quest-love-painting-girl	ready
 17173	无法逃离的审判	https://news.17173.com/z/stoneage/renwu/sa80_06.shtml	quest-inescapable-trial	ready
 17173	人龙进化任务	https://news.17173.com/z/stoneage/renwu/sa80_07.shtml	quest-dragon-evolution	ready
+STW 历史情报	STW 8.0 路线摘记	repo:/client/knowledge/input/stw-v80-routes-notes.md	quest-homesick-beck,quest-memorial-task,quest-love-painting-girl	needs-check	历史前置、分支、坐标及交付需在本服验证。
+本地资料	本服 8.0 任务物品静态记录	repo:/gamedata/item/itemset6.txt	quest-homesick-beck,quest-memorial-task,quest-love-painting-girl	needs-check	物品名称和说明不证明合成、捕获、交付、分支或奖励可用。
 17173	地精灵找战士团团长任务	https://news.17173.com/z/stoneage/renwu/sa75_01.htm	quest-mission-v75-001	ready
 17173	雷尔任务	https://news.17173.com/z/stoneage/renwu/sa75_02.htm	quest-mission-v75-002	ready
 17173	宠物二转任务	https://news.17173.com/z/stoneage/renwu/sa75_03.htm	quest-mission-v75-003	ready
@@ -340,3 +342,9 @@ STW 历史情报	STW 7.0 战斗、寻人与交付任务摘记	repo:/client/knowl
 STW 历史情报	STW 7.0 职业及村庄任务摘记	repo:/client/knowledge/input/stw-v70-trials-notes.md	quest-mission-v70-001,quest-mission-v70-002,quest-mission-v70-003,quest-mission-v70-008,quest-mission-v70-014,quest-mission-v70-016,quest-mission-v70-023,quest-mission-v70-024,quest-mission-v70-025	needs-check	历史资料对职业门槛、材料和开放版本有差异；本服流程尚未验证。
 本服	物品静态记录	repo:/gamedata/item/itemset6.txt	quest-mission-v70-008,quest-mission-v70-023,quest-mission-v70-025	needs-check	物品存在不证明任务、掉落或效果可用。
 STW 历史情报	STW 7.5 主线任务摘记	repo:/client/knowledge/input/stw-v75-mainline-notes.md	quest-mission-v75-001,quest-mission-v75-002,quest-mission-v75-003,quest-mission-v75-004,quest-mission-v75-005	needs-check	历史资料的前置、坐标与奖励存在差异；本服完整流程尚未端到端验证。
+STW 历史情报	STW 3.0 水城水怪路线摘记	repo:/client/knowledge/input/stw-v30-water-notes.md	quest-mission-v30-006	needs-check	历史路线和多奖励流程尚未在本服完整验证。
+本服	友谊任务 NPC 位置	repo:/gamedata/npc/sainasu/event/event02.create	quest-mission-v182-003	ready
+本服	记录点登记与判断	repo:/server/internal/world/npcs.go	quest-mission-v182-003	ready
+本服	水怪任务 NPC 位置	repo:/gamedata/npc/add80/eden2/kraken/kraken88.create	quest-mission-v30-006	ready
+本服	水怪任务委托与奖励配置	repo:/gamedata/npc/add80/eden2/kraken/kraken88_01	quest-mission-v30-006	ready
+本服	水怪任务交宠配置	repo:/gamedata/npc/add80/eden2/kraken/kraken88_03	quest-mission-v30-006	ready

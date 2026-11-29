@@ -1080,10 +1080,10 @@ class FieldScreen implements Screen {
 }
 
 // NPC-triggering speech for existing task scripts.
-function sendChatText(channel: string, raw: string) {
+function sendChatText(channel: string, raw: string, color = settings.chatColor) {
   const text = raw.trim().slice(0, 120);
   if (!text || !app.net) return false;
-  app.net.send({ t: "Chat", channel, text, color: settings.chatColor, area: settings.voice });
+  app.net.send({ t: "Chat", channel, text, color, area: settings.voice });
   return true;
 }
 
@@ -1306,10 +1306,10 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       if (!active) return false;
       return settings.quickBattle === enabled || (active.assistantAction("quickBattle") && settings.quickBattle === enabled);
     },
-    say(text) {
+    say(text, color) {
       if (field !== f || app.net !== net || f.self?.id !== selfId || f.follower || f.questMoving(performance.now())
           || !(screen instanceof FieldScreen) || !screen.canUseAssistantControls()) return false;
-      return sendChatText("near", text);
+      return sendChatText("near", text, color);
     },
     buy(win, index, quantity) { return ownsShop(win) && shop.buyFromScript(win, index, quantity); },
     moveItem(expected, from, to) {

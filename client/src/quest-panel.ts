@@ -7,6 +7,7 @@ import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
 import { samgirManorCandidates, samgirManorEnd, kakaraManorCandidates, kakaraManorEnd, marinasManorCandidates, marinasManorEnd } from "./quest-manors.ts";
 import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marinas.ts";
+import { generatedTravelRoutes } from "./quest-generated-travel.ts";
 import { jajaTamtamCandidates, samgirLoveTreeCandidates, samgirWhiteWolfCandidates, windManorCandidates, sigEdenCandidates } from "./quest-stw-routes.ts";
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
 import { runGeyaShell } from "./quest-geya-shell.ts";
@@ -20,6 +21,10 @@ import { EQUIP_SLOTS } from "./items.ts";
 import { simplified } from "./localization.ts";
 
 const travelPresets = {
+  "jaja-manor": {...generatedTravelRoutes["jaja-manor"],label:"加加庄"},
+  "water-manor": {...generatedTravelRoutes["water-manor"],label:"水庄"},
+  "wind-copper": {...generatedTravelRoutes["wind-copper"],label:"风城铜矿地点"},
+  "earth-thunder": {...generatedTravelRoutes["earth-thunder"],label:"雷区二楼"},
   "hotel-katan": {candidates:hotelKatanCandidates,end:hotelKatanEnd,label:"卡坦村"},
   "samgir-manor": {candidates:samgirManorCandidates,end:samgirManorEnd,label:"萨村庄园"},
   "kakara-manor": {candidates:kakaraManorCandidates,end:kakaraManorEnd,label:"卡庄"},
@@ -113,6 +118,14 @@ export const runnableTasks = [
   { id: "sig-eden", title: "席格回伊甸园", action: "运行席格回伊甸园", name: "席格回伊甸园", category: "伊甸",
     aliases: ["席格回城", "动物园返回伊甸园"], locations: ["席格", "伊甸园"], rewards: [],
     summary: "从席格的旧脚本起点或途中检查点返回伊甸园（21,65）。" },
+  { id: "jaja-manor", title: "加加村到加加庄", action: "运行加加村到加加庄", name: "加加村到加加庄", category: "南岛",
+    aliases: ["加加到加加庄"], locations: ["加加村", "加加庄"], rewards: [], summary: "前往加加庄（61,42），可从途中接续。" },
+  { id: "water-manor", title: "水城到水庄", action: "运行水城到水庄", name: "水城到水庄", category: "伊甸",
+    aliases: ["水城到水城庄园"], locations: ["水城", "水庄"], rewards: [], summary: "前往水庄（34,35），可从途中接续。" },
+  { id: "wind-copper", title: "风城到铜矿地点", action: "运行风城到铜矿地点", name: "风城到铜矿地点", category: "伊甸",
+    aliases: ["风城打铜地点"], locations: ["风城", "铜矿地点"], rewards: [], summary: "前往旧脚本标注的铜矿地点（23,208），可从途中接续。" },
+  { id: "earth-thunder", title: "地庄到雷区二楼", action: "运行地庄到雷区二楼", name: "地庄到雷区二楼", category: "伊甸",
+    aliases: ["地庄到雷区2楼"], locations: ["地庄", "雷区二楼"], rewards: [], summary: "前往雷区二楼（10,20），可从途中接续。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -373,7 +386,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         return {
           view() { solo(); return port.view(); },
           walk(x: number, y: number, direct?: boolean) { solo(); return port.walk(x, y, direct); },
-          say(text: string) { solo(); return port.say?.(text) ?? false; },
+          say(text: string, color?: number) { solo(); return port.say?.(text, color) ?? false; },
           interact(x: number, y: number) { solo(); return port.interact(x, y); },
           reply(window: Parameters<QuestPort["reply"]>[0], button: number, data: string) { solo(); return port.reply(window, button, data); },
           stop() { port.stop(); },

@@ -26,6 +26,7 @@ const CASES = {
   'pet-batch': { floor: 1400, x: 70, y: 92, kind: 'pet-batch', relogFloor: 1400 },
   'turn-assa': { floor: 1400, x: 70, y: 92, kind: 'turn-assa' },
   'moveitem-assa': { floor: 1400, x: 70, y: 92, kind: 'moveitem-assa', relogFloor: 1400 },
+  'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
@@ -58,12 +59,17 @@ const CASES = {
   'samgir-white-wolf': { title: '运行去白狼勇士公会', alias: '白狼就职地点', floor: 1000, x: 87, y: 100, kind: 'travel', end: {floor:8216,x:27,y:23}, expected: '已到达白狼勇士公会（27,23）', minMoves: 120, floorSequence: [1000,100,8216], entry: {candidate:0, goal:{floor:1000,x:87,y:99}} },
   'wind-manor': { title: '运行风城到风城庄园', alias: '风城到风庄', floor: 7407, x: 27, y: 7, kind: 'travel', end: {floor:9030,x:84,y:18}, expected: '已到达风城庄园（84,18）', minMoves: 240, floorSequence: [7407,7400,704,9030], entry: {candidate:0, goal:{floor:7407,x:27,y:6}} },
   'sig-eden': { title: '运行席格回伊甸园', alias: '席格回城', floor: 60044, x: 2, y: 6, kind: 'travel', end: {floor:7000,x:21,y:65}, expected: '已到达伊甸园（21,65）', minMoves: 130, floorSequence: [60044,60043,60042,60041,60040,7000], entry: {candidate:0, goal:{floor:60044,x:3,y:6}} },
+  'jaja-manor': { title: '运行加加村到加加庄', alias: '加加到加加庄', floor: 3000, x: 88, y: 99, kind: 'travel', end: {floor:3030,x:61,y:42}, expected: '已到达加加庄（61,42）', minMoves: 2, floorSequence: [3000,200,3030], entry: {candidate:0, goal:{floor:3000,x:88,y:98}} },
+  'water-manor': { title: '运行水城到水庄', alias: '水城到水城庄园', floor: 7200, x: 40, y: 34, kind: 'travel', end: {floor:7030,x:34,y:35}, expected: '已到达水庄（34,35）', minMoves: 2, floorSequence: [7200,702,7030], entry: {candidate:0, goal:{floor:7200,x:40,y:33}} },
+  'wind-copper': { title: '运行风城到铜矿地点', alias: '风城打铜地点', floor: 7407, x: 23, y: 8, kind: 'travel', end: {floor:705,x:23,y:208}, expected: '已到达风城铜矿地点（23,208）', minMoves: 2, floorSequence: [7407,7400,704,705], entry: {candidate:0, goal:{floor:7407,x:23,y:7}} },
+  'earth-thunder': { title: '运行地庄到雷区二楼', alias: '地庄到雷区2楼', floor: 6030, x: 52, y: 9, kind: 'travel', end: {floor:60050,x:10,y:20}, expected: '已到达雷区二楼（10,20）', minMoves: 2, floorSequence: [6030,708,60049,60050], entry: {candidate:0, goal:{floor:6030,x:52,y:8}} },
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
 const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
-  'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
+  'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
 const stwBatchCase = 'stw-candidates';
+const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
 
 function parseArgs(args) {
   const options = {};
@@ -245,6 +251,22 @@ async function executeCompiledArchive(page, program) {
     await runQuestSteps(program.steps, openQuestPort(false), AbortSignal.timeout(150000), index => visited.push(program.lines[index]), program.lines);
     return visited;
   }, program);
+}
+
+async function checkStwChatColor(page, trace) {
+  const {scanStwScript} = require('./stw-script.ts');
+  const {candidate} = scanStwScript('地图 1400\n对话 遗留脚本彩色发话 6\n对话 遗留脚本默认发话\n对话 遗留脚本白色发话 0\n结束');
+  assert.ok(candidate);
+  assert.deepEqual(await executeCompiledArchive(page, candidate), [1,2,3,4,5]);
+  const expected = [['遗留脚本彩色发话',6],['遗留脚本默认发话',4],['遗留脚本白色发话',0]];
+  for (const [text,color] of expected) {
+    const echo = await trace.evt('ChatMsg', m => m.channel === 'near' && m.text === text);
+    assert.equal(echo.color ?? 0,color,text);
+  }
+  assert.deepEqual(trace.sent.filter(m => m.t === 'Chat').map(m => [m.channel,m.text,m.color]),
+    expected.map(([text,color]) => ['near',text,color]));
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sa.settings')).chatColor),4);
+  return {sentColors:expected.map(([,color]) => color), defaultColor:4};
 }
 
 async function checkMarinasArchive(page, trace, knownProgram) {
@@ -567,7 +589,7 @@ async function checkCucumberJuice(page, trace, def) {
   const [output] = final.items;
   assert.equal(output.merged, true);
   await waitFor(() => pane.getByRole('button', {name:'停止任务'}).isDisabled(), 'one-click recipe finish');
-  const result = await pane.locator('p.assistant-tool-message[role=status]').textContent();
+  const result = await page.locator(questStatus).textContent();
   const prefix = output.id === 12871 ? '料理完成，获得' : [12141,12209].includes(output.id) ? '本次料理返还材料：' : '本次料理产出：';
   assert.equal(result, prefix + output.name);
   const purchases = trace.sent.filter(message => message.t === 'NpcWindowReply').map(message => message.data);
@@ -590,7 +612,7 @@ async function checkGeya(page, trace, def) {
   const pane = page.locator('#assistant-tasks');
   await pane.getByRole('searchbox',{name:'搜索任务'}).fill('哥亚山小猪传情');
   const launch = pane.getByRole('button',{name:def.title,exact:true});
-  const status = pane.locator('p.assistant-tool-message[role=status]');
+  const status = page.locator(questStatus);
   await launch.click();
   await waitForPreset(pane.getByRole('button',{name:'停止任务',exact:true}), status, '哥亚山小猪传情已完成，获得红玉的手环', 240000);
 
@@ -640,7 +662,7 @@ async function checkLumber(page, trace, def) {
   const pane = page.locator('#assistant-tasks');
   await pane.getByRole('searchbox',{name:'搜索任务'}).fill('杉之手环');
   const launch = pane.getByRole('button',{name:def.title,exact:true});
-  const status = pane.locator('p.assistant-tool-message[role=status]');
+  const status = page.locator(questStatus);
   await launch.click();
   const stop = pane.getByRole('button',{name:'停止任务',exact:true});
   await waitFor(() => stop.isEnabled(), 'lumber start', 10000);
@@ -679,7 +701,7 @@ async function checkFishing(page, trace, def) {
   const pane = page.locator('#assistant-tasks');
   await pane.getByRole('searchbox',{name:'搜索任务'}).fill('超级加克拉');
   const launch = pane.getByRole('button',{name:def.title,exact:true});
-  const status = pane.locator('p.assistant-tool-message[role=status]').last();
+  const status = page.locator(questStatus);
   const stop = pane.getByRole('button',{name:'停止任务',exact:true});
   await launch.click();
   await waitFor(() => stop.isEnabled(),'fishing start',10000);
@@ -717,7 +739,7 @@ async function beginBandit(page, def) {
   await pane.getByRole('searchbox',{name:'搜索任务'}).fill('萨顿家的秘药');
   const launch = pane.getByRole('button',{name:def.title,exact:true});
   const stop = pane.getByRole('button',{name:'停止任务',exact:true});
-  const status = pane.locator('p.assistant-tool-message[role=status]');
+  const status = page.locator(questStatus);
   await launch.click();
   return {launch,stop,status};
 }
@@ -751,7 +773,7 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, archiveStw, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, archiveStw, chatColor, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -802,6 +824,7 @@ async function runCase(id, opts) {
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     const gather = def.kind === 'lumber' || def.kind === 'fishing';
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
+    if (def.kind === 'chat-color-stw') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"chatColor":4}'));
     if (def.kind === 'fishing' || def.kind === 'bandit') await context.addInitScript(name => {
       localStorage.setItem(`sa.ai.${name}`, '{"v":2,"escape":false}');
     }, user.name);
@@ -827,6 +850,8 @@ async function runCase(id, opts) {
       page = await context.newPage(); trace = traceSocket(page, errors, port);
       await login(page, url, trace, def.relogFloor);
       assert.deepEqual(movedSlots(await trace.evt('Inventory')), movedItemResult);
+    } else if (def.kind === 'chat-color-stw') {
+      chatColor = await checkStwChatColor(page, trace);
     } else if (def.kind === 'shop-say') {
       shop = await checkShopSay(page, trace);
     } else if (def.kind === 'shop-buy' || def.kind === 'warp-item') {
@@ -973,7 +998,7 @@ async function runCase(id, opts) {
       await encounter.click();
     } else {
       await page.locator('#assistant-tab-tasks').click();
-      const stop = page.getByRole('button',{name:'停止任务',exact:true}), status = page.locator('#assistant-tasks p[role=status]').first();
+      const stop = page.getByRole('button',{name:'停止任务',exact:true}), status = page.locator(questStatus);
       if (def.alias) await page.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(def.alias);
       await page.getByRole('button',{name:def.title,exact:true}).click();
       if (def.kind === 'scenic' || def.kind === 'travel') {
@@ -1023,7 +1048,7 @@ async function runCase(id, opts) {
         page = again; trace = resumed;
         await login(again,url,resumed,def.resumeFloor); await resumed.evt('Inventory', m => m.items?.some(i => i.id === def.checkpoint));
         await again.locator('#assistant-tab-tasks').click(); await again.getByRole('button',{name:def.title,exact:true}).click();
-        await waitForPreset(again.getByRole('button',{name:'停止任务',exact:true}), again.locator('#assistant-tasks p[role=status]').first(), def.expected, 240000);
+        await waitForPreset(again.getByRole('button',{name:'停止任务',exact:true}), again.locator(questStatus), def.expected, 240000);
         await checkComplete(resumed,def);
         resumedMoves = resumed.sent.filter(m => m.t === 'Move').length;
         assert.equal(resumed.received.filter(m => m.t === 'NpcWindow' && m.text.includes('你能不能听听我的请求')).length,0);
@@ -1071,15 +1096,16 @@ async function runCase(id, opts) {
       ...(bandit ? {bandit} : {}),
       ...(inventoryMove ? {inventoryMove} : {}),
       ...(archiveStw ? {archiveStw} : {}),
+      ...(chatColor ? {chatColor} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
   } catch (error) {
     if (page && !page.isClosed()) {
-      const state = await page.evaluate(() => ({
+      const state = await page.evaluate(statusSelector => ({
         floor:window.sa?.field?.floor, x:window.sa?.field?.self?.x, y:window.sa?.field?.self?.y,
-        status:document.querySelector('#assistant-tasks p[role=status]')?.textContent,
-      })).catch(() => null);
+        status:document.querySelector(statusSelector)?.textContent,
+      }),questStatus).catch(() => null);
       writeFileSync(join(dir, 'diagnostic.json'), JSON.stringify({state, errors,
         sentTypes:trace?.sent.slice(-30).map(m => m.t), receivedTypes:trace?.received.slice(-30).map(m => m.t),
         recentMoves:trace?.sent.filter(m => m.t === 'Move').slice(-20).map(({x,y,dir}) => ({x,y,dir})),

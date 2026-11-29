@@ -489,3 +489,22 @@ func TestSTWNativeRouteWarps(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneratedTravelCheckpoints(t *testing.T) {
+	for id, points := range generatedTravelGoals {
+		for index, point := range points {
+			t.Run(fmt.Sprintf("%s_%d", id, index), func(t *testing.T) {
+				w, db, _ := setup(t)
+				c := newChar(t, db, "generatedroute", point.Floor, point.X, point.Y)
+				cl := &fakeClient{}
+				w.Enter(c, cl)
+				cl.take()
+				w.QuestRoute(int(c.ID), cl, 61, id)
+				result, ok := find[*proto.QuestRouteResult](cl.take())
+				if !ok || !result.OK || result.Candidate != index || len(result.Segments) != 0 {
+					t.Fatalf("expected checkpoint %v candidate %d: %+v", point, index, result)
+				}
+			})
+		}
+	}
+}

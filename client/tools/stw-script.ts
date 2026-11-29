@@ -31,8 +31,12 @@ function translate(command: string, args: string, labels: ReadonlyMap<string, st
       if (args === "快速战斗") return `set 快速战斗,${command === "设定" ? 1 : 0}`;
       break;
     case "对话":
-      // The optional trailing color belongs to the legacy client UI.
-      if (args && !/\s+\d+$/.test(args)) return `say ${args}`;
+      // A color is an optional final single digit, not a change to player settings.
+      // Do not silently swallow an accidentally concatenated movement command.
+      if (/\d(?:坐标|切换地图)\s+\d+\s+\d+/u.test(args)) break;
+      const colored = /^(.*?)[ \t]+([0-9])$/u.exec(args);
+      if (colored) return `say(${JSON.stringify(colored[1])},${colored[2]})`;
+      if (args && !/[ \t]+[+-]?\d+$/.test(args)) return `say ${args}`;
       break;
     case "标记":
     case "跳转": {
