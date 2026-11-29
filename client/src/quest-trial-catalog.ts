@@ -206865,6 +206865,1141 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-2c7afd3d79c7c47fdb8afc6b",
+    "title": "抓兰贝鲁斯（萨村）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/捉1.0时代宠物/抓兰贝鲁斯（萨村）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 1000,
+      "x": 85,
+      "y": 98
+    },
+    "floor": 1000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 1000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_2"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 89,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 65,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 93,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 631,
+        "y": 490,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 624,
+        "y": 489,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 620,
+        "y": 486,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 482,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 612,
+        "y": 478,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 608,
+        "y": 474,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 604,
+        "y": 470,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 465,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 595,
+        "y": 460,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 591,
+        "y": 455,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 587,
+        "y": 450,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 583,
+        "y": 445,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 579,
+        "y": 439,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 576,
+        "y": 433,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 573,
+        "y": 427,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 570,
+        "y": 421,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 567,
+        "y": 415,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 409,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 560,
+        "y": 405,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 555,
+        "y": 402,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 551,
+        "y": 397,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 547,
+        "y": 393,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 543,
+        "y": 388,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 539,
+        "y": 383,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 535,
+        "y": 379,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 531,
+        "y": 375,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 528,
+        "y": 370,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 365,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 522,
+        "y": 360,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 355,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 350,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 345,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 511,
+        "y": 340,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 335,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 331,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 499,
+        "y": 328,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 325,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 489,
+        "y": 322,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 486,
+        "y": 317,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 483,
+        "y": 312,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 307,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 475,
+        "y": 303,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 299,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 298,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwGuard",
+        "floor": 100,
+        "x": 472,
+        "y": 298
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 300
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 289,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 476,
+        "y": 285,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 480,
+        "y": 280,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 276,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 272,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 268,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 264,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 500,
+        "y": 260,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 256,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 252,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 248,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 244,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 239,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 234,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 524,
+        "y": 229,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 223,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 526,
+        "y": 217,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 526,
+        "y": 211,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 205,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 524,
+        "y": 199,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 523,
+        "y": 193,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 187,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 519,
+        "y": 181,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 175,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 169,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 163,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 158,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 154,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 500,
+        "y": 149,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 143,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 477,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 470,
+        "y": 136,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 464,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 458,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 452,
+        "y": 136,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 445,
+        "y": 137,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 440,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 436,
+        "y": 133,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 435,
+        "y": 129,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 439,
+        "y": 129,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 442,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 700
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 6
+      },
+      {
+        "kind": "say",
+        "text": "在卡坦有梦德"
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 41,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 47,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 53,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 57,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 22,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 16,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 48,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 37,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 11,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 18,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 26,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 29,
+        "y": 12,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 26,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 33,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 34,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_161"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_162"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166
+    ]
+  },
+  {
     "id": "trial-6f396bb7e33d75100c60502e",
     "title": "抓利则诺顿（加加）",
     "sourcePaths": [
@@ -212889,6 +214024,1548 @@ export const trialScripts: readonly QuestTrial[] = [
       124,
       125,
       126
+    ]
+  },
+  {
+    "id": "trial-86cccd9ef89830d1f266d14b",
+    "title": "抓卡克尔（加加）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/捉1.0时代宠物/抓卡克尔（加加）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 3000,
+      "x": 88,
+      "y": 96
+    },
+    "floor": 3000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 3000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_2"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 68,
+        "y": 114,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 200,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 565,
+        "y": 379,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 561,
+        "y": 382,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 558,
+        "y": 387,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 555,
+        "y": 391,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 552,
+        "y": 395,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 547,
+        "y": 397,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 543,
+        "y": 400,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 539,
+        "y": 403,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 534,
+        "y": 405,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 530,
+        "y": 408,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 408,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 406,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 403,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 514,
+        "y": 399,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 396,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 394,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 395,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 398,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 402,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 407,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 412,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 417,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 423,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 429,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 436,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 443,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 450,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 457,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 464,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 471,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 498,
+        "y": 478,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 483,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 486,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 490,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 493,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 480,
+        "y": 496,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 500,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 505,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 506,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwGuard",
+        "floor": 200,
+        "x": 479,
+        "y": 506
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 300
+      },
+      {
+        "kind": "walk",
+        "x": 481,
+        "y": 513,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 482,
+        "y": 519,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 525,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 530,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 490,
+        "y": 536,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 490,
+        "y": 543,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 548,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 552,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 557,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 561,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 566,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 570,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 576,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 582,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 589,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 523,
+        "y": 595,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 522,
+        "y": 601,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 608,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 520,
+        "y": 615,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 519,
+        "y": 622,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 520,
+        "y": 629,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 636,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 643,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 647,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 647,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 650,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 654,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 660,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 667,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 674,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 509,
+        "y": 680,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 687,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 693,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 699,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 505,
+        "y": 705,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 709,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 714,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 720,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 726,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 733,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 493,
+        "y": 740,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 493,
+        "y": 747,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 754,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 761,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 489,
+        "y": 767,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 483,
+        "y": 768,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 476,
+        "y": 769,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 468,
+        "y": 769,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 462,
+        "y": 768,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 457,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 450,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 443,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 437,
+        "y": 762,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 431,
+        "y": 760,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 426,
+        "y": 757,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 420,
+        "y": 758,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 417,
+        "y": 763,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 411,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 406,
+        "y": 763,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 401,
+        "y": 762,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 395,
+        "y": 763,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 390,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 384,
+        "y": 763,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 379,
+        "y": 766,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 378,
+        "y": 772,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 375,
+        "y": 776,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 372,
+        "y": 780,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 369,
+        "y": 784,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 366,
+        "y": 789,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 365,
+        "y": 795,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 364,
+        "y": 801,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 364,
+        "y": 807,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 362,
+        "y": 812,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 360,
+        "y": 817,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 357,
+        "y": 821,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 355,
+        "y": 827,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 353,
+        "y": 833,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 351,
+        "y": 839,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 352,
+        "y": 846,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 353,
+        "y": 853,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 350,
+        "y": 858,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 344,
+        "y": 860,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 338,
+        "y": 862,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 333,
+        "y": 865,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 329,
+        "y": 868,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 324,
+        "y": 871,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 320,
+        "y": 875,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 315,
+        "y": 878,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 309,
+        "y": 877,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 304,
+        "y": 874,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 299,
+        "y": 871,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 293,
+        "y": 869,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 286,
+        "y": 868,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 280,
+        "y": 869,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 275,
+        "y": 871,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 271,
+        "y": 875,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 266,
+        "y": 879,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 265,
+        "y": 885,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 264,
+        "y": 892,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 261,
+        "y": 897,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 255,
+        "y": 900,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 249,
+        "y": 901,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 245,
+        "y": 905,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 243,
+        "y": 911,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 243,
+        "y": 918,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 240,
+        "y": 923,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 236,
+        "y": 927,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 233,
+        "y": 932,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 230,
+        "y": 937,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 226,
+        "y": 941,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 222,
+        "y": 945,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 219,
+        "y": 949,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 215,
+        "y": 953,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 211,
+        "y": 956,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 206,
+        "y": 959,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 202,
+        "y": 963,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 198,
+        "y": 968,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 195,
+        "y": 972,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 191,
+        "y": 976,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 186,
+        "y": 979,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 181,
+        "y": 982,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 176,
+        "y": 984,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 171,
+        "y": 983,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 165,
+        "y": 983,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 159,
+        "y": 984,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 154,
+        "y": 987,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 149,
+        "y": 990,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 146,
+        "y": 989,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 142,
+        "y": 991,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 138,
+        "y": 988,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 133,
+        "y": 988,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 129,
+        "y": 991,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 125,
+        "y": 995,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 122,
+        "y": 999,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 118,
+        "y": 1003,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 114,
+        "y": 1007,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 111,
+        "y": 1011,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 110,
+        "y": 1017,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 1023,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 109,
+        "y": 1029,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 109,
+        "y": 1035,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 108,
+        "y": 1041,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 107,
+        "y": 1048,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 105,
+        "y": 1054,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 102,
+        "y": 1059,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 100,
+        "y": 1065,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 98,
+        "y": 1071,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 96,
+        "y": 1077,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 94,
+        "y": 1083,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 92,
+        "y": 1089,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 91,
+        "y": 1096,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 90,
+        "y": 1103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 1110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 89,
+        "y": 1116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 1122,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 86,
+        "y": 1127,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 84,
+        "y": 1133,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 83,
+        "y": 1139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 1140,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_218"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_219"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221
     ]
   },
   {
@@ -219524,6 +222201,854 @@ export const trialScripts: readonly QuestTrial[] = [
     ]
   },
   {
+    "id": "trial-5befe586d4bf0ed6c012d3f3",
+    "title": "抓姆伊（萨村）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/捉1.0时代宠物/抓姆伊（萨村）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 1000,
+      "x": 86,
+      "y": 98
+    },
+    "floor": 1000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 1000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 86,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_2"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 81,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 78,
+        "y": 91,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 73,
+        "y": 89,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 67,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 62,
+        "y": 93,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 58,
+        "y": 97,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 55,
+        "y": 107,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 112,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 51,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 631,
+        "y": 491,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 625,
+        "y": 490,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 620,
+        "y": 488,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 618,
+        "y": 483,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 615,
+        "y": 478,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 611,
+        "y": 474,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 607,
+        "y": 470,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 603,
+        "y": 466,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 461,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 595,
+        "y": 456,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 591,
+        "y": 451,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 587,
+        "y": 446,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 583,
+        "y": 441,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 579,
+        "y": 436,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 576,
+        "y": 431,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 573,
+        "y": 426,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 570,
+        "y": 421,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 566,
+        "y": 417,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 562,
+        "y": 413,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 559,
+        "y": 409,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 555,
+        "y": 405,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 553,
+        "y": 399,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 549,
+        "y": 395,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 545,
+        "y": 391,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 541,
+        "y": 387,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 538,
+        "y": 383,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 535,
+        "y": 379,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 532,
+        "y": 375,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 529,
+        "y": 371,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 526,
+        "y": 367,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 523,
+        "y": 363,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 519,
+        "y": 358,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 516,
+        "y": 353,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 513,
+        "y": 348,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 345,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 505,
+        "y": 340,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 502,
+        "y": 335,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 499,
+        "y": 330,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 325,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 320,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 316,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 487,
+        "y": 312,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 308,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 480,
+        "y": 303,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 301,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 298,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwGuard",
+        "floor": 100,
+        "x": 472,
+        "y": 298
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 300
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 290,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 476,
+        "y": 287,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 483,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 490,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 511,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 286,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 285,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 531,
+        "y": 283,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 537,
+        "y": 281,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 542,
+        "y": 279,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 547,
+        "y": 277,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 552,
+        "y": 275,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 557,
+        "y": 273,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 562,
+        "y": 271,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 567,
+        "y": 270,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 572,
+        "y": 268,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 577,
+        "y": 266,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 582,
+        "y": 264,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 587,
+        "y": 262,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 593,
+        "y": 260,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 258,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 605,
+        "y": 257,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 611,
+        "y": 255,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 617,
+        "y": 254,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 624,
+        "y": 253,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 631,
+        "y": 253,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 638,
+        "y": 253,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 643,
+        "y": 250,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 646,
+        "y": 246,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 650,
+        "y": 242,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 654,
+        "y": 238,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 658,
+        "y": 235,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 662,
+        "y": 233,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 665,
+        "y": 233,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 665,
+        "y": 235,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 666,
+        "y": 235,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 31401,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 4,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 12,
+        "y": 12,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 17,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 23,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 30,
+        "y": 26,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 35,
+        "y": 24,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 28,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 45,
+        "y": 30,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 46,
+        "y": 29,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_119"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_120"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123
+    ]
+  },
+  {
     "id": "trial-6e32e1ce0127a9d93173b56f",
     "title": "抓尼可斯（卡鲁村）",
     "sourcePaths": [
@@ -219838,6 +223363,890 @@ export const trialScripts: readonly QuestTrial[] = [
       44,
       45,
       46
+    ]
+  },
+  {
+    "id": "trial-80b3876acabe38cb69a52bb0",
+    "title": "抓巴克（加加）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/捉1.0时代宠物/抓巴克（加加）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 3000,
+      "x": 88,
+      "y": 96
+    },
+    "floor": 3000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 3000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 88,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_2"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 82,
+        "y": 96,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 79,
+        "y": 101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 106,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 72,
+        "y": 110,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 68,
+        "y": 114,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 118,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 200,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 565,
+        "y": 379,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 561,
+        "y": 382,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 558,
+        "y": 387,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 555,
+        "y": 391,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 552,
+        "y": 395,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 547,
+        "y": 397,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 543,
+        "y": 400,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 539,
+        "y": 403,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 534,
+        "y": 405,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 530,
+        "y": 408,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 408,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 406,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 403,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 514,
+        "y": 399,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 396,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 394,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 395,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 398,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 402,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 407,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 412,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 417,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 423,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 429,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 436,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 443,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 450,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 457,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 464,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 471,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 498,
+        "y": 478,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 483,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 486,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 490,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 493,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 480,
+        "y": 496,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 500,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 505,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 506,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwGuard",
+        "floor": 200,
+        "x": 479,
+        "y": 506
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 300
+      },
+      {
+        "kind": "walk",
+        "x": 481,
+        "y": 513,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 482,
+        "y": 519,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 525,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 530,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 490,
+        "y": 536,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 490,
+        "y": 543,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 548,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 552,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 557,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 561,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 566,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 570,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 576,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 582,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 589,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 523,
+        "y": 595,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 522,
+        "y": 601,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 608,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 520,
+        "y": 615,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 519,
+        "y": 622,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 520,
+        "y": 629,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 636,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 643,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 647,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 647,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 650,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 654,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 506,
+        "y": 660,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 667,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 674,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 509,
+        "y": 680,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 510,
+        "y": 687,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 693,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 507,
+        "y": 699,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 505,
+        "y": 705,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 501,
+        "y": 709,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 714,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 495,
+        "y": 720,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 726,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 733,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 493,
+        "y": 740,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 493,
+        "y": 747,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 754,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 761,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 489,
+        "y": 767,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 483,
+        "y": 768,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 476,
+        "y": 769,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 468,
+        "y": 769,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 462,
+        "y": 768,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 457,
+        "y": 764,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 451,
+        "y": 765,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 450,
+        "y": 771,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 452,
+        "y": 777,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 453,
+        "y": 783,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 790,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 797,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 804,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 811,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 454,
+        "y": 818,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 453,
+        "y": 824,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 452,
+        "y": 830,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 448,
+        "y": 833,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 446,
+        "y": 838,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 443,
+        "y": 839,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 440,
+        "y": 840,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_124"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_125"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127
     ]
   },
   {
@@ -223681,6 +228090,1412 @@ export const trialScripts: readonly QuestTrial[] = [
       125,
       126,
       127
+    ]
+  },
+  {
+    "id": "trial-bd74b025eccfaafe42190d2c",
+    "title": "抓柯洛加斯（萨村）",
+    "sourcePaths": [
+      "脚本/【捕捉脚本】/【捉宠】/捉1.0时代宠物/抓柯洛加斯（萨村）.sec"
+    ],
+    "group": "stw",
+    "start": {
+      "floor": 1000,
+      "x": 85,
+      "y": 98
+    },
+    "floor": 1000,
+    "steps": [
+      {
+        "kind": "waitmap",
+        "floor": 1000,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 85,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_2"
+      },
+      {
+        "kind": "say",
+        "text": "石器就是我的家，大家都要爱护她",
+        "color": 6
+      },
+      {
+        "kind": "stwAutoEscape",
+        "enabled": true
+      },
+      {
+        "kind": "walk",
+        "x": 80,
+        "y": 94,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 76,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 70,
+        "y": 89,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 65,
+        "y": 90,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 61,
+        "y": 93,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 59,
+        "y": 98,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 57,
+        "y": 103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 56,
+        "y": 109,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 113,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 52,
+        "y": 116,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 50,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 117,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 100,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 631,
+        "y": 490,
+        "timeout": 180000
+      },
+      {
+        "kind": "stwClearChat"
+      },
+      {
+        "kind": "walk",
+        "x": 624,
+        "y": 489,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 620,
+        "y": 486,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 616,
+        "y": 482,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 612,
+        "y": 478,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 608,
+        "y": 474,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 604,
+        "y": 470,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 599,
+        "y": 465,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 595,
+        "y": 460,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 591,
+        "y": 455,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 587,
+        "y": 450,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 583,
+        "y": 445,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 579,
+        "y": 439,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 576,
+        "y": 433,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 573,
+        "y": 427,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 570,
+        "y": 421,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 567,
+        "y": 415,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 564,
+        "y": 409,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 560,
+        "y": 405,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 555,
+        "y": 402,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 551,
+        "y": 397,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 547,
+        "y": 393,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 543,
+        "y": 388,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 539,
+        "y": 383,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 535,
+        "y": 379,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 531,
+        "y": 375,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 528,
+        "y": 370,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 365,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 522,
+        "y": 360,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 355,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 350,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 345,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 511,
+        "y": 340,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 335,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 331,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 499,
+        "y": 328,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 494,
+        "y": 325,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 489,
+        "y": 322,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 486,
+        "y": 317,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 483,
+        "y": 312,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 479,
+        "y": 307,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 475,
+        "y": 303,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 299,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 298,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 500
+      },
+      {
+        "kind": "stwGuard",
+        "floor": 100,
+        "x": 472,
+        "y": 298
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 300
+      },
+      {
+        "kind": "walk",
+        "x": 472,
+        "y": 289,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 476,
+        "y": 285,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 480,
+        "y": 280,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 276,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 488,
+        "y": 272,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 492,
+        "y": 268,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 496,
+        "y": 264,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 500,
+        "y": 260,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 256,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 252,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 248,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 244,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 518,
+        "y": 239,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 234,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 524,
+        "y": 229,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 223,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 526,
+        "y": 217,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 526,
+        "y": 211,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 525,
+        "y": 205,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 524,
+        "y": 199,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 523,
+        "y": 193,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 521,
+        "y": 187,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 519,
+        "y": 181,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 517,
+        "y": 175,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 515,
+        "y": 169,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 512,
+        "y": 163,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 508,
+        "y": 158,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 504,
+        "y": 154,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 500,
+        "y": 149,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 497,
+        "y": 143,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 491,
+        "y": 141,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 484,
+        "y": 139,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 477,
+        "y": 138,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 470,
+        "y": 136,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 464,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 458,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 452,
+        "y": 136,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 445,
+        "y": 137,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 440,
+        "y": 135,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 436,
+        "y": 133,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 435,
+        "y": 129,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 439,
+        "y": 129,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 442,
+        "y": 127,
+        "timeout": 180000
+      },
+      {
+        "kind": "delay",
+        "milliseconds": 700
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 6
+      },
+      {
+        "kind": "say",
+        "text": "在卡坦有梦德"
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11101,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 41,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 47,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 33,
+        "y": 53,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 57,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 22,
+        "y": 60,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 16,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 59,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 56,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 48,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 3,
+        "y": 37,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 11,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 18,
+        "y": 32,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 26,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 14,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 29,
+        "y": 12,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 43,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 49,
+        "y": 8,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 54,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 60,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 63,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 64,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11102,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 7,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 13,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 5,
+        "y": 19,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 26,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 4,
+        "y": 33,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 6,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 35,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 21,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 28,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 35,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 35,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 25,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 18,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 11,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 45,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 44,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11103,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 36,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 31,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 25,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 8,
+        "y": 18,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 14,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 20,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 17,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 37,
+        "y": 15,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 38,
+        "y": 9,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 5,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 29,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 24,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 17,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 10,
+        "y": 6,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 4,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 3,
+        "timeout": 180000
+      },
+      {
+        "kind": "waitmap",
+        "floor": 11104,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 10,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 7,
+        "y": 16,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 9,
+        "y": 21,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 16,
+        "y": 21,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 19,
+        "y": 22,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 20,
+        "y": 29,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 26,
+        "y": 29,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 31,
+        "y": 30,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 32,
+        "y": 37,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 34,
+        "y": 42,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 39,
+        "y": 41,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 41,
+        "y": 42,
+        "timeout": 180000
+      },
+      {
+        "kind": "walk",
+        "x": 40,
+        "y": 43,
+        "timeout": 180000
+      },
+      {
+        "kind": "assaTurn",
+        "direction": 1
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_200"
+      },
+      {
+        "kind": "label",
+        "name": "trial_publicity_201"
+      },
+      {
+        "kind": "end"
+      }
+    ],
+    "lines": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207
     ]
   },
   {

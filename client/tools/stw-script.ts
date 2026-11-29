@@ -121,8 +121,22 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     if (/^切换地图[ \t]+\d+[ \t]+\d+$/u.test(normalized[before]?.trim() ?? "") &&
         /^坐标[ \t]+\d+[ \t]+\d+$/u.test(normalized[after]?.trim() ?? "")) joinedMaps.set(index, joined);
   }
+  // One capture-script family also lost the newline between a delay and the
+  // first waypoint after a battle guard. Only recognize it in that route
+  // shape, and only emit it if the guard itself is verified below.
+  const joinedGuardWalks = new Map<number, RegExpExecArray>();
+  for (const [index, line] of normalized.entries()) {
+    const joined = /^延迟[ \t]+(\d+)坐标[ \t]+(\d+)[ \t]+(\d+)[ \t]*$/u.exec(line.trim());
+    if (!joined || /[\p{Cc}\p{Cf}]/u.test(source[index].replaceAll("\t", ""))) continue;
+    let before = index - 1, after = index + 1;
+    while (before >= 0 && !normalized[before].trim()) before--;
+    while (after < normalized.length && !normalized[after].trim()) after++;
+    if (/^二步[ \t]+\d+[ \t]+\d+[ \t]+[^\s]+$/u.test(normalized[before]?.trim() ?? "") &&
+        /^坐标[ \t]+\d+[ \t]+\d+$/u.test(normalized[after]?.trim() ?? "")) joinedGuardWalks.set(index, joined);
+  }
   const commands = normalized.map((line, index) => /^([^\s]+)(?:[ \t]+(.*))?$/u.exec(
-    joinedMaps.has(index) ? `地图 ${joinedMaps.get(index)![1]}` : line.trim()));
+    joinedMaps.has(index) ? `地图 ${joinedMaps.get(index)![1]}` :
+    joinedGuardWalks.has(index) ? `坐标 ${joinedGuardWalks.get(index)![2]} ${joinedGuardWalks.get(index)![3]}` : line.trim()));
   const labels = new Map<string, string | null>();
   for (const [index, match] of commands.entries()) {
     if (match?.[1] !== "标记" || !match[2]) continue;
@@ -629,12 +643,15 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     try {
       if (!match || /[\p{Cc}\p{Cf}]/u.test(raw.replaceAll("\t", ""))) throw new Error("脚本行含有无效字符");
       if (blockedMineEntries.has(index)) throw new Error("此入口现通往 31205，通向原矿坑楼层的路线被走失的格鲁西斯阻挡");
+      const joinedGuardWalk = joinedGuardWalks.get(index);
+      if (joinedGuardWalk && !gateLines.get(prevNonblank(index))?.startsWith("stwguard(")) throw new Error("拼接坐标之前没有已验证的守卫动作");
       if (combinedLines.has(index)) return { line, source: raw, status: "supported", command };
       if (command === "切换地图") {
         const next = commands.slice(index + 1).find(candidate => candidate && candidate[1] !== "标记");
         if (next?.[1] !== "地图" || !/^\d+$/.test(next[2] ?? "")) throw new Error("切换地图后需要明确的下一张地图");
       }
       let content = gateLines.get(index) ?? fusedBranches.get(index) ?? translate(match[1], match[2] ?? "", labels);
+      if (joinedGuardWalk) content = `delay ${joinedGuardWalk[1]}\n${content}`;
       const joinedMap = joinedMaps.get(index);
       if (joinedMap) content += `\nfindpath(${joinedMap[2]},${joinedMap[3]})`;
       for (const translatedLine of content.split("\n")) validateQuestLineSyntax(translatedLine, {archiveStw:true});

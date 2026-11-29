@@ -77,6 +77,8 @@ const CASES = {
     battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
   'stw-kinzo-archive-dialog': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,archiveNearGuard:true,
     battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
+  'stw-ganzo-glued-delay': {floor:100,x:472,y:299,level:140,kind:'stw-guard-battle',relogFloor:100,archiveGluedGuard:true,
+    battleGuard:{npc:[472,297],end:[476,285],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-ganzo-deny': {floor:100,x:472,y:298,level:140,kind:'stw-guard-deny',
     battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-guard-ford': {floor:40,x:13,y:2,gold:1000,kind:'stw-guard',nativeEncounter:true,relogFloor:31301,guard:{npc:[13,1],direction:'北',pixel:[237,312],destination:{floor:31301,x:10,y:104},source:'奇努伊到福村.sec'}},
@@ -155,6 +157,8 @@ const CASES = {
   'cook-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:0, skill:1, skillId:201, source:'LL 1,2,1|5|9', materials:[[9,20665],[13,12185],[17,12209]]} },
   'merge-assa': { floor: 1400, x: 70, y: 92, kind: 'mix-assa', relogFloor: 1400, mix: {pet:1, skill:2, skillId:200, source:'LL 2,3,1|2', materials:[[9,11807],[10,11900]]} },
   'assistant-refine': {floor:1400,x:70,y:92,kind:'assistant-refine',mix:{pet:1,skill:2,skillId:202,materials:[[9,12000],[10,12001],[11,11900]]}},
+  'assistant-repair': {floor:1400,x:70,y:92,kind:'assistant-repair',mix:{pet:1,skill:2,skillId:540,materials:[[9,1],[10,11807],[11,11900],[12,1638]]}},
+  'assa-named-slot': {floor:1400,x:70,y:92,kind:'assa-named-slot',bag:[[9,12175,1],[10,12176,1]]},
   'stw-glued-map-coordinate': {floor:1300,x:25,y:61,kind:'stw-glued-map-coordinate'},
   'assa-convergent-offset': {floor:1006,x:15,y:22,kind:'assa-convergent-offset',bag:[[9,12000,1],[10,12001,1],[11,11900,1],[12,11807,1]]},
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
@@ -1044,6 +1048,16 @@ async function checkBattleGuard(page, trace, def, opts) {
     assert.ok(compiled.candidate,JSON.stringify(compiled.lines.filter(line=>line.status==='blocked')));
     assert.deepEqual(await executeCompiledArchive(page,compiled.candidate),compiled.candidate.lines);
     archive={path:file.path,sha256:file.sha256,sourceLines:[62,72]};
+  } else if(def.archiveGluedGuard) {
+    const sha256='3b854ea9810818124326ee7d7bca3e9e8d7d59a669171c50c7eef481c1a2a4a0';
+    const file=opts.archive?.files.find(entry=>entry.group==='stw'&&entry.sha256===sha256);
+    assert.ok(file?.candidate,'Provide the new STW scan with --stw-report');
+    const selected=file.candidate.lines.flatMap((line,index)=>line>=64&&line<=68?[index]:[]);
+    const program={steps:[...selected.map(index=>file.candidate.steps[index]),{kind:'end'}],lines:[...selected.map(index=>file.candidate.lines[index]),69]};
+    assert.deepEqual(program.lines,[64,65,66,67,67,68,69]);
+    assert.deepEqual(program.steps.filter((_,index)=>program.lines[index]===67).map(step=>step.kind),['delay','walk']);
+    assert.deepEqual(await executeCompiledArchive(page,program),program.lines);
+    archive={path:file.path,sha256,visited:program.lines};
   } else {
     const source=`stwguard(${def.floor},${def.x},${def.y})\nwalkpos ${npc[0]},${npc[1]}\nwalkpos ${end[0]},${end[1]}\nend`;
     assert.deepEqual(await executeFixtureScript(page,source),[1,2,3,4]);
@@ -1059,7 +1073,7 @@ async function checkBattleGuard(page, trace, def, opts) {
   assert.equal(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.id===guardId&&m.button===4).length,1);
   const moves=trace.sent.filter(m=>m.t==='Move');
   assert.ok(moves.some(m=>m.x===def.x&&m.y===def.y),'No ordinary step from guard approach');
-  if(def.archiveNearGuard) assert.ok(moves.length>=2,'No ordinary walking after the guard battle');
+  if(def.archiveNearGuard||def.archiveGluedGuard) assert.ok(moves.length>=2,'No ordinary walking after the guard battle');
   else assert.ok(moves.some(m=>m.x===npc[0]&&m.y===npc[1]),'No ordinary step across guard tile');
   assert.ok(!trace.sent.some(m=>m.t==='GmCommand'));
   assert.ok(!trace.received.some(m=>m.t==='PosCorrect'||m.t==='GmMenu'));
@@ -1910,6 +1924,12 @@ async function runCase(id, opts) {
         pets[pet].skills[skill] = skillId;
         const items = Array(54).fill(null);
         for (const [slot,id] of materials) items[slot] = {id,n:1};
+        if (def.kind === 'assistant-repair') {
+          pets.forEach(pet => { pet.skills[0] = 664; });
+          items[9].dur = 100000;
+          items[9].crush = 1;
+          items[10].n = 2;
+        }
         itemSql = ",items='" + JSON.stringify(items) + "'";
       }
       petSql = `,pets='${JSON.stringify({pets,battle:0,standby:2,ride:-1})}'`;
@@ -2016,6 +2036,43 @@ async function runCase(id, opts) {
       assert.deepEqual(visitedWith12,[1,5,6,7]);
       assert.ok(!trace.sent.some(m=>m.t==='NpcWindowReply'||m.t==='PetSkillUse'));
       npc = {source:original.path,sha256:original.sha256,visitedWith11,visitedWith12};
+    } else if (def.kind === 'assa-named-slot') {
+      const original=opts.archive?.files.find(f=>f.group==='assa'&&f.path.endsWith('/杰哥英雄祝福自动料理.txt'));
+      assert.equal(original?.sha256,'80e39dd98521609fd410f99d4485ff00e8af1d082de90e0bd5b90243fd023555');
+      const opening=[...original.lines.filter(l=>l.line>=5&&l.line<=10).map(l=>l.source),'end'].join('\n');
+      const absent=[original.lines.find(l=>l.line===43).source,'end','label 合成完毕','end'].join('\n');
+      const run=source=>executeFixtureScript(page,source,{archiveAssa:true});
+      assert.deepEqual(await run(opening),[1,4,7]);
+      assert.deepEqual(await run(absent),[1,2]);
+      await page.evaluate(()=>window.sa.app.net.send({t:'ItemMove',from:9,to:24}));
+      await trace.evt('Inventory',m=>m.items?.some(i=>i.slot===24&&i.id===12175));
+      assert.deepEqual(await run(opening),[1,2,3]);
+      assert.deepEqual(await run(absent),[1,3,4]);
+      npc={source:original.path,sha256:original.sha256,matchedItem:12175,emptySlotMismatch:true};
+    } else if (def.kind === 'assistant-repair') {
+      const tab = page.locator('#assistant-tab-items');
+      await (await tab.count() ? tab : page.locator('#assistant-tab-character')).click();
+      const card = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'宠物修复',exact:true})});
+      await card.getByLabel('待修装备').selectOption('9');
+      assert.deepEqual(await card.getByLabel('修复宠物').locator('option').evaluateAll(rows=>rows.map(row=>row.value)),['1']);
+      assert.match(await card.getByLabel('待修装备').locator('option[value="9"]').textContent(),/耐久 50%/);
+      const materials = card.getByLabel('修复材料');
+      const choices = await materials.locator('option').evaluateAll(options=>options.map(option=>option.value));
+      assert.deepEqual(choices.filter(Boolean),['10','12']);
+      await materials.selectOption('10');
+      await card.getByText(/消耗整格材料.*2/).waitFor();
+      assert.ok(!trace.sent.some(m=>m.t==='PetSkillUse'));
+      await card.getByRole('button',{name:'消耗材料并修复',exact:true}).click();
+      await card.getByRole('status').filter({hasText:'耐久已恢复到 100%'}).waitFor();
+      const requests = trace.sent.filter(m=>m.t==='PetSkillUse');
+      assert.deepEqual(requests.map(m=>[m.pet,m.skill,m.data]),[[1,2,'9|10']]);
+      const after = await trace.evt('Inventory',m=>m.items?.some(i=>i.slot===9&&i.id===1&&i.repair?.durability===200000));
+      assert.deepEqual(after.items.map(i=>[i.slot,i.id]),[[9,1],[11,11900],[12,1638]]);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.floor);
+      const saved = await trace.evt('Inventory');
+      assert.deepEqual(saved.items?.map(i=>[i.slot,i.id,i.repair?.durability]),after.items.map(i=>[i.slot,i.id,i.repair?.durability]));
+      npc = {repaired:1,material:11807,consumedPile:2,kept:[11900,1638],durability:200000,verifiedRelog:true};
     } else if (def.kind === 'assistant-refine') {
       const tab = page.locator('#assistant-tab-items');
       await (await tab.count() ? tab : page.locator('#assistant-tab-character')).click();

@@ -63,3 +63,23 @@ test('guard conversion rejects wrong floor, approach, direction, destination and
     const r=scanStwScript(a.join('\n'));assert.equal(r.lines[7].status,'blocked',a.join('|'));
   }
 });
+
+test('a lost newline after a guard preserves the delay and walk on the original line', () => {
+  const source = '地图 100\n坐标 472 298\n延迟 500\n二步 472 298 北\n延迟 300坐标 472 289\n坐标 476 285\n结束';
+  const r = scanStwScript(source);
+  assert.ok(r.candidate, JSON.stringify(r.lines));
+  assert.deepEqual(r.candidate.steps.map(s => s.kind), ['waitmap','walk','delay','stwGuard','delay','walk','walk','end']);
+  assert.deepEqual(r.candidate.lines, [1,2,3,4,5,5,6,7]);
+  assert.deepEqual(r.candidate.steps.slice(4,6), scanStwScript('延迟 300\n坐标 472 289\n结束').candidate?.steps.slice(0,2));
+});
+
+test('lost-newline recovery does not admit unverified guards or ambiguous input', () => {
+  for (const joined of ['延迟 300坐标 472 300', '延迟 300坐标 472', '延迟 300坐标 472 289 extra', '延迟 300坐标 472 289坐标 1 2']) {
+    const r = scanStwScript(`地图 100\n坐标 472 298\n二步 472 298 北\n${joined}\n坐标 476 285\n结束`);
+    assert.equal(r.candidate, undefined, joined);
+  }
+  for (const source of [
+    '地图 100\n坐标 472 298\n延迟 300坐标 472 289\n坐标 476 285\n结束',
+    '地图 100\n坐标 472 298\n二步 472 298 北\n延迟 300坐标 472 289\n错误跳转 other\n标记 other\n结束',
+  ]) assert.equal(scanStwScript(source).candidate, undefined, source);
+});

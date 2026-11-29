@@ -118,33 +118,42 @@ type BattleFighter struct {
 	FallSprite int    `json:"fallSprite,omitempty"`
 }
 
+type ItemRepair struct {
+	Durability int      `json:"durability,omitempty"`
+	Maximum    int      `json:"maximum,omitempty"`
+	Parts      []string `json:"parts,omitempty"`
+	Material   string   `json:"material,omitempty"`
+	Universal  bool     `json:"universal,omitempty"`
+}
+
 type InvItem struct {
-	Slot        int    `json:"slot,omitempty"`
-	ID          int    `json:"id,omitempty"`
-	Name        string `json:"name,omitempty"`
-	Image       int    `json:"image,omitempty"`
-	Memo        string `json:"memo,omitempty"`
-	Level       int    `json:"level,omitempty"`
-	Pile        int    `json:"pile,omitempty"`
-	Type        int    `json:"type,omitempty"`
-	Field       int    `json:"field,omitempty"`
-	Target      int    `json:"target,omitempty"`
-	Usable      bool   `json:"usable,omitempty"`
-	Equip       int    `json:"equip,omitempty"`
-	Params      string `json:"params,omitempty"`
-	Damage      string `json:"damage,omitempty"`
-	Magic       string `json:"magic,omitempty"`
-	MagicMemo   string `json:"magicMemo,omitempty"`
-	MagicMp     int    `json:"magicMp,omitempty"`
-	MagicField  int    `json:"magicField,omitempty"`
-	MagicTarget int    `json:"magicTarget,omitempty"`
-	MagicDead   bool   `json:"magicDead,omitempty"`
-	MagicFunc   string `json:"magicFunc,omitempty"`
-	MagicOption string `json:"magicOption,omitempty"`
-	Flags       int    `json:"flags,omitempty"`
-	Alch        string `json:"alch,omitempty"`
-	Merged      bool   `json:"merged,omitempty"`
-	Jigsaw      string `json:"jigsaw,omitempty"`
+	Slot        int         `json:"slot,omitempty"`
+	ID          int         `json:"id,omitempty"`
+	Name        string      `json:"name,omitempty"`
+	Image       int         `json:"image,omitempty"`
+	Memo        string      `json:"memo,omitempty"`
+	Level       int         `json:"level,omitempty"`
+	Pile        int         `json:"pile,omitempty"`
+	Type        int         `json:"type,omitempty"`
+	Field       int         `json:"field,omitempty"`
+	Target      int         `json:"target,omitempty"`
+	Usable      bool        `json:"usable,omitempty"`
+	Equip       int         `json:"equip,omitempty"`
+	Params      string      `json:"params,omitempty"`
+	Damage      string      `json:"damage,omitempty"`
+	Magic       string      `json:"magic,omitempty"`
+	MagicMemo   string      `json:"magicMemo,omitempty"`
+	MagicMp     int         `json:"magicMp,omitempty"`
+	MagicField  int         `json:"magicField,omitempty"`
+	MagicTarget int         `json:"magicTarget,omitempty"`
+	MagicDead   bool        `json:"magicDead,omitempty"`
+	MagicFunc   string      `json:"magicFunc,omitempty"`
+	MagicOption string      `json:"magicOption,omitempty"`
+	Flags       int         `json:"flags,omitempty"`
+	Alch        string      `json:"alch,omitempty"`
+	Merged      bool        `json:"merged,omitempty"`
+	Jigsaw      string      `json:"jigsaw,omitempty"`
+	Repair      *ItemRepair `json:"repair,omitempty"`
 }
 
 type BattleEvent struct {

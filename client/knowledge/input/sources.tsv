@@ -594,3 +594,10 @@ STW 历史情报	STW 8.0 审判与恒冰素材摘记	repo:/client/knowledge/inpu
 本服数据	庄董对话和随机奖励	repo:/gamedata/npc/eden3/gan/wuwan	guide-refining-ice-crystal	needs-check	任务条件、交宠和随机奖励为配置，未端到端验证。
 本服数据	庄董地点配置	repo:/gamedata/npc/eden3/gan/gan.create	guide-refining-ice-crystal	needs-check	NPC 位置为配置，入口和交付尚未端到端验证。
 本服浏览器抽查	宠物精炼材料与重登	repo:/client/tools/quest-e2e.cjs	guide-v80-refining-materials	ready	独立普通角色核对原生精炼、返还和未选中的材料。
+本服配置	修复实例装备与素材	repo:/gamedata/item/itemset6.txt	guide-repair-axe-materials,guide-repair-armour-materials,guide-repair-amulet-materials	needs-check	静态成分与耐久；取得和修复尚未端到端验证。
+本服实现	修复匹配和材料消耗	repo:/server/internal/world/merge.go	guide-repair-axe-materials,guide-repair-armour-materials,guide-repair-amulet-materials	ready	按第一成分名称匹配装备成分，成功清除材料格。
+本服配置	萨姆吉尔素材屋位置	repo:/gamedata/npc/genout/shop_m.create	guide-repair-axe-materials,guide-repair-armour-materials,guide-repair-amulet-materials	needs-check	静态 NPC 坐标，购买尚未端到端验证。
+本服配置	萨村素材屋石、木与骨清单	repo:/gamedata/npc/genout/ss_1009_27_17	guide-repair-axe-materials,guide-repair-armour-materials,guide-repair-amulet-materials	needs-check	静态商品清单。
+本服配置	萨村素材屋牙、皮与线清单	repo:/gamedata/npc/genout/ss_1009_27_24	guide-repair-armour-materials,guide-repair-amulet-materials	needs-check	静态商品清单。
+本服配置	萨村素材屋贝壳与叶清单	repo:/gamedata/npc/genout/ss_1009_27_28	guide-repair-amulet-materials	needs-check	静态商品清单。
+本服浏览器抽查	宠物修复筛选、材料与存档	repo:/client/tools/quest-e2e.cjs	guide-pet-item-repair	ready	隔离普通角色核对两件堆叠材料消耗、耐久和重登。

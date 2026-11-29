@@ -6,6 +6,7 @@ import { mountAssistantKnowledge } from "./assistant-knowledge.ts";
 import { mountAssistantAutoStats } from "./assistant-auto-stats.ts";
 import { mountAssistantLootSale } from "./assistant-loot-sale.ts";
 import { mountAssistantRefine } from "./assistant-refine.ts";
+import { mountAssistantRepair } from "./assistant-repair.ts";
 import { mountAssistantRoleRefresh } from "./assistant-role-refresh.ts";
 import { mountAssistantRoutes } from "./assistant-routes.ts";
 import { resolveRuntimeURLs } from "./runtime-urls.ts";
@@ -1599,7 +1600,7 @@ async function requestRoute(quest: string, port: QuestPort, signal: AbortSignal,
 const questPanel = mountQuestPanel(assistant.panes.tasks, {
   open: (friendship, bandit) => {
     if (mapRoutes.running) throw new Error("请先停止地图寻路");
-    if (refine.running) throw new Error("请先等待宠物精炼结果");
+    if (refine.running || repair.running) throw new Error("请先等待宠物操作结果");
     return openQuestPort(friendship, { bandit });
   },
   openGuide: id => {
@@ -1666,7 +1667,7 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
   async go(target, signal, progress) {
     if (questPanel.companionSnapshot().running) throw new Error("请先停止正在运行的任务");
     if (lootSale.running) throw new Error("请等待批量出售完成");
-    if (refine.running) throw new Error("请先等待宠物精炼结果");
+    if (refine.running || repair.running) throw new Error("请先等待宠物操作结果");
     const port = openQuestPort(false);
     const atTarget = (point: RoutePoint) => point.floor === target.floor && point.x === target.x && point.y === target.y;
     await retryQuestRouteAfterBattle(async () => {
@@ -1682,22 +1683,37 @@ const mapRoutes = mountAssistantRoutes(assistant.panes.character, {
     }, port, signal, () => progress("战斗中，战斗结束后重新规划路线…"));
   },
 });
-const refine = mountAssistantRefine(document.getElementById("assistant-items") ?? assistant.panes.character, {
-  view() {
-    if (!app.net || !field?.self || !inventoryReady || !pets || !(screen instanceof FieldScreen || battle)) return null;
-    return {
-      net: app.net, role: field.self.id, inventory, pets,
-      available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower && !field.locked
-        && !field.questMoving(performance.now()) && questReady && !mapRoutes.running && !questPanel.companionSnapshot().running,
-    };
-  },
+function readAssistantPetCraft() {
+  if (!app.net || !field?.self || !inventoryReady || !pets || !(screen instanceof FieldScreen || battle)) return null;
+  return {
+    net: app.net, role: field.self.id, inventory, pets,
+    available: screen instanceof FieldScreen && screen.canUseAssistantControls() && !field.follower && !field.locked
+      && !field.questMoving(performance.now()) && questReady && !mapRoutes.running && !questPanel.companionSnapshot().running,
+  };
+}
+async function runAssistantPetSkill(before: NonNullable<ReturnType<typeof readAssistantPetCraft>>, pet: number, skill: number,
+    slots: number[], signal: AbortSignal) {
+  if (app.net !== before.net || field?.self?.id !== before.role || inventory !== before.inventory || pets !== before.pets) {
+    throw new Error("宠物或背包已变化，请重新选择材料");
+  }
+  const port = openQuestPort(false, {manageMovement:false});
+  return port.mix!(before.inventory, before.pets, pet, skill, slots, signal);
+}
+const craftPanel = document.getElementById("assistant-items") ?? assistant.panes.character;
+const refine = mountAssistantRefine(craftPanel, {
+  view: readAssistantPetCraft,
   async run(before, pet, skill, slots, signal) {
-    if (app.net !== before.net || field?.self?.id !== before.role || inventory !== before.inventory || pets !== before.pets) {
-      throw new Error("宠物或背包已变化，请重新选择材料");
-    }
-    const port = openQuestPort(false, {manageMovement:false});
-    const response = await port.mix!(before.inventory,before.pets,pet,skill,slots,signal);
+    const response = await runAssistantPetSkill(before, pet, skill, slots, signal);
     return response.result.ok ? confirmedMixProduct(before.inventory,response.inventory,slots) : undefined;
+  },
+});
+const repair = mountAssistantRepair(craftPanel, {
+  view: readAssistantPetCraft,
+  async run(before, pet, skill, target, material, signal) {
+    const response = await runAssistantPetSkill(before, pet, skill, [target.slot, material.slot], signal);
+    const repaired = response.inventory.items.find(item => item.slot === target.slot && item.id === target.id)?.repair;
+    return response.result.ok && !!repaired && repaired.maximum === target.repair?.maximum && repaired.durability === repaired.maximum &&
+      !response.inventory.items.some(item => item.slot === material.slot);
   },
 });
 const roleRefresh = mountAssistantRoleRefresh(assistant.panes.character, () => {
@@ -1764,6 +1780,7 @@ function updateAssistant() {
   lootSale.refresh();
   mapRoutes.refresh();
   refine.refresh();
+  repair.refresh();
   roleRefresh.refresh();
   autoStats.refresh();
 }

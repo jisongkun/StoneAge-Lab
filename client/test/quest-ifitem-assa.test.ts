@@ -48,7 +48,20 @@ test('ifitem requires inventory and obeys label and relative branch safety', asy
 });
 
 test('ifitem rejects unevidenced or ambiguous operand forms', () => {
-  for (const text of ['ifitem ?,!=,贝壳,+1', 'ifitem *,=,贝壳,+1', 'ifitem 1,=,贝壳,+1', 'ifitem 1-15,=,贝壳,+1', 'ifitem ?,=,123,+1', 'ifitem ?,=,贝 壳,+1', 'ifitem ?,=,贝壳,1,+1', 'ifitem ?,=,"贝壳",+1', 'ifitem ?,=,$item,+1', 'ifitem ?,=,贝壳,+1 \' note', 'ifitem ?,=,,+1']) assert.throws(() => parseQuestProgram(`${text}\nend`), /第 1 行/, text);
+  for (const text of ['ifitem ?,!=,贝壳,+1', 'ifitem *,=,贝壳,+1', 'ifitem 1-15,=,贝壳,+1', 'ifitem ?,=,123,+1', 'ifitem ?,=,贝 壳,+1', 'ifitem ?,=,贝壳,1,+1', 'ifitem ?,=,"贝壳",+1', 'ifitem ?,=,$item,+1', 'ifitem ?,=,贝壳,+1 \' note', 'ifitem ?,=,,+1']) assert.throws(() => parseQuestProgram(`${text}\nend`), /第 1 行/, text);
+});
+
+test('numbered bag comparisons branch only on the chosen slot and match name or description', async () => {
+  const bag = inventory([item(9, '胡椒2'), item(10, '调料', '使用胡椒3'), item(23, '其他')]);
+  for (const source of ['ifitem 1,=,胡椒2,+2', 'ifitem 2,=,胡椒3,+2', 'ifitem 15,!=,胡椒2,+2', 'ifitem 3,!=,胡椒2,+2'])
+    assert.deepEqual(await run(`${source}\nend\nend`, bag), [0, 2], source);
+  for (const source of ['ifitem 1,!=,胡椒2,+2', 'ifitem 2,=,胡椒2,+2', 'ifitem 3,=,胡椒2,+2', 'ifitem 15,=,胡椒2,+2'])
+    assert.deepEqual(await run(`${source}\nend\nend`, bag), [0, 1], source);
+  assert.deepEqual(await run('ifitem 1,!=,胡椒2,合成完毕\nend\nlabel 合成完毕\nend', inventory([])), [0, 2, 3]);
+  assert.deepEqual(await run('ifitem 1,=,飞行至达那村,+2\nend\nend', inventory([item(9, '飛行至達那村')])), [0, 2]);
+  await assert.rejects(run('ifitem 1,=,胡椒2,+2\nend\nend', null), /背包/);
+  for (const source of ['ifitem 0,=,胡椒2,+1', 'ifitem 16,=,胡椒2,+1', 'ifitem 1-2,=,胡椒2,+1', 'ifitem 1,=,123,+1', 'ifitem 1,=,$item,+1'])
+    assert.throws(() => parseQuestProgram(`${source}\nend`), /第 1 行/, source);
 });
 
 test('ifitem handles omitted empty protocol fields when checking a bag entry', async () => {

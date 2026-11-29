@@ -205,6 +205,9 @@ func invItem(slot int, it *Item, def *data.ItemDef) proto.InvItem {
 	if len(def.Ings) == 1 {
 		x.Alch = def.Ings[0].Name
 	}
+	if slot >= data.EquipSlots {
+		x.Repair = repairItemInfo(def, it)
+	}
 	return x
 }
 

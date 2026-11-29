@@ -18,8 +18,8 @@ test('ASSA first slot empty branch uses the inventory state, including omitted e
   assert.deepEqual(await visited([{slot:10,name:'道具'}]), [1,2,4]);
 });
 
-test('ASSA slot conditions reject unverified literals and invalid targets', () => {
-  for (const source of ['ifitem 1,=,贝壳,+1', 'ifitem 1,=,空位,+0', 'ifitem 1,=,空位,missing']) {
+test('ASSA empty-slot conditions reject invalid targets', () => {
+  for (const source of ['ifitem 1,=,空位,+0', 'ifitem 1,=,空位,missing']) {
     assert.throws(() => parseQuestProgram(source+'\nend'), /第 1 行/, source);
   }
 });

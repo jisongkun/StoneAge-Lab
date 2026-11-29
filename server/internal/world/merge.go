@@ -385,6 +385,29 @@ func fixableType(t int) bool {
 	return false
 }
 
+func repairItemInfo(def *data.ItemDef, item *Item) *proto.ItemRepair {
+	if fixableType(def.Type) {
+		if def.Durability < 500 {
+			return nil
+		}
+		info := &proto.ItemRepair{Durability: itemDur(def, item), Maximum: def.Durability}
+		for _, part := range def.Ings {
+			info.Parts = append(info.Parts, part.Name)
+		}
+		return info
+	}
+	if def.Type == data.ItemDish {
+		return nil
+	}
+	if def.Argument == "FIXITEMALL" {
+		return &proto.ItemRepair{Universal: true}
+	}
+	if len(def.Ings) > 0 {
+		return &proto.ItemRepair{Material: def.Ings[0].Name}
+	}
+	return nil
+}
+
 // petFixItem 是 PETSKILL_Fixitem + PETSKILL_ITEM_FixItem：一件武器或防具加一件材料（第一个成分要是装备的成分之一，
 // 或参数是 FIXITEMALL 的修复之石）；耐久不到 80%、最大耐久 500 以上才能修，修好后耐久补满、损坏等级归零，材料用掉。
 func (w *World) petFixItem(e *entity, slots []int) int {

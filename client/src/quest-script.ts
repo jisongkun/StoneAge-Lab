@@ -274,6 +274,14 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
     return emptySlot ? {kind: "stwItem", first: slot + 8, last: lastSlot + 8, expected: emptySlot[3] === "=", ...(emptySlot[2] === undefined ? {} : {all: true as const}), ...branch}
       : { kind: "ifitem", text: ifitem![1], ...branch };
   }
+  const itemSlot = /^ifitem[ \t]+(\d+)[ \t]*,[ \t]*(=|!=)[ \t]*,[ \t]*([^,\s]+)[ \t]*,[ \t]*([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*$/iu.exec(line.slice(pos));
+  if (itemSlot && isPlainAssaItemText(itemSlot[3])) {
+    const slot = Number(itemSlot[1]), target = itemSlot[4];
+    if (!Number.isSafeInteger(slot) || slot < 1 || slot > 15) fail("ifitem 需要 1 至 15 的背包格");
+    const branch = /^[+-]/.test(target) ? {offset: Number(target)} : {label: target};
+    if ("offset" in branch && (!Number.isSafeInteger(branch.offset) || branch.offset === 0)) fail("相对跳转需要非零且有效的偏移量");
+    return {kind: "stwItem", first: slot + 8, last: slot + 8, expected: itemSlot[2] === "=", text: itemSlot[3], ...branch};
+  }
   const condition = /^(ifmap|ifpos)[ \t]+(\d+)[ \t]*,[ \t]*(?:(\d+)[ \t]*,[ \t]*)?([+-]\d+|[\p{L}_][\p{L}\p{N}_]{0,63})[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (condition) {
     const kind = condition[1].toLowerCase(), first = Number(condition[2]), second = condition[3] === undefined ? undefined : Number(condition[3]);
