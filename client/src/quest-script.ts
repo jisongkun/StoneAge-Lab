@@ -13,6 +13,7 @@ export type QuestStep =
   | { kind: "assaTurn"; direction: number; x?: number; y?: number }
   | { kind: "assaNearPos" }
   | { kind: "assaQuickBattle"; enabled: boolean }
+  | { kind: "assaAutoCapture"; enabled: boolean }
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwWarp"; floor: number; x: number; y: number }
@@ -178,6 +179,8 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   }
   const quickBattle = /^set[ \t]+快速[战戰][斗鬥][ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (quickBattle) return { kind: "assaQuickBattle", enabled: quickBattle[1] === "1" };
+  const autoCapture = archiveAssa && /^set[ \t]+自动捉宠[ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (autoCapture) return { kind: "assaAutoCapture", enabled: autoCapture[1] === "1" };
   const autoEscape = /^stwescape[ \t]+([01])[ \t]*$/i.exec(line.slice(pos));
   if (autoEscape) return { kind: "stwAutoEscape", enabled: autoEscape[1] === "1" };
   // Compatibility policy: task-local ordinary-encounter escape, not a saved AI preference.

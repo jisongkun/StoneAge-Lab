@@ -235,3 +235,49 @@ test('leading nearpos delay rejects interleaved actions and jumps to the setup p
   ];
   for (const [i,variant] of variants.entries()) assert.deepEqual(buildCatalog([{files:[file(`${i}.txt`,variant,'assa')]}],[warp]),[]);
 });
+
+test('nearpos anchors the first walking run when a retry delay precedes a unique native exit', () => {
+  const steps=[{kind:'say',text:'水城旅馆起动'}, {kind:'assaQuickBattle',enabled:true},
+    {kind:'stwAutoEscape',enabled:true},{kind:'assaNearPos'},
+    {kind:'walk',x:8,y:11,timeout:5000},{kind:'walk',x:16,y:35,timeout:5000},
+    {kind:'walk',x:16,y:37,timeout:5000},{kind:'delay',milliseconds:1000},
+    {kind:'waitmap',floor:7200,timeout:5000,onTimeout:5,relative:true},
+    {kind:'delay',milliseconds:1500},{kind:'walk',x:21,y:47,timeout:5000},{kind:'end'}];
+  const warp={Floor:7203,X:16,Y:37,ToFloor:7200,ToX:21,ToY:47,Free:'',Source:'test'};
+  const [entry]=buildCatalog([{files:[file('capture.txt',steps,'assa')]}],[warp]);
+  assert.deepEqual(entry.nearpos,{index:3,checkpoints:[
+    {floor:7203,x:8,y:11,index:4},{floor:7203,x:16,y:35,index:5},
+  ]});
+  assert.deepEqual(entry.steps,steps);
+  assert.match(render([entry]).go,/Floor: 7203, X: 16, Y: 35/);
+  for (const warps of [[],[{...warp,Free:'quest'}],[warp,{...warp,Floor:7204}],[warp,{...warp,ToFloor:7201}],[warp,{...warp,X:8,Y:11}]]) {
+    assert.deepEqual(buildCatalog([{files:[file('capture.txt',steps,'assa')]}],warps),[]);
+  }
+  for (const target of [undefined,3,7,9]) {
+    const variant=steps.map((step,i)=>i===8?{...step,onTimeout:target}:step);
+    assert.deepEqual(buildCatalog([{files:[file('capture.txt',variant,'assa')]}],[warp]),[]);
+  }
+  const nonrelative=steps.map((step,i)=>i===8?{kind:'waitmap',floor:7200,timeout:5000,onTimeout:5}:step);
+  assert.deepEqual(buildCatalog([{files:[file('capture.txt',nonrelative,'assa')]}],[warp]),[]);
+});
+
+test('nearpos permits a preserved inventory guard before the route without skipping it', () => {
+  const steps=[{kind:'stwNotice',text:'请准备羽毛'}, {kind:'pause'},
+    {kind:'ifitem',text:'飞行至玛',target:5,relative:true},{kind:'say',text:'请带羽毛'}, {kind:'end'},
+    {kind:'assaQuickBattle',enabled:true},{kind:'stwAutoEscape',enabled:true},{kind:'assaNearPos'},
+    {kind:'walk',x:63,y:48,timeout:5000},{kind:'walk',x:61,y:41,timeout:5000},
+    {kind:'walk',x:61,y:40,timeout:5000},{kind:'delay',milliseconds:1000},
+    {kind:'waitmap',floor:200,timeout:5000,onTimeout:9,relative:true},{kind:'end'}];
+  const warp={Floor:3400,X:61,Y:40,ToFloor:200,ToX:137,ToY:1005,Free:'',Source:'test'};
+  const [entry]=buildCatalog([{files:[file('guarded.txt',steps,'assa')]}],[warp]);
+  assert.deepEqual(entry.nearpos,{index:7,checkpoints:[
+    {floor:3400,x:63,y:48,index:8},{floor:3400,x:61,y:41,index:9},
+  ]});
+  assert.deepEqual(entry.steps,steps);
+  for (const variant of [
+    steps.map((s,i)=>i===2?{...s,target:8}:s),
+    steps.map((s,i)=>i===2?{...s,target:5,relative:undefined}:s),
+    steps.map((s,i)=>i===4?{kind:'walk',x:1,y:1,timeout:5000}:s),
+    steps.map((s,i)=>i===3?{kind:'assaBuy',index:1,quantity:1}:s),
+  ]) assert.deepEqual(buildCatalog([{files:[file('unsafe.txt',variant,'assa')]}],[warp]),[]);
+});

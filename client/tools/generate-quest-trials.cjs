@@ -39,9 +39,17 @@ function indexWarps(warps) {
 }
 function inferredFirstFloor(steps, index, warps) {
   const wait = steps.findIndex((step,i) => i > index && step.kind === 'waitmap');
-  if (wait <= index+1 || steps[wait-1].kind !== 'walk' ||
+  if (wait <= index+1) return null;
+  const delayedExit = steps[wait-1].kind === 'delay';
+  const warpIndex = wait - (delayedExit ? 2 : 1);
+  if (warpIndex <= index || steps[warpIndex].kind !== 'walk' ||
       steps.slice(index+1,wait).some(step => !['walk','delay','assaPrint','label'].includes(step.kind))) return null;
-  const last = steps[wait-1], map = steps[wait].floor;
+  // A delay after the exit belongs to the original retry sequence. Only infer
+  // checkpoints from an uninterrupted walk to that exit, and retain the retry.
+  if (delayedExit && (steps.slice(index+1,warpIndex).some(step => step.kind !== 'walk') ||
+      steps[wait].relative !== true || !Number.isInteger(steps[wait].onTimeout) ||
+      steps[wait].onTimeout <= index || steps[wait].onTimeout > warpIndex)) return null;
+  const last = steps[warpIndex], map = steps[wait].floor;
   if (![last.x,last.y,map].every(Number.isSafeInteger) || map < 1 || map > 65535) return null;
   const rows = warps.byPoint.get(`${last.x},${last.y}`) || [];
   const matchingOrigins = [...new Set(rows.filter(w => w.ToFloor === map).map(w => `${w.Floor},${w.X},${w.Y}`))];
@@ -50,8 +58,18 @@ function inferredFirstFloor(steps, index, warps) {
   if (matching.some(w => w.Free !== '') || new Set(matching.map(w => `${w.ToFloor},${w.ToX},${w.ToY}`)).size !== 1) return null;
   const floor = matching[0].Floor;
   if (floor < 1 || floor > 65535 || steps.slice(wait).some(step => step.kind === 'waitmap' && step.floor === floor) ||
-      steps.slice(index+1,wait-1).some(step => step.kind === 'walk' && warps.byOrigin.has(`${floor},${step.x},${step.y}`))) return null;
-  return {floor,warpIndex:wait-1};
+      steps.slice(index+1,warpIndex).some(step => step.kind === 'walk' && warps.byOrigin.has(`${floor},${step.x},${step.y}`))) return null;
+  return {floor,warpIndex,delayedExit};
+}
+function safeNearposPrefix(steps, index) {
+  if (steps.slice(0,index).every(step => nearposPrefix.has(step.kind))) return true;
+  // An inventory prerequisite may display a warning and stop, or jump over
+  // that warning into the normal setup. It must execute before nearpos.
+  const [notice,pause,guard,warning,stop] = steps;
+  return notice?.kind === 'stwNotice' && pause?.kind === 'pause' &&
+    guard?.kind === 'ifitem' && guard.relative === true && guard.target === 5 &&
+    warning?.kind === 'say' && stop?.kind === 'end' &&
+    steps.slice(5,index).every(step => nearposPrefix.has(step.kind));
 }
 // This is the one return item/map pairing evidenced by the Dana archive route.
 // Other items and destinations must not acquire a shortcut by resemblance.
@@ -94,11 +112,13 @@ function nearposCheckpoints(steps, warps) {
   const index = steps.findIndex(step => step.kind === 'assaNearPos');
   if (index < 0) return undefined;
   if (steps.slice(index+1).some(step => step.kind === 'assaNearPos')) return dualNearpos(steps,index,warps);
-  if (steps.slice(0,index).some(step => !nearposPrefix.has(step.kind)) ||
+  if (!safeNearposPrefix(steps,index) ||
       steps.slice(index+1).some(step => step.kind === 'assaNearPos' ||
         (Number.isInteger(step.target) && step.target <= index) ||
         (Number.isInteger(step.onTimeout) && step.onTimeout <= index))) return null;
   const first = inferredFirstFloor(steps,index,warps);
+  // Guarded prefixes are only admitted for the verified delayed-exit pattern.
+  if (steps.slice(0,index).some(step => !nearposPrefix.has(step.kind)) && !first?.delayedExit) return null;
   // Preserve the opening delay before resolving nearpos; only resume on the
   // first floor when its unique, unconditional exit proves that floor.
   if (steps[index+1]?.kind === 'delay') {

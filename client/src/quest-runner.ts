@@ -33,6 +33,7 @@ export interface QuestPort {
   interact(x: number, y: number): number | null;
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
+  setAutoCapture?(enabled: boolean): boolean;
   setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
   stwGuardActor?(target: StwBattleGuard): number | null | undefined;
   fightStwGuard?(target: StwBattleGuard, start: () => Promise<void>, signal: AbortSignal): Promise<void>;
@@ -279,6 +280,11 @@ export async function runQuestSteps(
           index = target - 1;
           break;
         }
+        case "assaAutoCapture":
+          await wait(() => idleForPet(view()) ? true : undefined, 5000, "角色还不能设置自动抓宠", signal);
+          signal.throwIfAborted();
+          if (typeof step.enabled !== "boolean" || !port.setAutoCapture?.(step.enabled)) throw new Error("当前角色无法设置自动抓宠");
+          break;
         case "stwAutoEscape":
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");
@@ -772,7 +778,14 @@ export async function runQuestSteps(
             break;
           }
           const next = visited.has(lookahead) && steps[lookahead]?.kind === "waitmap" ? steps[lookahead] : undefined;
-          const destination = next?.kind === "waitmap" ? next.floor : floor;
+          // The archive retry explicitly ties a delayed map check to this walk
+          // sequence. Keep its delay and retry in the original instruction order.
+          const delayedMap = steps[index + 1]?.kind === "delay" ? steps[index + 2] : undefined;
+          const retry = delayedMap?.kind === "waitmap" && delayedMap.relative && delayedMap.onTimeout;
+          const delayedDestination = delayedMap?.kind === "waitmap" && typeof retry === "number" &&
+            Number.isInteger(retry) && retry >= 0 && retry <= index &&
+            steps.slice(retry, index + 1).every(step => step.kind === "walk") ? delayedMap.floor : floor;
+          const destination = next?.kind === "waitmap" ? next.floor : delayedDestination;
           let requested = false;
           await wait(() => {
             const current = view();

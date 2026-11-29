@@ -304,6 +304,7 @@ const scenicScript = [
 
 export function questStepLabel(step: QuestStep): string {
   if (step.kind === "stwAutoEscape") return step.enabled ? "开启跑图自动逃跑" : "关闭跑图自动逃跑";
+  if (step.kind === "assaAutoCapture") return step.enabled ? "开启自动抓宠" : "关闭自动抓宠";
   const labels: Record<string, string> = { walk: "前往目标", waitmap: "确认地图", stwStart: "核对原档起点", stwWarpBranch: "换图或按原脚本重试", stwTileWarp: "通过同层传送点", dir: "与角色交互", waitdlg: "等待对话", button: "选择对话",
     delay: "等待", pause: "等待继续", stwNotice: "显示提示", assaPrint: "显示脚本文字", stwClearChat: "清屏", stwMapWait: "设置地图等待", stwRestBattlePet: "收回战宠", stwGuard: "挑战路口守卫", stwWarp: "通过传送守卫", stwBuy: "购买指定商品", stwCount: "检查道具数量",
     end: "结束脚本", label: "到达标签", goto: "跳转步骤", assaCall: "调用子程序", assaReturn: "返回调用位置",
@@ -438,7 +439,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   resultStatus.setAttribute("role", "status");
   const cards = taskDirectory.map((task, i) => {
     const wrapper = document.createElement("div");
-    const entry = card(task.title, task.summary, starts[i]);
+    const captureNote = "trial" in task && task.trial.steps.some(step => step.kind === "assaAutoCapture" && step.enabled)
+      ? " 开跑前请在战斗设置里选好捕捉目标。"
+      : "";
+    const entry = card(task.title, task.summary + captureNote, starts[i]);
     const guide = "trial" in task ? archiveGuide(task.trial) : presetGuide(task.id);
     if (guide && host.openGuide) entry.append(button("查看攻略", () => host.openGuide!(guide)));
     wrapper.append(entry);

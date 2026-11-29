@@ -94,10 +94,14 @@ export class AiWindow {
     return this.s.capture;
   }
 
-  toggleCapture(name = this.name) {
-    const enabled = this.captureEnabled(name);
-    this.s.capture = !enabled;
+  setCapture(name: string, enabled: boolean) {
+    if (this.captureEnabled(name) === enabled) return;
+    this.s.capture = enabled;
     this.save();
+  }
+
+  toggleCapture(name = this.name) {
+    this.setCapture(name, !this.captureEnabled(name));
   }
 
   frame(rects: [number, number, number, number][], esc: boolean) {

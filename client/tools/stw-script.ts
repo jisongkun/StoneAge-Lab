@@ -365,6 +365,20 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     combinedLines.add(dialog);
     gateLines.set(click, 'waitdlg("你是不是也想来这大捞一笔啊？",5000)\nbutton("YES")');
   }
+  // The two archived wind-city sheep routes explicitly confirm this same
+  // verified guard. Keep the original delay and let the NPC enforce level.
+  for (const [index, match] of commands.entries()) {
+    if (match?.[1] !== "对话" || match[2] !== "没100级进不去的哦") continue;
+    const turn = previousAction(index), position = previousAction(turn);
+    const dialog = nextAction(index), button = nextAction(dialog), destination = nextAction(button);
+    if (!isAction(position, "坐标", "309 93") || priorFloor(position) !== "704" ||
+        !isAction(turn, "人物方向", "东") || !isAction(dialog, "对话框", ",1") ||
+        !isAction(button, "点击按钮", "确定") || !isAction(destination, "地图", "7402") ||
+        flagBranchAfter(dialog) || flagBranchAfter(button) || flagBranchAfter(destination)) continue;
+    gateLines.set(index, 'waitmap(704,5000)\ndir(310,93)');
+    combinedLines.add(dialog);
+    gateLines.set(button, 'waitdlg("这里已变成很危险的地方，不过以你的能力，应该可以应付吧。",5000)\nbutton("YES")');
+  }
   // These old dialog/click sequences target fixed local WarpMan guards.
   // Require the whole original interaction and the verified success prompt;
   // the runtime checks a fresh window from the adjacent NPC before replying.

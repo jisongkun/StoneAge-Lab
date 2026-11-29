@@ -34,6 +34,19 @@ const ok = game();
 await runQuestSteps(steps, ok.port, ok.controller.signal);
 assert.deepEqual(ok.replies, [[30, 510, 4, ""], "stop"]);
 
+const capture = game();
+capture.port.setAutoCapture = enabled => { capture.replies.push(enabled); return true; };
+await runQuestSteps([
+  {kind: "assaAutoCapture", enabled: true},
+  {kind: "assaAutoCapture", enabled: true},
+  {kind: "assaAutoCapture", enabled: false},
+], capture.port, capture.controller.signal);
+assert.deepEqual(capture.replies, [true, true, false, "stop"]);
+
+const noCapture = game();
+await assert.rejects(runQuestSteps([{kind: "assaAutoCapture", enabled: true}], noCapture.port,
+  noCapture.controller.signal, undefined, [188]), /第 188 行.*自动抓宠/);
+
 const withoutWait = game();
 await assert.rejects(runQuestSteps(steps.filter(step => step.kind !== "waitdlg"), withoutWait.port, withoutWait.controller.signal), /waitdlg/);
 assert.deepEqual(withoutWait.replies, ["stop"]);
@@ -70,6 +83,28 @@ await runQuestSteps([{kind: "delay", milliseconds: 35}, {kind: "end"}, {kind: "b
 assert.ok(performance.now() - started >= 30);
 assert.deepEqual(delayedProgress, [0, 1]);
 assert.deepEqual(delayed.replies, ["stop"]);
+
+const delayedWarp = [
+  {kind: "walk", x: 16, y: 37, timeout: 500},
+  {kind: "delay", milliseconds: 35},
+  {kind: "waitmap", floor: 7200, timeout: 500, onTimeout: 0, relative: true},
+] as const;
+const atWarp = (floor: number) => {
+  const g = game();
+  const before = g.port.view()!;
+  g.port.walk = () => {
+    g.port.view = () => ({...before, floor, x: 18, y: 47});
+    return "started";
+  };
+  return g;
+};
+const rightWarp = atWarp(7200), warpProgress: number[] = [];
+await runQuestSteps(delayedWarp, rightWarp.port, rightWarp.controller.signal,
+  index => warpProgress.push(index));
+assert.deepEqual(warpProgress, [0, 1, 2]);
+const wrongWarp = atWarp(7201);
+await assert.rejects(runQuestSteps(delayedWarp, wrongWarp.port, wrongWarp.controller.signal, undefined, [18, 19, 20]),
+  /第 18 行.*意外地图 7201/);
 
 const interruptedDelay = game();
 const interruptedProgress: number[] = [];

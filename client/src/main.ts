@@ -736,6 +736,10 @@ class FieldScreen implements Screen {
   get autoEncount() { return this.enc !== null; }
   get autoCapture() { return !!selfStatus && this.menus.ai.captureEnabled(selfStatus.name); }
 
+  setAutoCapture(name: string, enabled: boolean) {
+    this.menus.ai.setCapture(name, enabled);
+  }
+
   canUseAssistantControls() {
     return !!field?.self && !!selfStatus && !battle && !modal && !lootSale.running
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
@@ -1395,6 +1399,12 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       const active = currentQuestScreen();
       if (!active) return false;
       return settings.quickBattle === enabled || (active.assistantAction("quickBattle") && settings.quickBattle === enabled);
+    },
+    setAutoCapture(enabled) {
+      const active = currentQuestScreen(), name = selfStatus?.name;
+      if (!active || !name || name !== f.self?.name) return false;
+      active.setAutoCapture(name, enabled);
+      return true;
     },
     setStwAutoEscape(enabled, signal) {
       if (!currentQuestScreen() || signal.aborted || partyActive() || (stwAutoEscape && stwAutoEscape !== escapeOwner)) return false;

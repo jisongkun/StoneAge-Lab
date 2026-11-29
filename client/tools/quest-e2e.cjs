@@ -19,6 +19,7 @@ const CASES = {
   'assa-archive-chat-color': {floor:1400,x:70,y:92,kind:'assa-archive-chat-color'},
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
   'assistant-capture-level': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'昆伊',bounds:[2,3],group:89,eligible:true}},
+  'assa-auto-capture': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'昆伊',bounds:[2,3],group:89,eligible:true,archive:true}},
   'assistant-capture-ineligible': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'木',bounds:[1,1],group:407,eligible:false}},
   'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
@@ -66,6 +67,7 @@ const CASES = {
   'stw-ruri-entry-denied': {floor:200,x:359,y:672,level:64,adult:true,kind:'stw-legacy-gate',gate:'north',denied:true},
   'stw-ruri-inner': {floor:21003,x:34,y:11,warpEvents:[39],kind:'stw-legacy-gate',relogFloor:21004,gate:'ruri'},
   'stw-latra-inner': {floor:20301,x:200,y:38,warpEvents:[4,40],kind:'stw-legacy-gate',relogFloor:20301,gate:'latra'},
+  'stw-wind-sheep': {floor:704,x:309,y:93,level:100,adult:true,gold:500,kind:'stw-legacy-gate',relogFloor:7402,gate:'windSheep'},
   'stw-warp-denied': {floor:31903,x:39,y:5,level:80,kind:'stw-fixed-warp',denied:true},
   'stw-warp-chain': {floor:300,x:102,y:228,level:80,kind:'stw-fixed-warp',relogFloor:32001,warpEvents:[39,40,42,46]},
   'trial-quarry-entire': {floor:5106,x:16,y:17,level:80,gold:500,ticket:true,kind:'trial',relogFloor:31904,trial:{
@@ -119,6 +121,7 @@ const CASES = {
   'nearpos-dana-missing': {floor:1400,x:70,y:92,kind:'nearpos-dana-ui',bag:[],missingFeather:true},
   'nearpos-dana-entire': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],entire:true},
   'nearpos-dodo-after-delay': {floor:3000,x:59,y:117,kind:'nearpos-dodo-after-delay'},
+  'nearpos-blue-turtle': {floor:7203,x:16,y:35,kind:'nearpos-blue-turtle'},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
@@ -557,7 +560,7 @@ async function checkAssaFightRound(page, trace, stwProgram) {
   return {rounds:[0,1,2,0], battleEnd:'escape', ...(stwProgram ? {stwStateTransitions:['平时','战斗','平时']} : {})};
 }
 
-async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible}) {
+async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible,archive}, report) {
   const battle = page.getByRole('tabpanel',{name:'战斗',exact:true});
   await page.getByRole('tab',{name:'战斗',exact:true}).click();
   await battle.getByRole('button',{name:'战斗设置',exact:true}).click();
@@ -574,6 +577,27 @@ async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible}) {
     return settings?.captureName === name && settings.captureMinLevel === bounds[0] && settings.captureMaxLevel === bounds[1];
   },{character:user.name,name,bounds});
   await clickHit(page,'ai-close');
+  let source;
+  if (archive) {
+    const sha256 = '3c6729ec77fc785b1ff70e398ef5e8a7022d606eff7639e460911aa793be9494';
+    const original = report?.files.find(file => file.group === 'assa' && file.sha256 === sha256);
+    const line = original?.lines.find(row => row.line === 188)?.source;
+    assert.equal(line,'set 自动捉宠,1');
+    const settings = () => page.evaluate(name => JSON.parse(localStorage.getItem(`sa.ai.${name}`)),user.name);
+    const before = await settings();
+    const toggle = battle.getByRole('button',{name:'自动抓宠',exact:true});
+    const apply = async (command,enabled) => {
+      assert.deepEqual(await executeFixtureScript(page,command+'\nend',{archiveAssa:true}),[1,2]);
+      await page.waitForFunction(enabled => document.querySelector('[data-assistant-action="capture"]')?.getAttribute('aria-pressed') === String(enabled),enabled);
+      assert.equal(await toggle.getAttribute('aria-pressed'),String(enabled));
+      assert.deepEqual(await settings(),{...before,capture:enabled});
+    };
+    await apply(line,true);
+    await apply(line,true);
+    await apply('set 自动捉宠,0',false);
+    await apply(line,true);
+    source = {archive:original.path,sha256,line:188,filtersPreserved:true};
+  }
   for (const name of ['自动战斗','自动抓宠']) {
     const toggle = battle.getByRole('button',{name,exact:true});
     if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
@@ -598,7 +622,7 @@ async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible}) {
   assert.ok(commands.some(message => message.kind === 'capture' && message.target === target.slot));
   assert.ok(!commands.some(message => message.kind === 'attack' && message.target === target.slot));
   await trace.evt('BattleEnd');
-  return {name:pet.name,level:pet.level,eligible,slot:pet.slot ?? 0,turn:caught.turn};
+  return {name:pet.name,level:pet.level,eligible,slot:pet.slot ?? 0,turn:caught.turn,...(source ? {source} : {})};
 }
 
 async function checkArchiveSharedCommands(page, trace, archive) {
@@ -1222,6 +1246,7 @@ async function checkStwLegacyGate(page, trace, def, opts) {
     west:{suffix:'/鳞9（加加）.sec',sha:'e08d4508f140c517db2455a7607bfde6a41fa94a95826126f5e3cb635807059d',first:67,last:75,npc:[359,671],prompt:'你进入这个洞窟',end:{floor:21001,x:7,y:8}},
     ruri:{suffix:'/抓利则诺顿（加加）.sec',sha:'e281e0bd66f31ef9ce164d8c0869f610d11e8c432a1c230368cbdacc89febe85',first:182,last:191,npc:[34,10],prompt:'你似乎拥有能够继续往前',end:{floor:21004,x:29,y:9}},
     latra:{suffix:'/抓加斯（加加）.sec',sha:'b43fd7275b9015bc2cf2d25661a5c8467763868fcf666f70ff2c60ef0ad149a3',first:152,last:158,npc:[200,39],prompt:'你想要继续前进吗？',end:{floor:20301,x:205,y:41}},
+    windSheep:{suffix:'/【寄前准备】捉土羊(风城).sec',sha:'52b6f439e1f35da0885487dddfc4d37a55d9526bc0f338a80ed2448406495646',first:94,last:102,npc:[310,93],prompt:'不过以你的能力',end:{floor:7402,x:22,y:92}},
   };
   const expected=cases[def.gate], file=opts.archive?.files.find(f=>f.group==='stw'&&f.path.endsWith(expected.suffix)&&f.sha256===expected.sha);
   assert.ok(file,'Provide the matching original batch report with --stw-report');
@@ -2106,13 +2131,18 @@ async function runCase(id, opts) {
       }
       turn = await checkAssaFightRound(page, trace, stwProgram);
     } else if (def.kind === 'assistant-capture-level') {
-      captureRun = await checkNativeCaptureLevel(page,trace,def.capture);
+      captureRun = await checkNativeCaptureLevel(page,trace,def.capture,opts.archive);
       initialMoves = trace.sent.filter(message => message.t === 'Move').length;
       await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       const roster = await trace.evt('Pets');
       assert.equal((roster.pets ?? []).some(pet => pet.name === captureRun.name && pet.level === captureRun.level &&
         (!captureRun.eligible || (pet.slot ?? 0) === captureRun.slot)),captureRun.eligible);
+      if (def.capture.archive) {
+        await page.getByRole('tab',{name:'战斗',exact:true}).click();
+        const toggle = page.getByRole('tabpanel',{name:'战斗',exact:true}).getByRole('button',{name:'自动抓宠',exact:true});
+        assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      }
       captureRun.verifiedRelog = true;
     } else if (def.kind === 'assistant-loot-sale') {
       purchase = await checkAssistantLootSale(page,trace,def);
@@ -2714,26 +2744,31 @@ async function runCase(id, opts) {
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       assert.deepEqual(slots(await trace.evt('Inventory')),[[10,1721,1],[11,1721,1]]);
-    } else if (def.kind === 'nearpos-dodo-after-delay') {
-      const title='找机暴—多多(加加出发)';
+    } else if (def.kind === 'nearpos-dodo-after-delay' || def.kind === 'nearpos-blue-turtle') {
+      const blueTurtle = def.kind === 'nearpos-blue-turtle';
+      const title = blueTurtle ? '蓝龟-水城' : '找机暴—多多(加加出发)';
+      const quest = blueTurtle ? 'trial-28de238de0f7593fd7834eef' : 'trial-a55eea7220fedb233fc068f6';
+      const destination = blueTurtle ? {floor:7200,x:18,y:47} : {floor:200,x:570,y:378};
       await page.locator('#assistant-tab-tasks').click();
       const tasks=page.locator('#assistant-tasks');
       await tasks.getByRole('button',{name:'试运行',exact:true}).click();
       await tasks.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(title);
+      if (blueTurtle) await tasks.getByText(/开跑前请在战斗设置里选好捕捉目标/).waitFor();
       const startedAt=Date.now();
       await tasks.getByRole('button',{name:'试运行'+title,exact:true}).click();
-      const request=await waitFor(()=>trace.sent.find(message=>message.t==='QuestRouteReq'&&message.quest==='trial-a55eea7220fedb233fc068f6'),'Dodo checkpoint request',10000);
-      assert.ok(request.receivedAt-startedAt>=900,'The original opening delay was skipped');
+      const request=await waitFor(()=>trace.sent.find(message=>message.t==='QuestRouteReq'&&message.quest===quest),'route checkpoint request',10000);
+      if (!blueTurtle) assert.ok(request.receivedAt-startedAt>=900,'The original opening delay was skipped');
       const route=await trace.evt('QuestRouteResult',message=>message.request===request.request);
       const origin={floor:def.floor,x:def.x,y:def.y};
       assert.ok(route.ok,route.message);
       assert.deepEqual(route.origin,origin);
       assert.deepEqual(route.segments?.at(-1)?.to??route.origin,origin);
-      const landing=coordinates(await trace.evt('EnterFloor',message=>message.floor===200,30000));
-      assert.deepEqual(landing,{floor:200,x:570,y:378});
+      const landing=coordinates(await trace.evt('EnterFloor',message=>message.floor===destination.floor,30000));
+      assert.deepEqual(landing,destination);
+      if (blueTurtle) await page.locator(questStatus).filter({hasText:'原脚本第 21 行'}).waitFor({timeout:5000});
       const stop=tasks.getByRole('button',{name:'停止任务',exact:true});
       await stop.click();
-      await waitFor(()=>stop.isDisabled(),'Dodo route stopped after the first exit');
+      await waitFor(()=>stop.isDisabled(),'route stopped after the first exit');
       trial={title,origin,checkpoint:origin,landing,stoppedAfterExit:true};
     } else if (def.kind === 'nearpos-dana-ui') {
       const title = '找机暴—达那';
