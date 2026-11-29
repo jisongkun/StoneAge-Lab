@@ -2,6 +2,8 @@ import { adultQuestScript, type AdultQuestState } from "./quest-adult.ts";
 import { retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import type { RoutePoint, S2CQuestRouteResult } from "./proto.gen.ts";
 import { parseQuestProgram, type QuestStep } from "./quest-script.ts";
+import { runQuestTrial, type QuestTrial } from "./quest-trial.ts";
+import { trialScripts } from "./quest-trial-catalog.ts";
 import { yamQuest, yamQuestScript } from "./quest-yam.ts";
 import { herbQuest, herbQuestScript } from "./quest-herb.ts";
 import { hotelKatanCandidates, hotelKatanEnd } from "./quest-hotel-katan.ts";
@@ -49,7 +51,7 @@ const travelGoals = Object.fromEntries(
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit" | TravelPreset;
 const autoEscapeRoutes = new Set<QuestPreset>(["earth-manor", "black-boar-material"]);
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute | QuestTrial["id"];
 
 const fishingSpots = {
   rod: { label: "杰洛磨树", tiles: [{ floor: 200, x: 390, y: 273 }, { floor: 200, x: 391, y: 273 }], enemies: [{ name: "杰洛磨树", sprite: 100468 }] },
@@ -143,6 +145,19 @@ export const runnableTasks = [
   { id: "black-boar-material", title: "前往黑猪素材点", action: "运行黑猪素材路线", name: "前往黑猪素材点", category: "练功与采集",
     aliases: ["4级血材料", "喂蛋药材料", "黑猪素材"], locations: ["英雄岛"], rewards: [], summary: "单人前往黑猪素材点（213,347）。从检查点启动脚本后，普通遇敌自动尝试逃跑。抵达后可打怪取材。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
+
+const trialCategory = "试运行";
+const trialTasks = trialScripts.map(trial => ({
+  id: trial.id, trial, title: simplified(trial.title), action: `试运行${simplified(trial.title)}`,
+  category: trialCategory,
+  aliases: trial.sourcePaths.flatMap(source => [source, source.split("/").at(-1)?.replace(/\.[^.]+$/, "") ?? source]),
+  locations: trial.floor === null ? [] : [`地图 ${trial.floor}`],
+  rewards: [],
+  summary: trial.start ?
+    `已转换 · 起始地图 ${trial.start.floor}（${trial.start.x},${trial.start.y}） · ${trial.steps.length} 步。任务结果以游戏内实际情况为准。` :
+    `已转换 · ${trial.steps.length} 步。请在适用的角色和场景中启动。`,
+}));
+const taskDirectory = [...runnableTasks, ...trialTasks];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
 
@@ -284,7 +299,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const heading = document.createElement("h3");
   heading.textContent = "自动任务";
   const description = document.createElement("p");
-  description.textContent = "选择任务后，将自动规划前往入口并执行。";
+  description.textContent = "选择任务后，将自动规划前往入口并执行。点「试运行」可搜索并执行已完整转换的脚本。";
   const current = document.createElement("p");
   current.textContent = "尚未开始任务";
   const status = document.createElement("p");
@@ -292,6 +307,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   status.setAttribute("role", "status");
   let active: AbortController | null = null;
   let activeQuest: QuestPreset | null = null;
+  let activeTrial: QuestTrial | null = null;
   let activePort: QuestPort | null = null;
 
   function button(text: string, click: () => void) {
@@ -306,7 +322,10 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   function startPreset(quest: QuestPreset) {
     if (runnableTasks.some(task => task.id === quest)) void run(quest);
   }
-  const starts = runnableTasks.map(task => button(task.action, () => startPreset(task.id)));
+  const starts = taskDirectory.map(task => button(task.action, () => {
+    if ("trial" in task) void run(task.trial);
+    else startPreset(task.id);
+  }));
   const names = Object.fromEntries(runnableTasks.map(task => [task.id, task.name])) as Record<QuestPreset, string>;
   const companionTasks = runnableTasks.map(({ id, title }) => ({ id, title }));
   const goals = {
@@ -371,7 +390,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   results.className = "assistant-list";
   const resultStatus = document.createElement("p");
   resultStatus.setAttribute("role", "status");
-  const cards = runnableTasks.map((task, i) => {
+  const cards = taskDirectory.map((task, i) => {
     const wrapper = document.createElement("div");
     wrapper.append(card(task.title, task.summary, starts[i]));
     return wrapper;
@@ -386,23 +405,25 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   let wanted = "";
   let page = 0;
   const pageSize = 4;
-  const choices = ["", ...new Set(runnableTasks.map(task => task.category))].map(name => {
+  const choices = ["", ...new Set(taskDirectory.map(task => task.category))].map(name => {
     const element = button(name || "全部", () => { wanted = name; page = 0; render(); });
     element.className = "assistant-switch";
     categories.append(element);
     return { name, element };
   });
   function render() {
-    const found = rankRunnableTasks(runnableTasks, search.value ?? "", wanted);
+    const query = search.value ?? "";
+    const found = wanted === trialCategory ? rankRunnableTasks(trialTasks, query, trialCategory)
+      : rankRunnableTasks(runnableTasks, query, wanted);
     const shown = pageRunnableTasks(found, page, pageSize);
     for (const choice of choices) choice.element.setAttribute("aria-pressed", String(choice.name === wanted));
     for (const card of cards) card.hidden = true;
     for (const task of shown) {
-      const index = runnableTasks.findIndex(entry => entry.id === task.id);
+      const index = taskDirectory.findIndex(entry => entry.id === task.id);
       cards[index].hidden = false;
       results.append(cards[index]);
     }
-    resultStatus.textContent = found.length ? `共 ${found.length} 个任务` : "没有找到可运行的任务";
+    resultStatus.textContent = found.length ? `共 ${found.length} 个${wanted === trialCategory ? "可试运行脚本" : "入口"}` : "没有找到可运行的任务";
     previous.hidden = page === 0;
     next.hidden = (page + 1) * pageSize >= found.length;
     pagingContainer.hidden = previous.hidden && next.hidden;
@@ -417,15 +438,26 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     active?.abort(new Error(reason));
   }
 
-  async function run(quest: QuestPreset) {
+  async function run(selection: QuestPreset | QuestTrial) {
     if (active) return;
     const controller = new AbortController();
     active = controller;
-    activeQuest = quest;
+    activeQuest = typeof selection === "string" ? selection : null;
+    activeTrial = typeof selection === "string" ? null : selection;
     for (const startButton of starts) startButton.disabled = true;
-    current.textContent = `正在执行：${names[quest]}`;
+    current.textContent = typeof selection === "string" ? `正在执行：${names[selection]}` : `正在试运行：${simplified(selection.title)}`;
     stop.disabled = false;
     try {
+      if (typeof selection !== "string") {
+        if (host.inParty()) throw new Error("试运行需要单人，请先离开队伍");
+        const port = host.open(false);
+        activePort = port;
+        const end = await runQuestTrial(selection, port, controller.signal,
+          () => host.route(selection.id, port, controller.signal), message => { status.textContent = message; }, requestResume);
+        status.textContent = `脚本执行结束 · 地图 ${end.floor}（${end.x},${end.y}）`;
+        return;
+      }
+      const quest = selection;
       if (autoEscapeRoutes.has(quest) && host.inParty()) throw new Error(`${names[quest]}需要单人，请先离开队伍`);
       let program;
       const fromYayoi = quest === "friendship" && host.friendshipFromYayoi?.() === true;
@@ -606,10 +638,13 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "任务已完成，已收到老爷爷的护身符";
       }
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : String(error);
+      const problem = error instanceof Error ? error.message : String(error);
+      const at = activeTrial && activePort?.view();
+      status.textContent = at ? `${problem} · 地图 ${at.floor}（${at.x},${at.y}）` : problem;
     } finally {
       active = null;
       activeQuest = null;
+      activeTrial = null;
       activePort = null;
       for (const startButton of starts) startButton.disabled = false;
       current.textContent = "当前没有运行中的任务";
@@ -618,8 +653,12 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
 
   return { cancel, startPreset, companionSnapshot() {
-    return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? "", tasks: companionTasks };
+    return { current: current.textContent ?? "", status: status.textContent ?? "", running: activeQuest ?? activeTrial?.id ?? "", tasks: companionTasks };
   }, partyChanged() {
+    if (activeTrial && host.inParty()) {
+      activePort?.stop();
+      cancel("试运行需要单人，加入队伍后脚本已停止");
+    }
     if (activeQuest && host.inParty() && (autoEscapeRoutes.has(activeQuest) ||
         activeQuest === "adult" || activeQuest === "lumber" || activeQuest === "fishing" || activeQuest === "bandit")) {
       activePort?.stop();

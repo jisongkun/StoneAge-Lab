@@ -189,6 +189,11 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	default:
 		goals = generatedTravelGoals[quest]
 		if len(goals) == 0 {
+			if goal, ok := generatedTrialGoals[quest]; ok {
+				goals = []data.RoutePoint{goal}
+			}
+		}
+		if len(goals) == 0 {
 			result.Message = "未知任务"
 			client.Send(result)
 			return

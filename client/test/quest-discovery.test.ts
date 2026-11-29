@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { trialScripts } from "../src/quest-trial-catalog.ts";
 import test from "node:test";
 import * as quests from "../src/quest-panel.ts";
 
@@ -95,6 +96,19 @@ test("filtering during a task leaves its stop and progress available and uses th
     app.find("运行塔姆塔姆的药草").dispatch("click");
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(app.calls, ["friendship", "herb"]);
+  } finally { app.restore(); }
+});
+
+test("converted archive scripts have a searchable, one-click trial index", () => {
+  const app = setup();
+  try {
+    app.find("试运行").dispatch("click");
+    app.find(`共 ${trialScripts.length} 个可试运行脚本`);
+    const search = app.find("搜索任务");
+    search.value = "Ⅳ渔村→渔村庄园";
+    search.dispatch("input");
+    assert.equal(app.titles()[0], "Ⅳ渔村→渔村庄园");
+    assert.equal(app.find("试运行Ⅳ渔村→渔村庄园").disabled, false);
   } finally { app.restore(); }
 });
 

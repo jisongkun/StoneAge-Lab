@@ -43,6 +43,54 @@ func TestQuestRouteUsesLivePositionAndClient(t *testing.T) {
 	}
 }
 
+func TestQuestRouteTrialUsesCompiledStartAndChecksClient(t *testing.T) {
+	const key = "trial-test-compiled-start"
+	generatedTrialGoals[key] = data.RoutePoint{Floor: 2009, X: 25, Y: 37}
+	t.Cleanup(func() { delete(generatedTrialGoals, key) })
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routetrial", 2009, 25, 36)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 70, key)
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Request != 70 || result.Origin != (proto.RoutePoint{Floor: 2009, X: 25, Y: 36}) || len(result.Segments) != 1 || result.Segments[0].To != (proto.RoutePoint{Floor: 2009, X: 25, Y: 37}) {
+		t.Fatalf("expected route to compiled trial start: %+v", result)
+	}
+	stranger := &fakeClient{}
+	w.QuestRoute(int(c.ID), stranger, 71, key)
+	rejected, ok := find[*proto.QuestRouteResult](stranger.take())
+	if !ok || rejected.OK {
+		t.Fatalf("unauthorized client got trial route: %+v", rejected)
+	}
+}
+
+func TestQuestRouteRejectsUnknownTrialKey(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routeunknowntrial", 2009, 25, 36)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 72, "trial-unknown-2009-25-37")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || result.OK || result.Request != 72 || result.Message != "未知任务" {
+		t.Fatalf("expected unknown trial rejection: %+v", result)
+	}
+}
+
+func TestQuestRouteRecognizesGeneratedTrial(t *testing.T) {
+	w, db, _ := setup(t)
+	c := newChar(t, db, "routegeneratedtrial", 2000, 61, 58)
+	cl := &fakeClient{}
+	w.Enter(c, cl)
+	cl.take()
+	w.QuestRoute(int(c.ID), cl, 73, "trial-aa34d5e09cab427d3ff6f862")
+	result, ok := find[*proto.QuestRouteResult](cl.take())
+	if !ok || !result.OK || result.Request != 73 || result.Origin != (proto.RoutePoint{Floor: 2000, X: 61, Y: 58}) || len(result.Segments) != 0 {
+		t.Fatalf("expected arrival at generated trial start: %+v", result)
+	}
+}
+
 func TestQuestRouteReportsUnreachableStart(t *testing.T) {
 	w, db, _ := setup(t)
 	c := newChar(t, db, "routeblocked", 3006, 21, 16)
