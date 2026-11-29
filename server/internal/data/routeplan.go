@@ -66,6 +66,12 @@ func fixedRouteBlocker(n *NPC) bool {
 
 // NearestRouteStart 按步数、传送次数和候选声明顺序择优。搜索超出预算时返回 false。
 func (g *Game) NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (RouteStartPlan, bool) {
+	return g.NearestRouteStartOnFloors(origin, candidates, nil)
+}
+
+// NearestRouteStartOnFloors limits the search to the floors of a known route.
+// A nil filter permits every floor.
+func (g *Game) NearestRouteStartOnFloors(origin RoutePoint, candidates []RoutePoint, allowsFloor func(int) bool) (RouteStartPlan, bool) {
 	if len(candidates) == 0 || g.Floors[origin.Floor] == nil || !g.Tiles.Walkable(g.Floors[origin.Floor], origin.X, origin.Y) {
 		return RouteStartPlan{}, false
 	}
@@ -79,6 +85,9 @@ func (g *Game) NearestRouteStart(origin RoutePoint, candidates []RoutePoint) (Ro
 		}
 	}
 	canStand := func(p RoutePoint) bool {
+		if allowsFloor != nil && !allowsFloor(p.Floor) {
+			return false
+		}
 		f := g.Floors[p.Floor]
 		return f != nil && g.Tiles.Walkable(f, p.X, p.Y) && !blocked[p]
 	}

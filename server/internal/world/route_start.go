@@ -72,11 +72,28 @@ func nearestQuestRouteStart(g *data.Game, origin data.RoutePoint, goals []data.R
 	return plan, ok
 }
 
+func lumberMountainFloor(floor int) bool { return floor >= 20501 && floor <= 20508 }
+
+func lumberRouteStart(g *data.Game, origin, goal data.RoutePoint) (data.RouteStartPlan, bool) {
+	// The mountain's maze connects to a large outdoor map. Exclude the outdoor
+	// branches between maze floors to keep the search inside its legal paths.
+	inside := lumberMountainFloor(origin.Floor) && lumberMountainFloor(goal.Floor)
+	corridor := func(floor int) bool {
+		return lumberMountainFloor(floor) || (!inside && (floor == 200 || floor == 3000 || floor == 3300))
+	}
+	goals := []data.RoutePoint{goal}
+	if corridor(origin.Floor) {
+		return g.NearestRouteStartOnFloors(origin, goals, corridor)
+	}
+	return g.NearestRouteStart(origin, goals)
+}
+
 // QuestRoute snapshots the authenticated entity and refuses stale results.
 func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	result := &proto.QuestRouteResult{Request: request}
 	var goals []data.RoutePoint
 	traffic := false
+	lumber := false
 	switch quest {
 	case "friendship":
 		goals = []data.RoutePoint{{Floor: 1006, X: 15, Y: 22}}
@@ -112,6 +129,16 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		goals = []data.RoutePoint{{Floor: 20404, X: 43, Y: 14}}
 	case "geya-urimi":
 		goals = []data.RoutePoint{{Floor: 20406, X: 35, Y: 33}}
+	case "lumber-bal":
+		goals, lumber = []data.RoutePoint{{Floor: 3300, X: 59, Y: 75}}, true
+	case "lumber-haen":
+		goals, lumber = []data.RoutePoint{{Floor: 20508, X: 11, Y: 11}}, true
+	case "lumber-water":
+		goals, lumber = []data.RoutePoint{{Floor: 20507, X: 31, Y: 29}}, true
+	case "lumber-saisan":
+		goals, lumber = []data.RoutePoint{{Floor: 3000, X: 113, Y: 69}}, true
+	case "lumber-field":
+		goals, lumber = []data.RoutePoint{{Floor: 200, X: 543, Y: 398}}, true
 	default:
 		result.Message = "未知任务"
 		client.Send(result)
@@ -139,7 +166,13 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 		client.Send(result)
 		return
 	}
-	plan, ok := nearestQuestRouteStart(w.game, origin, goals, traffic)
+	var plan data.RouteStartPlan
+	var ok bool
+	if lumber {
+		plan, ok = lumberRouteStart(w.game, origin, goals[0])
+	} else {
+		plan, ok = nearestQuestRouteStart(w.game, origin, goals, traffic)
+	}
 	if ok {
 		result.Segments, ok = routeSegments(w.game, plan.Points)
 	}

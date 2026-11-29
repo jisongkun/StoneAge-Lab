@@ -484,7 +484,7 @@ class RouteBattle extends Error {}
 
 /** Retry only after a witnessed battle; a player's manual battle has no timeout. */
 export async function retryQuestRouteAfterBattle(
-  planAndRun: () => Promise<void>, port: QuestPort, signal: AbortSignal, onBattle?: () => void,
+  planAndRun: () => Promise<void>, port: QuestPort, signal: AbortSignal, onBattle?: () => void, maxInterruptions = 3,
 ): Promise<void> {
   let interruptions = 0;
   while (true) {
@@ -495,7 +495,7 @@ export async function retryQuestRouteAfterBattle(
       const current = port.view();
       if (!current) throw new Error("角色已离开游戏");
       if (!(error instanceof RouteBattle) && !current.fighting) throw error;
-      if (++interruptions > 3) throw new Error("途中战斗次数过多，任务停止");
+      if (++interruptions > maxInterruptions) throw new Error("途中战斗次数过多，任务停止");
       onBattle?.();
       while (true) {
         signal.throwIfAborted();

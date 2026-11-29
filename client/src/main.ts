@@ -9,6 +9,7 @@ import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
 import { runQuestSteps } from "./quest-runner.ts";
+import { shouldSkipLumberEncounter, type LumberBattleOutcome } from "./quest-lumber-farm.ts";
 import type { S2CPetSkillResult } from "./proto.gen.ts";
 import { friendshipQuest, mountQuestPanel } from "./quest-panel.ts";
 import { yamQuestComplete } from "./quest-yam.ts";
@@ -354,7 +355,12 @@ const app: App = {
       back.pauseEncounter();
       field.target = null;
       // 快速战斗：留在地图画面、音乐不换，BattleScreen 只在背后跑（quickFrame）
-      const quick = settings.quickBattle && !m.watch && !m.pvp; // 观战一定看画面；玩家决斗（PK）也一定看画面，不走快速战斗
+      const quick = settings.quickBattle && !m.watch && !m.pvp;
+      const owner = lumberBattles;
+      const lumber = owner && !owner.signal.aborted && owner.net === c && owner.field === field && owner.role === field.self?.id
+        && !m.watch && !m.pvp && !m.event ? owner : null;
+      const isLumberBattle = () => !!lumber && !lumber.signal.aborted && lumberBattles === lumber;
+      const skipLumberEncounter = !!lumber && !!field.self && shouldSkipLumberEncounter(field.floor, field.self.x, field.self.y, m.fighters);
       // 遇敌：SE 215，地图音乐马上停（不淡出），记下来打完再从头播；环境音停掉
       const fieldBgm = audio.currentBgm, bgm = battleBgm(m.pvp || m.event, field.floor, fieldBgm);
       if (!quick) {
@@ -372,10 +378,14 @@ const app: App = {
         pets: () => pets,
         inventory: () => inventory,
         chat,
-        auto: () => settings.autoBattle || quick,
+        auto: () => settings.autoBattle || quick || isLumberBattle(),
+        autoEscape: () => skipLumberEncounter && isLumberBattle(),
         quick: () => quick,
     names: () => settings.names,
-        aiSettings: () => loadAi(selfStatus?.name ?? ""),
+        aiSettings: () => {
+          const ai = loadAi(selfStatus?.name ?? "");
+          return isLumberBattle() && ai.capture ? { ...ai, capture: false } : ai;
+        },
         aiMemory: () => aiMemory(selfStatus?.name ?? ""),
         myAtk: () => selfStatus?.atk ?? 10,
         place: () => [field?.floor ?? -1, field?.self?.x ?? 0, field?.self?.y ?? 0],
@@ -390,9 +400,10 @@ const app: App = {
           }
           if (!quick) app.go(back);
           if (pendingDuel) { back.showDuelResult(pendingDuel.delta, pendingDuel.dp); pendingDuel = null; }
-          else if (end?.result === "win" && !quick) back.showResult(end); // 原版：回到地图后显示战斗结果窗口（快速战斗只写在聊天栏）
+          else if (end?.result === "win" && !quick && !isLumberBattle()) back.showResult(end); // 自动采集由任务页显示进度。
         },
       }, m);
+      if (lumber) { lumber.screen = battle; lumber.skipped = skipLumberEncounter; }
       const b = battle;
       // 戰鬥畫面物件註冊 leave 鉤子，保證在任何情境下切換離開戰鬥畫面皆會重置戰鬥狀態。
       if (!quick) app.go({
@@ -403,6 +414,7 @@ const app: App = {
     c.on("BattleTurn", (m) => { if (battle) { battle.onTurn(m); assistantBattle.turn(m); } });
     c.on("BattleEnd", (m) => {
       if (battle) assistantBattle.end(m);
+      if (battle && lumberBattles?.screen === battle) lumberBattles.latest = { result: m.result, skipped: lumberBattles.skipped };
       assistantTools.battleEnd(m);
       const pvp = battle?.pvp ?? false;
       battle?.onEnd(m);
@@ -478,6 +490,9 @@ const app: App = {
 
 let field: Field | null = null;
 let battle: BattleScreen | null = null;
+let lumberBattles: {
+  net: Connection; field: Field; role: number; signal: AbortSignal; screen: BattleScreen | null; skipped: boolean; latest: LumberBattleOutcome | null;
+} | null = null;
 let selfStatus: S2CStatus | null = null;
 let inventory: S2CInventory = { t: "Inventory", gold: 0, items: [] };
 let pets: S2CPets | null = null; // 宠物栏（原版 pet[5] 与 pc.battlePetNo）
@@ -1451,7 +1466,14 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     && !inventory.items.some(item => item.id === friendshipQuest.delivery)),
   verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
   verifyHerb: signal => verifyLocalQuest(signal, () => herbQuestComplete(localQuestState())),
-  verifyGeya: (signal, condition) => verifyLocalQuest(signal, condition),
+  verifyTaskState: verifyLocalQuest,
+  beginLumberBattles(signal) {
+    const net = app.net, currentField = field, self = currentField?.self;
+    if (!net || !currentField || !self) throw new Error("角色已离开游戏");
+    const owner: NonNullable<typeof lumberBattles> = { net, field: currentField, role: self.id, signal, screen: null, skipped: false, latest: null };
+    lumberBattles = owner;
+    return { latest: () => owner.latest, stop() { if (lumberBattles === owner) lumberBattles = null; } };
+  },
 });
 let assistantLoaded = false;
 let assistantFieldScreen: FieldScreen | null = null;

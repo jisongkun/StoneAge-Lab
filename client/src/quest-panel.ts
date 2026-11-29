@@ -10,11 +10,13 @@ import { samgirMarinasCandidates, samgirMarinasEnd } from "./quest-samgir-marina
 import { cucumberJuiceEntrance, cucumberJuiceResult, planCucumberJuice, runCucumberJuice } from "./quest-cucumber-juice.ts";
 import { runGeyaShell } from "./quest-geya-shell.ts";
 import { runGeyaLetter } from "./quest-geya-letter.ts";
+import { runLumber, type LumberRoute } from "./quest-lumber.ts";
+import { farmLumber, lumberBattleCanContinue, type LumberBattleOutcome } from "./quest-lumber-farm.ts";
 import { simplified } from "./localization.ts";
 
-export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya";
+export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "hotel-katan" | "samgir-manor" | "kakara-manor" | "samgir-marinas" | "cucumber-juice" | "geya" | "lumber";
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya"> | GeyaRoute;
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber"> | GeyaRoute | LumberRoute;
 
 export interface RunnableTask {
   id: string; title: string; category: string; summary: string;
@@ -57,6 +59,9 @@ export const runnableTasks = [
     aliases: ["哥亚山的贝壳委托", "哥亚山小猪传情任务(一)", "哥亚山小猪传情任务(二)", "哥亚山洞窟"],
     locations: ["哥亚山洞窟", "卡鲁它那村"], rewards: ["特洛昆", "红玉的手环", "不可思议的贝壳"],
     summary: "找贝壳领一级特洛昆，再替乌力斯凯送信与月光花，换红玉的手环。开始前请预留一个宠物空位和三个背包空位。" },
+  { id: "lumber", title: "伐木任务", action: "运行伐木任务", name: "伐木任务", category: "南岛",
+    aliases: ["做石斧", "伐木许可证", "砍木"], locations: ["乌鲁力村", "阿鲁姆山", "加加村"], rewards: ["杉之手环", "良质的木材", "20,000 石币"],
+    summary: "15 级起可做。先替巴尔打造石斧，再向赛尚领证、打怪收集 14 份木材，兑换杉之手环和 20,000 石币。木材每份占一格。" },
 ] as const satisfies readonly (RunnableTask & { id: QuestPreset; action: string; name: string })[];
 
 const normalizeTask = (value: string) => simplified(value.normalize("NFKC")).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
@@ -158,7 +163,8 @@ export interface QuestPanelHost {
   adultState(): AdultQuestState | null;
   inParty(): boolean;
   route(quest: QuestRouteKey, port: QuestPort, signal: AbortSignal): Promise<S2CQuestRouteResult>;
-  verifyGeya(signal: AbortSignal, condition: () => boolean): Promise<boolean>;
+  verifyTaskState(signal: AbortSignal, condition: () => boolean): Promise<boolean>;
+  beginLumberBattles(signal: AbortSignal): { latest(): LumberBattleOutcome | null; stop(): void };
   verifyAdult(signal: AbortSignal): Promise<boolean>;
   verifyFriendship(signal: AbortSignal): Promise<boolean>;
   verifyYam(signal: AbortSignal): Promise<boolean>;
@@ -211,6 +217,11 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     "geya-letter": [{ floor: 20401, x: 13, y: 11 }],
     "geya-flower": [{ floor: 20404, x: 43, y: 14 }],
     "geya-urimi": [{ floor: 20406, x: 35, y: 33 }],
+    "lumber-bal": [{ floor: 3300, x: 59, y: 75 }],
+    "lumber-haen": [{ floor: 20508, x: 11, y: 11 }],
+    "lumber-water": [{ floor: 20507, x: 31, y: 29 }],
+    "lumber-saisan": [{ floor: 3000, x: 113, y: 69 }],
+    "lumber-field": [{ floor: 200, x: 543, y: 398 }],
   };
   const stop = button("停止任务", () => cancel("已手动停止任务"));
   function card(title: string, summary: string, action: HTMLButtonElement) {
@@ -331,7 +342,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           if (!route.ok) throw new Error(route.message || "没有可用路线");
           const goal = anchors[route.candidate];
           const endpoint = route.segments.at(-1)?.to ?? route.origin;
-          if ((traffic || quest === "geya") && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
+          if ((traffic || quest === "geya" || quest === "lumber") && (!goal || endpoint.floor !== goal.floor || endpoint.x !== goal.x || endpoint.y !== goal.y)) throw new Error("路线终点与任务入口不匹配");
           status.textContent = "正在前往任务入口…";
           await runQuestRoute(route.segments, route.origin, port, controller.signal);
           const arrived = port.view();
@@ -344,7 +355,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           candidate = route.candidate;
           port = open();
           activePort = port;
-        }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; });
+        }, port, controller.signal, () => { status.textContent = "战斗中，等待战斗结束后重新规划路线…"; }, quest === "lumber" ? 64 : 3);
         return candidate;
       }
       if (quest === "geya") {
@@ -352,7 +363,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
           quests: () => host.adultState()?.quests ?? [],
           view: () => port.view(),
           async goto(destination: GeyaRoute) { await visit(destination, goals[destination]); return port; },
-          verify: (condition: () => boolean) => host.verifyGeya(controller.signal, condition),
+          verify: (condition: () => boolean) => host.verifyTaskState(controller.signal, condition),
           notice: (message: string) => { status.textContent = message; },
         };
         const completed = (id: number) => actions.quests().some(entry => entry.id === id && entry.state === "已完成");
@@ -364,6 +375,30 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         } else {
           status.textContent = "哥亚山小猪传情已完成，获得特洛昆";
         }
+        return;
+      }
+      if (quest === "lumber") {
+        if (host.inParty()) throw new Error("伐木任务请先离开队伍");
+        const notice = (message: string) => { status.textContent = message; };
+        const fights = host.beginLumberBattles(controller.signal);
+        try {
+          const bracelet = await runLumber({
+            quests: () => host.adultState()?.quests ?? [],
+            level: () => host.adultState()?.level ?? null,
+            view: () => port.view(),
+            async goto(destination) {
+              await visit(destination, goals[destination], () => {
+                const result = fights.latest();
+                if (result && !lumberBattleCanContinue(result)) throw new Error("途中战斗未获胜，伐木任务已停止");
+              });
+              return port;
+            },
+            verify: condition => host.verifyTaskState(controller.signal, condition),
+            gather: (current, signal) => farmLumber(current, fights.latest, notice, signal),
+            notice,
+          }, controller.signal);
+          status.textContent = `伐木任务已完成，获得${simplified(bracelet.name)}和 20,000 石币`;
+        } finally { fights.stop(); }
         return;
       }
       if (!canCookHere) {
@@ -432,9 +467,9 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   }
 
   return { cancel, startPreset, partyChanged() {
-    if (activeQuest === "adult" && host.inParty()) {
+    if ((activeQuest === "adult" || activeQuest === "lumber") && host.inParty()) {
       activePort?.stop();
-      cancel("成人仪式需要单人，加入队伍后任务已停止");
+      cancel(`${names[activeQuest]}需要单人，加入队伍后任务已停止`);
     }
   } };
 }

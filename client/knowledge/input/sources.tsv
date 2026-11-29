@@ -322,3 +322,14 @@ STW 历史情报	STW 1.82 经典任务摘记	repo:/client/knowledge/input/stw-v1
 本地资料	本服哥亚山贝壳委托	repo:/gamedata/npc/jaruga/event/event06_1	quest-mission-v182-019	ready	接取、交付、奖励与事件 6。
 本地资料	本服玛丽娜丝商人	repo:/gamedata/npc/jaruga/event/event06_2	quest-mission-v182-019	ready	贝壳领取条件与数量。
 本地资料	本服哥亚山传情	repo:/gamedata/npc/jaruga/event/event07_1	quest-mission-v182-019	needs-check	后续传情的接取与奖励配置。
+STW 历史情报	STW 2.0 与 2.5 任务情报摘记	repo:/client/knowledge/input/stw-v20-v25-notes.md	quest-mission-v20-001,quest-mission-v20-002,quest-mission-v25-002,quest-mission-v25-003,quest-mission-v25-004	needs-check	历史资料有版本及坐标差异；本服完整流程、奖励和重复条件尚未验证。
+本地资料	本服伐木 NPC 位置	repo:/gamedata/npc/jaruga/event/20501ev.create	quest-mission-v182-018	needs-check	静态位置不证明步行路线或完整任务。
+本地资料	本服伐木接取和交斧	repo:/gamedata/npc/jaruga/event/20501ev3	quest-mission-v182-018	needs-check	隔离测试验证对话交付；完整路线尚未验证。
+本地资料	本服伐木打水	repo:/gamedata/npc/jaruga/event/20501ev2	quest-mission-v182-018	needs-check	隔离测试验证对话交付；完整路线尚未验证。
+本地资料	本服伐木造斧	repo:/gamedata/npc/jaruga/event/20501ev1	quest-mission-v182-018	needs-check	隔离测试验证对话交付；完整路线尚未验证。
+本地资料	本服伐木许可证及木材兑换	repo:/gamedata/npc/jaruga/event/20501ev5	quest-mission-v182-018	needs-check	隔离测试验证领证；木材兑换分支尚未实测。
+本地资料	本服伐木遇敌范围	repo:/gamedata/battle/encount.txt	quest-mission-v182-018	needs-check	静态遇敌记录不证明实际掉落和兑换。
+本地资料	本服伐木战斗组	repo:/gamedata/battle/group1.txt	quest-mission-v182-018	needs-check	静态战斗组不证明实际掉落和兑换。
+本地资料	本服伐木敌人与掉落	repo:/gamedata/battle/enemy1.txt	quest-mission-v182-018	needs-check	静态掉落记录不证明实际收集和兑换。
+本服事件脚本	制竿专家	repo:/gamedata/npc/sainasu/event/nevent01_2	quest-mission-v182-011	ready
+本服事件脚本	名人钓竿兑换	repo:/gamedata/npc/sainasu/event/nevent01_1	quest-mission-v182-011	ready

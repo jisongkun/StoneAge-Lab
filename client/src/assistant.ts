@@ -14,6 +14,7 @@ export function verifiedKnowledgePreset(id: string): QuestPreset | null {
   if (id === "quest-mission-v182-024") return "herb";
   if (id === "quest-mission-v182-003") return "friendship";
   if (id === "quest-mission-v182-009") return "adult";
+  if (id === "quest-mission-v182-018") return "lumber";
   return null;
 }
 

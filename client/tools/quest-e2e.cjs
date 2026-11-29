@@ -33,6 +33,7 @@ const CASES = {
   'cucumber-juice': { title: '运行小黄瓜汁采购与料理', floor: 2000, x: 67, y: 63, gold: 3000, kind: 'cucumber-juice', relogFloor: 2009 },
   'cucumber-juice-partial': { title: '运行小黄瓜汁采购与料理', floor: 2009, x: 25, y: 36, gold: 120, stockedCucumber: true, kind: 'cucumber-juice', relogFloor: 2009 },
   geya: { title: '运行哥亚山小猪传情', floor: 20401, x: 11, y: 14, kind: 'geya', relogFloor: 20401 },
+  lumber: { title: '运行伐木任务', floor: 3300, x: 58, y: 75, level: 15, kind: 'lumber', relogFloor: 3000 },
   scenic: { title: '运行萨姆吉尔村看风景', alias: '10级MM看风景', floor: 1000, x: 90, y: 100, kind: 'scenic', end: {floor:1000,x:78,y:69}, expected: '已到达萨姆吉尔村（78,69）', minMoves: 39 },
   'hotel-katan': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 1300, x: 27, y: 24, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 440, floorSequence: [1300,100,1400] },
   'hotel-katan-mid': { title: '运行霍特尔村到卡坦村', alias: '霍村到卡村', floor: 100, x: 620, y: 192, kind: 'travel', end: {floor:1400,x:74,y:102}, expected: '已到达卡坦村（74,102）', minMoves: 2, floorSequence: [100,1400], entry: {candidate:1, goal:{floor:100,x:621,y:192}} },
@@ -42,7 +43,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya'];
+const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'cucumber-juice', 'geya', 'lumber'];
 
 function parseArgs(args) {
   const options = {};
@@ -87,21 +88,30 @@ async function freePort() {
   await new Promise(yes => server.close(yes));
   return port;
 }
-function battleOverlay(data, dir) {
+function battleOverlay(data, dir, encounter = '2001,1400,69,91,69,91,120,120,1,200,88,,,,,,,,,,100,,,,,,,,,') {
   const target = join(dir, 'encounter-data');
   // Go's WalkDir does not descend through symlinked directories. Copy the
   // data into the fixture before changing the encounter table.
   cpSync(data, target, {recursive:true, dereference:true});
   // One deterministic level-120 encounter on the first step, avoiding modifications to source data.
-  writeFileSync(join(target, 'battle', 'encount.txt'), '2001,1400,69,91,69,91,120,120,1,200,88,,,,,,,,,,100,,,,,,,,,\n');
+  writeFileSync(join(target, 'battle', 'encount.txt'), `${encounter}\n`);
   return target;
 }
+function lumberOverlay(data, dir) {
+  const row = readFileSync(join(data, 'battle', 'encount.txt'), 'utf8').split(/\r?\n/).find(line => line.startsWith('88,200,'));
+  assert.ok(row);
+  const fields = row.split(',');
+  fields.splice(2, 4, '543', '398', '544', '398');
+  return battleOverlay(data, dir, fields.join(','));
+}
 async function launchGame(opts, def, dir, port) {
-  const data = def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
+  const lumber = def.kind === 'lumber';
+  const data = lumber ? lumberOverlay(opts.data, dir) : def.kind === 'battle' ? battleOverlay(opts.data, dir) : opts.data;
   const yaml = [
     `addr: "127.0.0.1:${port}"`, `data: ${JSON.stringify(data)}`, `assets: ${JSON.stringify(opts.assets)}`,
     `client: ${JSON.stringify(opts.client)}`, 'db: fixture.db', 'gms: []', 'rules:',
-    '  battleSpeed: 12', '  walkSpeed: 3', '  turnTime: 30', `  encounterRate: ${def.kind === 'battle' ? 1 : 0}`, '',
+    '  battleSpeed: 12', `  walkSpeed: ${lumber ? 4 : 3}`, '  turnTime: 30',
+    `  encounterRate: ${lumber ? 120 : def.kind === 'battle' ? 1 : 0}`, ...(lumber ? ['  dropRate: 5'] : []), '',
   ].join('\n');
   writeFileSync(join(dir, 'config.yaml'), yaml);
   const log = createWriteStream(join(dir, 'server.log'));
@@ -155,14 +165,14 @@ async function clickHit(page, id) {
   const [x,y] = await page.evaluate(id => { const h = window.sa.ui.hits.find(h => h.id === id), r = document.querySelector('#view').getBoundingClientRect(); return [r.x+(h.x1+h.x2)/1600*r.width, r.y+(h.y1+h.y2)/1200*r.height]; }, id);
   await page.mouse.click(x,y);
 }
-async function login(page, url, trace, floor, identity = user) {
+async function login(page, url, trace, floor, identity = user, step = 87) {
   await page.goto(url); await page.waitForFunction(() => window.sa?.screen.constructor.name === 'LoginScreen');
   await page.locator('.stage input[type=text]').fill(identity.account);
   await page.locator('.stage input[type=password]').fill(password); await page.locator('.stage input[type=password]').press('Enter');
   assert.equal((await trace.evt('AuthResult')).ok, true); await clickHit(page,'item0');
   await page.waitForFunction(() => window.sa?.screen.group === 0); await clickHit(page,'item0');
   await trace.evt('CharListResult', m => m.chars?.some(c => c.name === identity.name)); await clickHit(page,'login0');
-  const arrival = await trace.evt('EnterFloor'); assert.equal(arrival.floor, floor); assert.equal(arrival.step, 87);
+  const arrival = await trace.evt('EnterFloor'); assert.equal(arrival.floor, floor); assert.equal(arrival.step, step);
   await trace.evt('Status', m => m.name === identity.name); await trace.evt('Pets'); await trace.evt('QuestLog');
   await page.waitForFunction(() => document.querySelector('#assistant-status')?.dataset.state === 'map');
 }
@@ -429,6 +439,47 @@ async function checkGeya(page, trace, def) {
   return {floorSequence, moveCount, shells:1, bracelet:1206, pet:{slot:reward.slot ?? 0,name:reward.name,sprite:reward.sprite,level:reward.level}};
 }
 
+const lumberItems = [2463,2464,2465,2466,2467,2468,2478,2481,2484];
+const woodCount = inventory => (inventory.items ?? []).filter(item => item.id === 2468).length;
+function checkLumberReward(inventory, initialGold) {
+  assert.deepEqual(inventory.items.filter(item => lumberItems.includes(item.id)).map(item => item.id).sort(), [2481,2484]);
+  assert.equal(inventory.gold ?? 0, initialGold + 20000);
+}
+async function checkLumber(page, trace, def) {
+  const initial = await trace.evt('Inventory');
+  assert.ok(!(initial.items ?? []).some(item => lumberItems.includes(item.id)));
+  assert.ok(!(await trace.evt('QuestLog')).quests?.some(quest => quest.id === 13 && quest.state !== '可接'));
+  await page.locator('#assistant-tab-tasks').click();
+  const pane = page.locator('#assistant-tasks');
+  await pane.getByRole('searchbox',{name:'搜索任务'}).fill('杉之手环');
+  const launch = pane.getByRole('button',{name:def.title,exact:true});
+  const status = pane.locator('p.assistant-tool-message[role=status]');
+  await launch.click();
+  const stop = pane.getByRole('button',{name:'停止任务',exact:true});
+  await waitFor(() => stop.isEnabled(), 'lumber start', 10000);
+  await waitFor(() => stop.isDisabled(), 'lumber finish', 720000);
+  assert.match(await status.textContent(), /^伐木任务已完成，获得.*和 20,000 石币$/);
+  const permit = await trace.evt('Inventory', m => m.items?.some(item => item.id === 2478));
+  const woods = await trace.evt('Inventory', m => woodCount(m) >= 14);
+  const reward = await trace.evt('Inventory', m => m.items?.some(item => item.id === 2481));
+  assert.ok(trace.received.indexOf(permit) < trace.received.indexOf(woods));
+  assert.ok(trace.received.indexOf(woods) < trace.received.indexOf(reward));
+  checkLumberReward(reward, initial.gold ?? 0);
+  const battles = trace.received.filter(m => m.t === 'BattleEnd' && m.result === 'win');
+  assert.ok(battles.flatMap(m => m.items ?? []).filter(name => name === '良质的木材').length >= 14);
+  assert.ok(trace.sent.some(m => m.t === 'BattleCommand' && m.kind === 'attack'));
+  assert.ok(!trace.sent.some(m => m.t === 'GmCommand') && !trace.received.some(m => m.t === 'PosCorrect'));
+  const moveCount = trace.sent.filter(m => m.t === 'Move').length;
+  const talkCount = trace.sent.filter(m => m.t === 'Talk').length;
+  assert.ok(moveCount >= 4000);
+  assert.equal(talkCount, 7);
+  await launch.click();
+  await status.filter({hasText:'该角色已完成伐木任务'}).waitFor();
+  assert.equal(trace.sent.filter(m => m.t === 'Move').length, moveCount);
+  assert.equal(trace.sent.filter(m => m.t === 'Talk').length, talkCount);
+  return {moveCount, battlesWon:battles.length, gathered:woodCount(woods), bracelet:2481, initialGold:initial.gold ?? 0};
+}
+
 async function waitForPreset(stop, status, expected, limit) {
   await waitFor(() => stop.isEnabled(), 'preset start', 10000);
   await waitFor(() => stop.isDisabled(), 'preset finish', limit);
@@ -439,7 +490,7 @@ async function waitForPreset(stop, status, expected, limit) {
 async function runCase(id, opts) {
   const def = CASES[id], dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url);
@@ -467,7 +518,8 @@ async function runCase(id, opts) {
     if (!def.naturalStart) {
       const levelSql = def.level === undefined ? '' : `,level=${def.level}`;
       const goldSql = def.gold === undefined ? '' : `,gold=${def.gold}`;
-      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql} WHERE id=${Number(charId)}`]);
+      const statsSql = def.kind === 'lumber' ? ',vital=31,str=31' : '';
+      execFileSync(opts.sqlite, [join(dir,'fixture.db'), `UPDATE characters SET floor=${def.floor},x=${def.x},y=${def.y}${levelSql}${goldSql}${petSql}${itemSql}${statsSql} WHERE id=${Number(charId)}`]);
     }
     if (def.kind === 'turn-assa') {
       const observerId = await seedCharacter(url,observer);
@@ -476,10 +528,11 @@ async function runCase(id, opts) {
     }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext({viewport:{width:1440,height:900}});
+    if (def.kind === 'lumber') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
     await context.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && Number(u.port) === port ? route.continue() : route.abort(); });
     await context.routeWebSocket(u => u.hostname !== '127.0.0.1' || Number(u.port) !== port, ws => ws.close());
     page = await context.newPage(); trace = traceSocket(page, errors, port);
-    await login(page,url,trace,def.floor);
+    await login(page,url,trace,def.floor,user,def.kind === 'lumber' ? 65 : 87);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
@@ -552,6 +605,14 @@ async function runCase(id, opts) {
       assert.ok(saved.items.some(item => item.id === 1206));
       assert.ok((await trace.evt('Pets')).pets.some(pet => (pet.slot ?? 0) === geya.pet.slot && isGeyaReward(pet)));
       assert.deepEqual((await trace.evt('QuestLog')).quests.filter(quest => [6,7].includes(quest.id)).map(quest => quest.state), ['已完成','已完成']);
+    } else if (def.kind === 'lumber') {
+      lumber = await checkLumber(page, trace, def);
+      initialMoves = lumber.moveCount;
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor, user, 65);
+      checkLumberReward(await trace.evt('Inventory'), lumber.initialGold);
+      assert.ok((await trace.evt('QuestLog')).quests.some(quest => quest.id === 13 && quest.state === '已完成'));
     } else if (def.kind === 'pet') {
       assert.equal((await trace.evt('Pets')).battle ?? 0,0);
       await page.locator('#assistant-tab-pets').click();
@@ -643,7 +704,7 @@ async function runCase(id, opts) {
     return {id,status:'passed',durationMs:Date.now()-started,scenario:def.kind,
       ...(def.naturalStart ? {naturalSpawn:{floor:def.floor,x:def.x,y:def.y}} : {prepositioned:{floor:def.floor,x:def.x,y:def.y}}),
       initialLevel:initial.level,
-      encounter:def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
+      encounter:def.kind === 'lumber' ? 'native region 88 groups and drops in a two-tile accelerated fixture' : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
       ...(id === 'friendship' ? {verifiedNameBranch:true} : {}),
@@ -655,6 +716,7 @@ async function runCase(id, opts) {
       ...(turn ? {turn} : {}),
       ...(mix ? {mix} : {}),
       ...(geya ? {geya} : {}),
+      ...(lumber ? {lumber} : {}),
       ...(def.end ? {destination:def.end} : {}),
       ...(def.entry ? {confirmedWaypoint:def.entry} : {}),
       ...(def.reward ? {reward:def.reward, consumed:def.consumed, completedEvents:def.events} : {})};
@@ -701,7 +763,7 @@ function prepare(args) {
 }
 async function main() {
   if (process.argv.includes('--help')) {
-    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa]'); return;
+    console.log('node client/tools/quest-e2e.cjs --out DIR --playwright PATH --chrome PATH [--source DIR] [--client BUILT_DIR] [--server BIN] [--go BIN] [--sqlite BIN] [--parallel 1..4] [--cases friendship,adult,herb,axe,letter,battle,scenic,pet,shop-say,shop-buy,npc-assa,lumber]'); return;
   }
   const args = parseArgs(process.argv.slice(2));
   if (!args.options['--out']) throw Error('Required: --out DIR');

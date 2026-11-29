@@ -133,6 +133,37 @@ func TestQuestRouteGeyaShellUsesBothNativeNpcEntrances(t *testing.T) {
 	}
 }
 
+func TestQuestRouteLumberUsesNativeEntrances(t *testing.T) {
+	w, db, _ := setup(t)
+	bal := proto.RoutePoint{Floor: 3300, X: 59, Y: 75}
+	haen := proto.RoutePoint{Floor: 20508, X: 11, Y: 11}
+	water := proto.RoutePoint{Floor: 20507, X: 31, Y: 29}
+	saisan := proto.RoutePoint{Floor: 3000, X: 113, Y: 69}
+	field := proto.RoutePoint{Floor: 200, X: 543, Y: 398}
+	for i, leg := range []struct {
+		key      string
+		from, to proto.RoutePoint
+	}{
+		{"lumber-haen", bal, haen},
+		{"lumber-water", haen, water},
+		{"lumber-haen", water, haen},
+		{"lumber-bal", haen, bal},
+		{"lumber-saisan", bal, saisan},
+		{"lumber-field", saisan, field},
+		{"lumber-saisan", field, saisan},
+	} {
+		c := newChar(t, db, fmt.Sprintf("lumber-%d", i), leg.from.Floor, leg.from.X, leg.from.Y)
+		cl := &fakeClient{}
+		w.Enter(c, cl)
+		cl.take()
+		w.QuestRoute(int(c.ID), cl, i+1, leg.key)
+		got, ok := find[*proto.QuestRouteResult](cl.take())
+		if !ok || !got.OK || got.Origin != leg.from || len(got.Segments) == 0 || got.Segments[len(got.Segments)-1].To != leg.to {
+			t.Fatalf("leg %d (%s) did not reach its native entrance: origin=%v, response=%+v", i, leg.key, leg.from, got)
+		}
+	}
+}
+
 func TestQuestRouteHotelKatanUsesVerifiedEntrance(t *testing.T) {
 	for _, tc := range []struct{ x, y int }{{27, 23}, {27, 24}} {
 		t.Run(fmt.Sprintf("%d_%d", tc.x, tc.y), func(t *testing.T) {

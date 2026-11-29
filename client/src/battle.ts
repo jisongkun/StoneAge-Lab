@@ -208,6 +208,7 @@ export interface BattleHost {
   inventory(): S2CInventory;
   chat(text: string, color: string): void;
   auto(): boolean; // 是否开着自动战斗
+  autoEscape?(): boolean; // 任务可在不需要该场战斗时走原生逃跑流程。
   aiSettings(): AiSettings; // 战斗设定（ai.ts）
   aiMemory(): AiMemory;     // 智能战斗学到的伤害（aismart.ts）
   myAtk(): number;          // 自己的攻击力（状态窗口的数字）
@@ -1583,6 +1584,11 @@ export class BattleScreen {
 
   /** 自动战斗（aismart.ts smartChoose）：按"战斗设定"决定人和宠物这回合的指令；决定的事显示在右下角（原版 AI_Choosen 的位置） */
   private autoCommand() {
+    if (this.host.autoEscape?.()) {
+      this.aiLabel = "逃跑";
+      this.submit("escape", -1);
+      return;
+    }
     const pet = this.myPet();
     const [floor, gx, gy] = this.host.place();
     const s = this.host.aiSettings(), capturePlace = floor !== 500 || (gx >= 250 && gy >= 360);
