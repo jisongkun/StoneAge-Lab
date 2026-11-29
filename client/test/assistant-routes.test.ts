@@ -64,6 +64,24 @@ test("invalid destinations never start navigation", t => {
   }
 });
 
+test("an encounter reference point uses the same route and cancellation controls", async t => {
+  const f = setup(); t.after(f.cleanup);
+  const point = {floor:100, x:32, y:567};
+  const run = f.mounted.goTo(point);
+  assert.deepEqual(f.calls[0].point, point);
+  assert.equal(f.find("地图号").value, "100");
+  assert.equal(f.find("目标 X").value, "32");
+  assert.equal(f.find("目标 Y").value, "567");
+  await f.mounted.goTo({floor:200, x:1, y:2});
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.find("目标 Y").value, "567");
+  f.find("停止寻路").dispatch("click");
+  assert.equal(f.calls[0].signal.aborted, true);
+  f.calls[0].reject(new Error("旧路线已停止"));
+  await run;
+  assert.match(f.root.textContent, /已停止寻路/);
+});
+
 test("bookmarks are saved, selected and removed independently for each role", t => {
   const f = setup(); t.after(f.cleanup);
   f.find("使用当前位置").dispatch("click"); f.find("收藏名称").value = "村口"; f.find("保存收藏").dispatch("click");

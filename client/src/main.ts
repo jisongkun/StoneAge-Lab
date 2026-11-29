@@ -1276,6 +1276,10 @@ const assistantTools = mountAssistantTools(assistant.panes, {
   },
   cook: (petSlot, materials) => screen instanceof FieldScreen && screen.canUseAssistantControls()
     && screen.menus.items.cook(petSlot, materials),
+  goToGuideSource(point) {
+    assistant.showPane("character");
+    void mapRoutes.goTo(point);
+  },
 });
 const assistantBattle = mountAssistantBattle(assistant.panes.battle);
 let questRevision = 0;

@@ -510,8 +510,15 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
           (preceding?.[1] !== "清屏" || preceding[2])) break;
       floor = prevNonblank(floor);
     }
-    if (commands[floor]?.[1] !== "地图") return undefined;
-    return battleGuards.find(g => g.floor === commands[floor]?.[2] &&
+    let floorText = commands[floor]?.[1] === "地图" ? commands[floor]?.[2] : undefined;
+    // A previously verified native exit includes its destination map check.
+    // Do not infer through any action or explicit waypoint on another warp.
+    if (!floorText && commands[floor]?.[1] === "切换地图" && warps) {
+      const exit = /^waitmap\(\d+,180000\)\nfindpath\(\d+,\d+\)\nwaitmap\((\d+),180000\)$/u.exec(gateLines.get(floor) ?? "");
+      if (exit && commands.slice(floor + 1, position + 1).every(c =>
+        c?.[1] !== "坐标" || !warps.has(`${exit[1]},${coordinates(c[2])}`))) floorText = exit[1];
+    }
+    return battleGuards.find(g => g.floor === floorText &&
       coordinates(commands[position]?.[2]) === `${g.x},${g.y}` && g.targets.includes(coordinates(commands[target]?.[2])));
   };
   const guardPrompt = (index: number) => {
@@ -540,16 +547,19 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
     const restoreFirst = isAction(after, "设定", "自动逃跑");
     const walk = restoreFirst ? nextAction(after) : after;
     const restore = restoreFirst ? after : nextAction(walk);
-    const expected = match[2] === "飞掉你" && direction === "南" &&
+    const south = match[2] === "飞掉你" && direction === "南" &&
       (isAction(click, "左按", "244 315") || isAction(click, "左按", "249 308")) && !restoreFirst ||
       match[2] === "看我飞掉你" && direction === undefined && isAction(click, "左按", "253 312") && restoreFirst;
+    const north = match[2] === "看我飞掉你" && direction === "北" &&
+      isAction(click, "左按", "237 315") && !restoreFirst;
     const guard = guardAt(position, walk);
-    if (!expected || !guard || guard.floor !== "200" || guard.x !== 479 || guard.y !== 506 ||
-        !isAction(walk, "坐标", "479 508") || !isAction(restore, "设定", "自动逃跑") ||
+    const verified = south && guard?.floor === "200" && guard.x === 479 && guard.y === 506 && isAction(walk, "坐标", "479 508") ||
+      north && guard?.floor === "100" && guard.x === 472 && guard.y === 298 && isAction(walk, "坐标", "472 296");
+    if (!verified || !guard || !isAction(restore, "设定", "自动逃跑") ||
         flagBranchAfter(walk) || flagBranchAfter(restore)) continue;
     combinedLines.add(index);
     combinedLines.add(dialog);
-    gateLines.set(click, "stwguard(200,479,506)");
+    gateLines.set(click, `stwguard(${guard.floor},${guard.x},${guard.y})`);
   }
   for (const [index, match] of commands.entries()) {
     if (match?.[1] === "二步") {

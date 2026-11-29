@@ -77,6 +77,12 @@ const maxSource = 32768;
 function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveStw = false} = {}): ParsedStep | undefined {
   if (archiveAssa) {
     line = normalizeAssaSettingLine(line);
+    // The archive repeats this exact waitmap with ASCII separators elsewhere.
+    // Repair only numeric operands with an explicit relative timeout branch.
+    if (/^[ \t]*waitmap[ \t]+\d+[ \t]*[,，][ \t]*\d+[ \t]*[,，][ \t]*[+-]\d+[ \t]*(?:'.*)?$/i.test(line)) {
+      const comment = line.indexOf("'");
+      line = comment < 0 ? line.replaceAll("，", ",") : line.slice(0, comment).replaceAll("，", ",") + line.slice(comment);
+    }
     // Some archived action lines end in ideographic padding. Only strip it
     // for commands with non-text operands; speech and notices retain text.
     if (/^[ \t]*(?:walkpos(?=[ \t\d])|w(?=[ \t])|button(?=[ \t]))/i.test(line))

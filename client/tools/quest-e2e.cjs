@@ -80,8 +80,12 @@ const CASES = {
     battleGuard:{npc:[472,297],end:[472,298],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-kinzo-reverse': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,
     battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
-  'stw-kinzo-archive-dialog': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,archiveNearGuard:true,
+  'stw-kinzo-archive-dialog': {floor:200,x:479,y:506,level:140,kind:'stw-guard-battle',relogFloor:200,
+    archiveNearGuard:{name:'35级（加加---拉多拉回廊）.sec',sha256:'3d9cba9ab5f6511660ec95d2dca3dee22b92705e75ea2acc6916438400483aa6',from:62,to:72,talk:'对话 飞掉你'},
     battleGuard:{npc:[479,507],end:[479,508],enemies:[['近藏',100407],['小卡',100323]]}},
+  'stw-ganzo-archive-escape': {floor:100,x:472,y:298,level:140,kind:'stw-guard-battle',relogFloor:100,
+    archiveNearGuard:{name:'15级（萨村--卡坦）.sec',sha256:'192a8f3149ce40098e06a2f521b80b64aebd0aa16f3ea6215b62273dfe05d19e',from:69,to:83,talk:'对话 看我飞掉你'},
+    battleGuard:{npc:[472,297],end:[472,296],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-ganzo-glued-delay': {floor:100,x:472,y:299,level:140,kind:'stw-guard-battle',relogFloor:100,archiveGluedGuard:true,
     battleGuard:{npc:[472,297],end:[476,285],enemies:[['坏心眼的愿藏',100401],['呼拔吉',100280]]}},
   'stw-ganzo-deny': {floor:100,x:472,y:298,level:140,kind:'stw-guard-deny',
@@ -117,6 +121,7 @@ const CASES = {
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
+  'assistant-guide-route': {floor:100,x:33,y:567,kind:'assistant-guide-route',goal:{floor:100,x:32,y:567},relogFloor:100},
   'assistant-role-refresh': {floor:1006,x:15,y:22,kind:'assistant-role-refresh'},
   'assistant-auto-stats': {floor:1006,x:15,y:22,points:4,kind:'assistant-auto-stats'},
   'assistant-auto-stats-timeout': {floor:1006,x:15,y:22,points:2,kind:'assistant-auto-stats-timeout'},
@@ -1131,17 +1136,17 @@ async function checkBattleGuard(page, trace, def, opts) {
   }
   let archive;
   if(def.archiveNearGuard) {
-    const file=opts.archive?.files.find(entry=>entry.group==='stw'&&entry.path.endsWith('/35级（加加---拉多拉回廊）.sec')&&
-      entry.sha256==='3d9cba9ab5f6511660ec95d2dca3dee22b92705e75ea2acc6916438400483aa6');
+    const {name,sha256,from,to,talk}=def.archiveNearGuard;
+    const file=opts.archive?.files.find(entry=>entry.group==='stw'&&entry.path.endsWith('/'+name)&&entry.sha256===sha256);
     assert.ok(file,'Provide the matching original batch report with --stw-report');
-    const lines=file.lines.filter(line=>line.line>=62&&line.line<=72);
-    assert.equal(lines.length,11);
-    assert.equal(lines[2].source,'对话 飞掉你');
+    const lines=file.lines.filter(line=>line.line>=from&&line.line<=to);
+    assert.equal(lines.length,to-from+1);
+    assert.ok(lines.some(line=>line.source===talk));
     const {scanStwScript}=require('./stw-script.ts');
-    const compiled=scanStwScript(['地图 200',...lines.map(line=>line.source),'结束'].join('\n'));
+    const compiled=scanStwScript([`地图 ${def.floor}`,...lines.map(line=>line.source),'结束'].join('\n'));
     assert.ok(compiled.candidate,JSON.stringify(compiled.lines.filter(line=>line.status==='blocked')));
     assert.deepEqual(await executeCompiledArchive(page,compiled.candidate),compiled.candidate.lines);
-    archive={path:file.path,sha256:file.sha256,sourceLines:[62,72]};
+    archive={path:file.path,sha256,sourceLines:[from,to]};
   } else if(def.archiveGluedGuard) {
     const sha256='3b854ea9810818124326ee7d7bca3e9e8d7d59a669171c50c7eef481c1a2a4a0';
     const file=opts.archive?.files.find(entry=>entry.group==='stw'&&entry.sha256===sha256);
@@ -2055,7 +2060,8 @@ async function runCase(id, opts) {
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), 'UPDATE characters SET floor=' + position[0] + ',x=' + position[1] + ',y=' + position[2] + ' WHERE id=' + position[3]]);
     }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
-    const context = await browser.newContext({viewport:{width:1440,height:900}});
+    const context = await browser.newContext(def.kind === 'assistant-guide-route' ?
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {viewport:{width:1440,height:900}});
     const gather = def.kind === 'lumber' || def.kind === 'fishing';
     if (gather) await context.addInitScript(() => localStorage.setItem('sa.settings', '{"quickBattle":true}'));
     if (def.kind === 'chat-color-stw') await context.addInitScript(() => localStorage.setItem('sa.settings', '{"chatColor":4}'));
@@ -2445,6 +2451,28 @@ async function runCase(id, opts) {
       assert.equal(Boolean(limited.ok),false);
       assert.equal(limited.message,'刷新太频繁，请稍后重试');
       npc = {requests:refresh.map(m => m.t),snapshots:types.slice(0,-1),rateLimitVerified:true};
+    } else if (def.kind === 'assistant-guide-route') {
+      await page.getByRole('tab',{name:'道具',exact:true}).click();
+      const guide = page.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'宠物与道具来源',exact:true})});
+      await guide.getByRole('searchbox',{name:'宠物或道具名称'}).fill('乌力');
+      await guide.getByRole('button',{name:'查询',exact:true}).click();
+      const {goal} = def;
+      const row = guide.getByRole('listitem').filter({hasText:`参考点 (${goal.x}, ${goal.y})`});
+      await row.getByRole('button',{name:'前往参考点',exact:true}).tap();
+      const character = page.getByRole('tabpanel',{name:'角色',exact:true});
+      const route = character.locator('.assistant-tool').filter({has:page.getByRole('heading',{name:'地图寻路',exact:true})});
+      await route.getByRole('status').filter({hasText:'已到达目标。'}).waitFor();
+      assert.equal(await route.getByLabel('地图号').inputValue(),String(goal.floor));
+      const requests = trace.sent.filter(message => message.t==='QuestRouteReq');
+      assert.deepEqual(requests.map(message => message.goal),[goal,goal]);
+      const arrival = await trace.evt('QuestRouteResult',message => message.request===requests.at(-1).request);
+      assert.deepEqual(arrival.origin,goal);
+      initialMoves = trace.sent.filter(message => message.t==='Move').length;
+      assert.ok(initialMoves > 0);
+      await page.close(); page = await context.newPage(); trace = traceSocket(page,errors,port);
+      await login(page,url,trace,def.relogFloor);
+      assert.deepEqual(coordinates(await trace.evt('EnterFloor')),goal);
+      npc = {source:'乌力',goal,initialMoves,verifiedRelog:true};
     } else if (def.kind === 'assistant-map-route') {
       const open = async () => {
         await page.locator('#assistant-tab-character').click();

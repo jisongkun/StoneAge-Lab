@@ -1,4 +1,5 @@
 import { simplified } from "./localization.ts";
+import type { RoutePoint } from "./proto.gen.ts";
 
 interface GuideSource {
   floor: number; map: string; point: [number, number]; region: [number, number, number, number];
@@ -7,7 +8,7 @@ interface GuideSource {
 interface GuideHit { name: string; source?: GuideSource; material?: string }
 interface GuidePage { hits: GuideHit[]; total: number }
 
-function renderHit(hit: GuideHit): HTMLLIElement {
+function renderHit(hit: GuideHit, goTo: (point: RoutePoint) => void): HTMLLIElement {
   const row = document.createElement("li");
   const title = document.createElement("strong");
   title.textContent = simplified(hit.name);
@@ -30,10 +31,18 @@ function renderHit(hit: GuideHit): HTMLLIElement {
     detail.textContent = simplified(line);
     row.append(detail);
   }
+  if (s) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "assistant-tool-button";
+    button.textContent = "前往参考点";
+    button.addEventListener("click", () => goTo({ floor: s.floor, x: s.point[0], y: s.point[1] }));
+    row.append(button);
+  }
   return row;
 }
 
-export function mountAssistantGuide(parent: HTMLElement) {
+export function mountAssistantGuide(parent: HTMLElement, goTo: (point: RoutePoint) => void) {
   const card = document.createElement("section");
   card.className = "assistant-tool";
   const heading = document.createElement("h3");
@@ -92,7 +101,7 @@ export function mountAssistantGuide(parent: HTMLElement) {
       if (controller !== request) return;
       offset = start;
       pageSize = page.hits.length;
-      list.replaceChildren(...page.hits.map(renderHit));
+      list.replaceChildren(...page.hits.map(hit => renderHit(hit, goTo)));
       status.textContent = pageSize ? `第 ${start + 1}–${start + pageSize} 条，共 ${page.total} 条` : "没有找到匹配的来源或素材记录。";
       prev.hidden = start === 0;
       next.hidden = start + pageSize >= page.total;

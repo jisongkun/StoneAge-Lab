@@ -693,3 +693,15 @@ STW 历史情报	天空岛摘记	repo:/client/knowledge/input/stw-v20-v25-notes.
 本服配置	雷尔事件魔法戒LV5线索	repo:/gamedata/npc/add80/eden3/earth/earth60101_47_32	guide-magic-ring-final	needs-check	静态奖励条件，任务全流程未验证。
 本服配置	卡坦水井的看守位置	repo:/gamedata/npc/genout/1400npc_m.create	quest-mission-v182-013	ready	已在隔离存档验收入口。
 本服配置	迷幻洞窟入口的条件和落点	repo:/gamedata/npc/genout/wpm_1400_100_97	quest-mission-v182-013	ready	隔离普通角色免费进入并重登核对。
+STW 8.0 原包摘记	金飞航空任务历史路线	repo:/client/knowledge/input/stw-gold-flight-notes.md	quest-mission-v30-003	ready
+本服补录配置	金飞任务 NPC 坐标	repo:/gamedata/npc/add80/eden1/init/eden81.create	quest-mission-v30-003,guide-native-gold-flight	needs-check	仅静态配置，完整流程未端到端验证。
+本服补录配置	金飞任务交付与报告	repo:/gamedata/npc/add80/eden1/init/eden81_2	quest-mission-v30-003	needs-check	交付、宠物消耗与分支尚未端到端验证。
+本服补录配置	金飞头目悔过书	repo:/gamedata/npc/add80/eden1/init/eden81_4	quest-mission-v30-003	needs-check	静态配置，不证明战斗或交付可达。
+本服补录配置	金飞报告奖励	repo:/gamedata/npc/add80/eden1/init/eden81_10	quest-mission-v30-003	needs-check	条件及奖励存在版本差异，领取未实测。
+本服补录配置	机场助手	repo:/gamedata/npc/add80/eden1/init/eden81_9w	quest-mission-v30-003,guide-native-gold-flight	needs-check	传送条件为静态配置，尚未实测。
+本服补录配置	训练师住所助手	repo:/gamedata/npc/add80/eden1/init/eden81_5w	quest-mission-v30-003	needs-check	条件来自静态配置，推荐函来源未找到。
+本服补录配置	金飞航班位置	repo:/gamedata/npc/add80/eden1/eden_airway.create	guide-native-gold-flight	needs-check	静态出生点与实际航班位置可能不同。
+本服补录配置	金飞航班路线与价格	repo:/gamedata/npc/add80/eden1/eden_airway_1.arg	guide-native-gold-flight	needs-check	航班路线与价格未经普通角色全程实测。
+本服补录配置	第二班金飞航线	repo:/gamedata/npc/add80/eden1/eden_airway_2.arg	guide-native-gold-flight	needs-check	静态配置，尚未实测。
+本服补录配置	第三班金飞航线	repo:/gamedata/npc/add80/eden1/eden_airway_3.arg	guide-native-gold-flight	needs-check	静态配置，尚未实测。
+本服实现	航空登机及运营	repo:/server/internal/world/bus.go	guide-native-gold-flight	ready

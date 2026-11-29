@@ -1,5 +1,5 @@
 import type { AssistantPanes } from "./assistant.ts";
-import type { InvItem, PetInfo, S2CBattleEnd, S2CBattleStart, S2CEnterFloor, S2CInventory, S2CPets, S2CStatus } from "./proto.gen.ts";
+import type { InvItem, PetInfo, RoutePoint, S2CBattleEnd, S2CBattleStart, S2CEnterFloor, S2CInventory, S2CPets, S2CStatus } from "./proto.gen.ts";
 import { batchPetNicknames, csvCell, levelOneEnemies, petLevelCap, petNickname, projectPet } from "./assistant-data.ts";
 import { mountAssistantGuide } from "./assistant-guide.ts";
 import { cookingSkill, EQUIP_NAME, EQUIP_SLOTS, isCookingMaterial } from "./items.ts";
@@ -17,6 +17,7 @@ interface AssistantActions {
   renamePet(slot: number, name: string): boolean;
   renamePets(snapshot: S2CPets, names: readonly { slot: number; name: string }[]): Promise<number>;
   cook(petSlot: number, materials: readonly number[]): boolean;
+  goToGuideSource(point: RoutePoint): void;
 }
 type Packet =
   | { id: string; type: "role"; role: RoleSummary }
@@ -182,7 +183,7 @@ export function mountAssistantTools(panes: AssistantPanes, actions: AssistantAct
   });
   cookMaterials.addEventListener("change", updateCookButton);
   panes.items.append(card("宠物料理", cookPet, cookMaterials, cookButton, cookStatus));
-  mountAssistantGuide(panes.items);
+  mountAssistantGuide(panes.items, actions.goToGuideSource);
 
   const encounterRows = node("ul", "", "assistant-tool-rows");
   const progressRows = node("ul", "", "assistant-tool-rows");

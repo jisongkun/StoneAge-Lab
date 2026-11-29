@@ -101,10 +101,11 @@ export function mountAssistantRoutes(parent: HTMLElement, host: RouteHost) {
   const useCurrent = button("使用当前位置", () => {
     const current = currentRole(); if (current && validPoint(current.point)) { populate(current.point); message.textContent = "已填入当前位置。"; }
   });
-  const start = button("开始寻路", async () => {
+  async function startRoute(point?: RoutePoint) {
     const current = currentRole(); if (!current || active) return;
-    const target = pointFromFields();
-    if (!target) { message.textContent = "请输入非负整数地图号和坐标。"; return; }
+    const target = point ?? pointFromFields();
+    if (!target || !validPoint(target)) { message.textContent = "请输入非负整数地图号和坐标。"; return; }
+    if (point) populate(target);
     const controller = new AbortController(); active = controller; updateControls(); message.textContent = "正在寻路…";
     const stillActive = () => {
       if (host.current()?.role !== current.role) { refresh(); return false; }
@@ -118,7 +119,8 @@ export function mountAssistantRoutes(parent: HTMLElement, host: RouteHost) {
     } finally {
       if (stillActive()) { active = null; updateControls(); }
     }
-  });
+  }
+  const start = button("开始寻路", () => void startRoute());
   const stop = button("停止寻路", () => cancel());
   const save = button("保存收藏", () => {
     const current = currentRole(); if (!current) return;
@@ -143,7 +145,10 @@ export function mountAssistantRoutes(parent: HTMLElement, host: RouteHost) {
   section.append(element("h3", "地图寻路"), location, actions(copy, useCurrent), floor.wrapper, x.wrapper, y.wrapper,
     actions(start, stop), name.wrapper, selectLabel, actions(save, remove), message);
   parent.append(section); refresh(); updateControls();
-  return { refresh, cancel, get running() { return active !== null; }, reset() {
+  return { refresh, cancel, get running() { return active !== null; }, goTo(point: RoutePoint) {
+    section.scrollIntoView?.({ block: "nearest" });
+    return startRoute(point);
+  }, reset() {
     cancel(); role = null; bookmarks = []; locationText = ""; location.textContent = "请先登录角色并进入地图。";
     floor.field.value = x.field.value = y.field.value = name.field.value = ""; message.textContent = ""; renderBookmarks(); updateControls();
   } };
