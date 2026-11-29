@@ -86,6 +86,16 @@ export function isPlainAssaPetText(text: string): boolean {
   return text.length <= 256 && /^[\p{L}\p{N}_]+$/u.test(text);
 }
 
+export type AssaCaptureTarget = {name: string} | {level: number};
+
+export function isAssaCaptureName(name: string): boolean {
+  return typeof name === "string" && name.length <= 40 && /^\p{Script=Han}+$/u.test(name);
+}
+
+export function isAssaCaptureLevel(level: number): boolean {
+  return Number.isSafeInteger(level) && level > 0;
+}
+
 /** Literal names or four dotted numeric stats, bounded by the server's 16-byte GBK limit. */
 export function isPlainAssaPetName(text: string): boolean {
   return (/^[\p{L}\p{N}_]+$/u.test(text) || /^\d+\.\d+\.\d+\.\d+$/.test(text)) &&

@@ -20,6 +20,8 @@ const CASES = {
   'assa-fight-round': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round'},
   'assistant-capture-level': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'昆伊',bounds:[2,3],group:89,eligible:true}},
   'assa-auto-capture': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'昆伊',bounds:[2,3],group:89,eligible:true,archive:true}},
+  'assa-capture-selectors': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,
+    capture:{name:'昆伊',bounds:[2,2],group:89,eligible:true,archiveSelectors:true}},
   'assistant-capture-ineligible': {floor:1400,x:70,y:92,level:120,kind:'assistant-capture-level',relogFloor:1400,capture:{name:'木',bounds:[1,1],group:407,eligible:false}},
   'stw-native-game-state': {floor:1400,x:70,y:92,level:80,kind:'assa-fight-round',stwState:true},
   'marinus-sashimi': {floor:2009,x:25,y:16,gold:1000,kind:'marinus-seafood',recipe:'sashimi',relogFloor:2009},
@@ -29,6 +31,7 @@ const CASES = {
   'marinus-fruit-repeat': {floor:2009,x:25,y:28,gold:300,kind:'marinus-archive-recipe',recipe:'marinus-fruit-plate',rounds:2,relogFloor:2009},
   'marinus-salad-multishop': {floor:2009,x:25,y:24,gold:300,kind:'marinus-archive-recipe',recipe:'marinus-green-salad',rounds:1,relogFloor:2009},
   'assistant-mail-shortcut': {floor:1400,x:70,y:92,kind:'assistant-mail-shortcut'},
+  'native-pet-mail': {floor:1400,x:70,y:92,kind:'native-pet-mail',bag:[[9,2414,1]]},
   'geya-refill-active': {floor:4000,x:69,y:97,kind:'geya-refill',questState:'进行中',relogFloor:4000},
   'geya-refill-completed': {floor:4000,x:70,y:97,kind:'geya-refill',questState:'已完成',relogFloor:4000},
   'geya-refill-no-quest': {floor:4000,x:70,y:97,kind:'geya-refill'},
@@ -68,6 +71,7 @@ const CASES = {
   'stw-ruri-inner': {floor:21003,x:34,y:11,warpEvents:[39],kind:'stw-legacy-gate',relogFloor:21004,gate:'ruri'},
   'stw-latra-inner': {floor:20301,x:200,y:38,warpEvents:[4,40],kind:'stw-legacy-gate',relogFloor:20301,gate:'latra'},
   'stw-wind-sheep': {floor:704,x:309,y:93,level:100,adult:true,gold:500,kind:'stw-legacy-gate',relogFloor:7402,gate:'windSheep'},
+  'stw-sbc-clerk': {floor:10918,x:9,y:22,kind:'stw-legacy-gate',relogFloor:10919,gate:'sbc'},
   'stw-karo-ita-gate': {floor:7352,x:85,y:36,level:90,warpEvents:[4,81,112],kind:'stw-conditional-warp',relogFloor:60343,gate:'ita'},
   'stw-lumberjack-director-gate': {floor:7000,x:27,y:166,level:90,warpEvents:[4,81,112,113,114],activeWarpEvent:115,
     bag:[[9,20214,1]],kind:'stw-conditional-warp',relogFloor:7024,gate:'director'},
@@ -314,6 +318,7 @@ const md5 = value => createHash('md5').update(value).digest('hex');
 const password = 'LocalFixture48', secret = 'LocalFixture61';
 const user = {account: 'questfixture', name: '测试任务角色'};
 const observer = {account: 'questobserver', name: '测试转向观察'};
+const mailRecipient = {account: 'questmailrecv', name: '测试宠邮收件'};
 async function waitFor(fn, description, limit = 15000) {
   const end = Date.now() + limit;
   while (Date.now() < end) { const result = await fn(); if (result) return result; await delay(40); }
@@ -436,6 +441,47 @@ async function login(page, url, trace, floor, identity = user, step = 87) {
   const arrival = await trace.evt('EnterFloor'); assert.equal(arrival.floor, floor); assert.equal(arrival.step, step);
   await trace.evt('Status', m => m.name === identity.name); await trace.evt('Pets'); await trace.evt('QuestLog');
   await page.waitForFunction(() => document.querySelector('#assistant-status')?.dataset.state === 'map');
+}
+async function checkNativePetMail(page, trace, recipient, recipientTrace) {
+  const pets = await trace.evt('Pets', m => m.pets?.length === 5);
+  assert.deepEqual(pets.pets.map(p => p.state), ['battle','standby','standby','standby','rest']);
+  const mailPet = pets.pets[4];
+  assert.equal(mailPet.agi,225);
+  const shell = (await trace.evt('Inventory')).items.find(i => i.id === 2414);
+  assert.equal(shell.slot,9); assert.ok(shell.flags & 1, '2414 must permit pet mail');
+  assert.ok(!((await recipientTrace.evt('Inventory')).items ?? []).some(i => i.id === 2414));
+
+  // The recipient explicitly enables exchanging cards, then the sender faces them.
+  await clickHit(recipient,'fp-menu'); await clickHit(recipient,'etc-2');
+  await waitFor(() => recipientTrace.sent.some(m => m.t === 'SetFlags' && (m.flags & 8)), 'recipient card permission');
+  await clickHit(recipient,'etc-close');
+  await executeFixtureScript(page,'W 0,0,东北\nend');
+  await waitFor(() => trace.received.some(m => m.t === 'ObjAppear' && m.objs?.some(o => o.name === mailRecipient.name)), 'recipient visible');
+  await clickHit(page,'fp-card');
+  await waitFor(() => trace.sent.some(m => m.t === 'CardExchange'), 'card exchange request');
+  const entry = (await trace.evt('AddressUpdate', m => m.entries?.some(e => e.name === mailRecipient.name))).entries.find(e => e.name === mailRecipient.name);
+  const reverse = (await recipientTrace.evt('AddressUpdate', m => m.entries?.some(e => e.name === user.name))).entries.find(e => e.name === user.name);
+  assert.ok(entry.online && reverse.online);
+
+  await page.locator('#assistant-tab-pets').click();
+  await page.getByRole('button',{name:'打开宠物窗口',exact:true}).click(); await clickHit(page,'pet-st4');
+  await waitFor(() => page.evaluate(() => window.sa.screen.menus.petWnd.host.mailPet() === 4), 'mail pet selected', 3000);
+  await clickHit(page,'pet-close');
+  await page.locator('#assistant-pets [data-assistant-action="mailWindow"]').click(); await clickHit(page,`mail-write${entry.slot ?? 0}`); await clickHit(page,'mail-petsel');
+  await clickHit(page,'mail-item'); await clickHit(page,'mail-bag0');
+  const text = '本地宠邮测试';
+  await page.locator('.stage input').last().fill(text);
+  await clickHit(page,'mail-dosend');
+  await waitFor(() => trace.sent.some(m => m.t === 'PetMail'), 'pet mail request');
+  assert.deepEqual(trace.sent.filter(m => m.t === 'PetMail').map(({index,pet,item,text}) => [index ?? 0,pet ?? 0,item,text]), [[entry.slot ?? 0,4,9,text]]);
+  await trace.evt('Inventory', m => !(m.items ?? []).some(i => i.id === 2414));
+  const away = await trace.evt('Pets', m => m.pets.some(p => p.slot === 4 && p.state === 'mail'));
+  const received = await recipientTrace.evt('MailRecv', m => m.text === text, 15000);
+  assert.equal(received.index ?? 0,reverse.slot ?? 0);
+  assert.equal(received.petName,mailPet.name); assert.equal(received.petSprite,mailPet.sprite); assert.equal(received.itemImage,shell.image);
+  await recipientTrace.evt('Inventory', m => m.items?.some(i => i.id === 2414));
+  await waitFor(() => trace.received.slice(trace.received.indexOf(away) + 1).find(m => m.t === 'Pets' && m.pets.some(p => p.slot === 4 && p.state === 'rest')), 'pet returns', 15000);
+  return {cardExchange:true, senderSlot:4, recipientSlot:entry.slot ?? 0, item:2414, recipientReceived:true, petReturned:true, agility:mailPet.agi};
 }
 function hasReward(m, def) { return m.items?.some(i => i.id === def.reward) && !m.items.some(i => def.consumed.includes(i.id)); }
 function hasEvents(m, def) { return def.events.every(id => m.quests?.some(q => q.id === id && q.state === '已完成')); }
@@ -574,7 +620,7 @@ async function checkAssaFightRound(page, trace, stwProgram) {
   return {rounds:[0,1,2,0], battleEnd:'escape', ...(stwProgram ? {stwStateTransitions:['平时','战斗','平时']} : {})};
 }
 
-async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible,archive}, report) {
+async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible,archive,archiveSelectors}, report) {
   const battle = page.getByRole('tabpanel',{name:'战斗',exact:true});
   await page.getByRole('tab',{name:'战斗',exact:true}).click();
   await battle.getByRole('button',{name:'战斗设置',exact:true}).click();
@@ -585,6 +631,7 @@ async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible,archiv
     await bound.fill(String(bounds[index]));
   }
   await page.getByLabel('目标宠名',{exact:true}).fill(name);
+  if (archiveSelectors) await page.getByLabel('最大耐久上限',{exact:true}).fill('300');
   await clickHit(page,'ai-filter-save');
   await page.waitForFunction(({character,name,bounds}) => {
     const settings = JSON.parse(localStorage.getItem(`sa.ai.${character}`));
@@ -592,6 +639,20 @@ async function checkNativeCaptureLevel(page, trace, {name,bounds,eligible,archiv
   },{character:user.name,name,bounds});
   await clickHit(page,'ai-close');
   let source;
+  if (archiveSelectors) {
+    const sha256 = 'f4be33a8f00f81703d55ce00e529511abde566808e28d7b66c37143b420b87b0';
+    const original = report?.files.find(file => file.group==='assa' && file.sha256===sha256);
+    const lines = original?.lines.filter(row=>row.line===189||row.line===190).map(row=>row.source);
+    assert.deepEqual(lines,['set 捉宠等级,1','set 捉宠名称,西斯达']);
+    const settings = () => page.evaluate(name=>JSON.parse(localStorage.getItem(`sa.ai.${name}`)),user.name);
+    const before = await settings();
+    assert.equal(before.captureMaxHp,300);
+    assert.deepEqual(await executeFixtureScript(page,[...lines,'end'].join('\n'),{archiveAssa:true}),[1,2,3]);
+    assert.deepEqual(await settings(),{...before,captureName:'西斯达',captureMinLevel:1,captureMaxLevel:1});
+    assert.deepEqual(await executeFixtureScript(page,`set 捉宠名称,${name}\nset 捉宠等级,${bounds[0]}\nend`,{archiveAssa:true}),[1,2,3]);
+    assert.deepEqual(await settings(),before);
+    source = {archive:original.path,sha256,lines:[189,190],filtersPreserved:true};
+  }
   if (archive) {
     const sha256 = '3c6729ec77fc785b1ff70e398ef5e8a7022d606eff7639e460911aa793be9494';
     const original = report?.files.find(file => file.group === 'assa' && file.sha256 === sha256);
@@ -1266,6 +1327,8 @@ async function checkStwLegacyGate(page, trace, def, opts) {
     ruri:{suffix:'/抓利则诺顿（加加）.sec',sha:'e281e0bd66f31ef9ce164d8c0869f610d11e8c432a1c230368cbdacc89febe85',first:182,last:191,npc:[34,10],prompt:'你似乎拥有能够继续往前',end:{floor:21004,x:29,y:9}},
     latra:{suffix:'/抓加斯（加加）.sec',sha:'b43fd7275b9015bc2cf2d25661a5c8467763868fcf666f70ff2c60ef0ad149a3',first:152,last:158,npc:[200,39],prompt:'你想要继续前进吗？',end:{floor:20301,x:205,y:41}},
     windSheep:{suffix:'/【寄前准备】捉土羊(风城).sec',sha:'52b6f439e1f35da0885487dddfc4d37a55d9526bc0f338a80ed2448406495646',first:94,last:102,npc:[310,93],prompt:'不过以你的能力',end:{floor:7402,x:22,y:92}},
+    sbc:{suffix:'/鱼村→SBC本部（MX免费版）●.sec',sha:'1c472571f85bafb72e34e645eaa3223cb0ac606cbc73e0dac3965b7fae10f504',
+      first:376,last:384,npc:[10,23],prompt:'欢迎来到萨伊那斯饲育员委员会。',end:{floor:10919,x:15,y:10},say:'我要进去教训一下他'},
   };
   const expected=cases[def.gate], file=opts.archive?.files.find(f=>f.group==='stw'&&f.path.endsWith(expected.suffix)&&f.sha256===expected.sha);
   assert.ok(file,'Provide the matching original batch report with --stw-report');
@@ -1284,6 +1347,7 @@ async function checkStwLegacyGate(page, trace, def, opts) {
   await executeCompiledArchive(page,scanned.candidate);
   const window=await trace.evt('NpcWindow',m=>m.id===guardId&&m.text.includes(expected.prompt));
   assert.equal(window.buttons,12);
+  if (expected.say) await trace.evt('ChatMsg',m=>m.text===expected.say);
   assert.deepEqual(trace.sent.filter(m=>m.t==='NpcWindowReply'&&m.id===guardId).map(m=>m.button),[4]);
   const destination=await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y}));
   assert.deepEqual(destination,expected.end);
@@ -2067,11 +2131,15 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, captureRun, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, petMail, turn, mix, geya, geyaRefill, lumber, fishing, bandit, inventoryMove, consumable, noEnemy, guardRun, fightGuard, fixedWarp, itemCount, archiveStw, trial, chatColor, stwAutoEscape, captureRun, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
     const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
+    if (def.kind === 'native-pet-mail') {
+      const pets = Array.from({length:5}, (_,i) => ({temp:1,enemy:1,name:i === 4 ? '邮件乌力' : `伙伴乌力${i}`,owner:charId,sprite:100001,lv:1,hp:80,vit:1000,str:1000,tgh:1000,dex:i === 4 ? 22500 : 1000,skills:[0,-1,-1,-1,-1,-1,-1],slot:1}));
+      petSql = `,pets='${JSON.stringify({pets,battle:0,standby:14,ride:-1})}'`;
+    }
     if (def.bag) {
       const bag = Array(54).fill(null);
       for (const [slot,id,n] of def.bag) bag[slot] = {id,n};
@@ -2161,6 +2229,10 @@ async function runCase(id, opts) {
       const position = [def.floor,def.x + 1,def.y,Number(observerId)];
       execFileSync(opts.sqlite, [join(dir,'fixture.db'), 'UPDATE characters SET floor=' + position[0] + ',x=' + position[1] + ',y=' + position[2] + ' WHERE id=' + position[3]]);
     }
+    if (def.kind === 'native-pet-mail') {
+      const id = await seedCharacter(url,mailRecipient);
+      execFileSync(opts.sqlite,[join(dir,'fixture.db'),`UPDATE characters SET floor=${def.floor},x=${def.x + 1},y=${def.y} WHERE id=${Number(id)}`]);
+    }
     browser = await opts.chromium.launch({executablePath:opts.chrome, headless:true, args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const context = await browser.newContext(def.kind === 'assistant-guide-route' ?
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {viewport:{width:1440,height:900}});
@@ -2183,7 +2255,12 @@ async function runCase(id, opts) {
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
     if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
-    if (def.kind === 'assa-fight-round') {
+    if (def.kind === 'native-pet-mail') {
+      const recipient = await context.newPage(), recipientTrace = traceSocket(recipient,errors,port);
+      await login(recipient,url,recipientTrace,def.floor,mailRecipient);
+      petMail = await checkNativePetMail(page,trace,recipient,recipientTrace);
+      assert.ok(!recipientTrace.sent.some(m => m.t === 'PetMail' || m.t === 'MailSend'));
+    } else if (def.kind === 'assa-fight-round') {
       let stwProgram;
       if (def.stwState) {
         const sha256 = '1ce34016ff9a94a374ac1f4c1671d940feef92e6a350a2407da6d1d1eb0d3a53';
@@ -3251,6 +3328,7 @@ async function runCase(id, opts) {
       ...(purchase ? {purchase} : {}),
       ...(petScript ? {petScript} : {}),
       ...(petBatch ? {petBatch} : {}),
+      ...(petMail ? {petMail} : {}),
       ...(captureRun ? {capture:captureRun} : {}),
       ...(turn ? {turn} : {}),
       ...(mix ? {mix} : {}),

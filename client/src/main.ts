@@ -15,6 +15,7 @@ import { mountAssistantTools } from "./assistant-tools.ts";
 import { mountAssistantBattle } from "./assistant-battle.ts";
 import { petNickname } from "./assistant-data.ts";
 import { adultQuestComplete, type AdultQuestState } from "./quest-adult.ts";
+import type { AssaCaptureTarget } from "./quest-assa.ts";
 import { confirmedMixProduct, retryQuestRouteAfterBattle, runQuestRoute, runQuestSteps, type QuestPort } from "./quest-runner.ts";
 import { shouldSkipGatheringEncounter, type GatheringSpot, type QuestBattleOutcome } from "./quest-farm.ts";
 import { banditNpcs, type BanditFight } from "./quest-bandit.ts";
@@ -740,6 +741,10 @@ class FieldScreen implements Screen {
     this.menus.ai.setCapture(name, enabled);
   }
 
+  setCaptureTarget(name: string, target: AssaCaptureTarget) {
+    return this.menus.ai.setCaptureTarget(name, target);
+  }
+
   canUseAssistantControls() {
     return !!field?.self && !!selfStatus && !battle && !modal && !lootSale.running
       && !this.menus.trade.open && !this.menus.vendor.open && !this.menus.gm.open;
@@ -1405,6 +1410,10 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
       if (!active || !name || name !== f.self?.name) return false;
       active.setAutoCapture(name, enabled);
       return true;
+    },
+    setCaptureTarget(target) {
+      const active = currentQuestScreen(), name = selfStatus?.name;
+      return !!active && !!name && name === f.self?.name && active.setCaptureTarget(name, target);
     },
     setStwAutoEscape(enabled, signal) {
       if (!currentQuestScreen() || signal.aborted || partyActive() || (stwAutoEscape && stwAutoEscape !== escapeOwner)) return false;

@@ -11,6 +11,7 @@ import type { InvItem, PetSkill } from "./proto.gen.ts";
 import { AUTO, TARGET_LABEL, defaultAi, loadAi, parseCaptureFilters, saveAi, type AiAction, type AiSettings, type AiTarget } from "./ai.ts";
 import { FONT, InputBox, measure, type Ui } from "./ui.ts";
 import { STEP_MS } from "./field.ts";
+import type { AssaCaptureTarget } from "./quest-assa.ts";
 
 export interface AiHost {
   ui: Ui;
@@ -102,6 +103,19 @@ export class AiWindow {
 
   toggleCapture(name = this.name) {
     this.setCapture(name, !this.captureEnabled(name));
+  }
+
+  setCaptureTarget(name: string, target: AssaCaptureTarget): boolean {
+    this.captureEnabled(name);
+    if (this.filterInputs) return false;
+    const current = loadAi(name);
+    const filters = "name" in target ? {captureName:target.name} : {captureMinLevel:target.level,captureMaxLevel:target.level};
+    saveAi(name, {...current,...filters});
+    const saved = loadAi(name);
+    if ("name" in target ? saved.captureName !== target.name :
+      saved.captureMinLevel !== target.level || saved.captureMaxLevel !== target.level) return false;
+    this.s = saved;
+    return true;
   }
 
   frame(rects: [number, number, number, number][], esc: boolean) {

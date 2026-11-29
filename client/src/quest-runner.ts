@@ -1,7 +1,7 @@
 import type { RoutePoint, RouteSegment, S2CNpcWindow, S2CShopWindow, S2CInventory, InvItem, S2CPets, PetInfo, S2CPetSkillResult, S2CStatus } from "./proto.gen.ts";
 import type { QuestStep } from "./quest-script.ts";
 import { simplified, simplifyCharacters } from "./localization.ts";
-import { isAssaSolarText, isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem } from "./quest-assa.ts";
+import { isAssaCaptureLevel, isAssaCaptureName, isAssaSolarText, isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay, isPlainStwSay, isSupportedBareAssaUseItem, type AssaCaptureTarget } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations, isFeatherPlaceText } from "./quest-feathers.ts";
 import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
@@ -34,6 +34,7 @@ export interface QuestPort {
   turn?(direction: number): boolean;
   setQuickBattle?(enabled: boolean): boolean;
   setAutoCapture?(enabled: boolean): boolean;
+  setCaptureTarget?(target: AssaCaptureTarget): boolean;
   setStwAutoEscape?(enabled: boolean, signal: AbortSignal): boolean;
   stwGuardActor?(target: StwBattleGuard): number | null | undefined;
   fightStwGuard?(target: StwBattleGuard, start: () => Promise<void>, signal: AbortSignal): Promise<void>;
@@ -285,6 +286,14 @@ export async function runQuestSteps(
           signal.throwIfAborted();
           if (typeof step.enabled !== "boolean" || !port.setAutoCapture?.(step.enabled)) throw new Error("当前角色无法设置自动抓宠");
           break;
+        case "assaCaptureTarget": {
+          const target = "name" in step ? { name:step.name } : { level:step.level };
+          if ("name" in target ? !isAssaCaptureName(target.name) : !isAssaCaptureLevel(target.level)) throw new Error("捕捉目标无效");
+          await wait(() => idleForPet(view()) ? true : undefined, 5000, "角色还不能设置捕捉目标", signal);
+          signal.throwIfAborted();
+          if (!port.setCaptureTarget?.(target)) throw new Error("无法保存捕捉目标。请关闭抓宠设置并检查网页存储");
+          break;
+        }
         case "stwAutoEscape":
           await wait(() => !view().moving && !view().fighting ? true : undefined, 5000, "角色还不能设置自动逃跑", signal);
           if (!port.setStwAutoEscape?.(step.enabled, signal)) throw new Error("当前角色无法设置自动逃跑");

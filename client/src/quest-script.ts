@@ -1,5 +1,5 @@
 // SaSH 的逐行 Lua 调用，以及 ASSA .asc 的移动、命名跳转、等待和结束指令。
-import { isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaColoredSayLine, parseAssaNoticeLine, normalizeAssaSettingLine } from "./quest-assa.ts";
+import { isAssaCaptureLevel, isAssaCaptureName, isPlainAssaItemText, isPlainAssaSay, isPlainAssaPetName, isPlainAssaPetText, isPlainStwSay, isSupportedBareAssaUseItem, parseAssaSayLine, parseAssaColoredSayLine, parseAssaNoticeLine, normalizeAssaSettingLine, type AssaCaptureTarget } from "./quest-assa.ts";
 import { stwBattleGuard } from "./quest-stw-guard.ts";
 import { stwWarp } from "./quest-stw-warp.ts";
 import { stwShopPurchase } from "./quest-stw-shop.ts";
@@ -14,6 +14,7 @@ export type QuestStep =
   | { kind: "assaNearPos" }
   | { kind: "assaQuickBattle"; enabled: boolean }
   | { kind: "assaAutoCapture"; enabled: boolean }
+  | ({ kind: "assaCaptureTarget" } & AssaCaptureTarget)
   | { kind: "stwAutoEscape"; enabled: boolean }
   | { kind: "stwGuard"; floor: number; x: number; y: number }
   | { kind: "stwWarp"; floor: number; x: number; y: number }
@@ -181,6 +182,17 @@ function parseLine(line: string, lineNo: number, {archiveAssa = false, archiveSt
   if (quickBattle) return { kind: "assaQuickBattle", enabled: quickBattle[1] === "1" };
   const autoCapture = archiveAssa && /^set[ \t]+自动捉宠[ \t]*,[ \t]*([01])[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
   if (autoCapture) return { kind: "assaAutoCapture", enabled: autoCapture[1] === "1" };
+  const captureTarget = archiveAssa && /^set[ \t]+捉宠(名称|等级)[ \t]*,[ \t]*([^ \t,']+)[ \t]*(?:'.*)?$/iu.exec(line.slice(pos));
+  if (captureTarget) {
+    const [,filter,value] = captureTarget;
+    if (filter === "名称") {
+      if (!isAssaCaptureName(value)) fail("捉宠名称需要单个宠物名称");
+      return {kind: "assaCaptureTarget", name:value};
+    }
+    const level = Number(value);
+    if (!/^[1-9]\d*$/u.test(value) || !isAssaCaptureLevel(level)) fail("捉宠等级需要正整数");
+    return {kind: "assaCaptureTarget", level};
+  }
   const autoEscape = /^stwescape[ \t]+([01])[ \t]*$/i.exec(line.slice(pos));
   if (autoEscape) return { kind: "stwAutoEscape", enabled: autoEscape[1] === "1" };
   // Compatibility policy: task-local ordinary-encounter escape, not a saved AI preference.

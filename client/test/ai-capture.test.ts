@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultAi, loadAi, parseCaptureFilters, saveAi, type AiSettings } from "../src/ai.ts";
 import { AiMemory, smartChoose, type SmartFighter } from "../src/aismart.ts";
+import { AiWindow, type AiHost } from "../src/aisetting.ts";
 import type { PetSkill } from "../src/proto.gen.ts";
 
 function fighter(slot: number, name: string, level: number, maxHp: number, hp = maxHp): SmartFighter {
@@ -86,6 +87,28 @@ test("capture skips known ineligible targets and accepts older battle messages",
   assert.equal(choose(settings, [barred, legacy]).target, 12);
   assert.equal(choose(settings, [barred]).kind, "escape");
   assert.equal(choose(settings, [barred], true).kind, "attack");
+});
+
+test("script capture selection requires saved settings and leaves other filters intact", t => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  });
+  const before = {...defaultAi(),captureName:"昆伊",captureMinHp:1,captureMaxHp:300};
+  let value = JSON.stringify(before);
+  const install = (setItem: (key: string, data: string) => void) => {
+    Object.defineProperty(globalThis, "localStorage", {configurable:true,value:{getItem:()=>value,setItem}});
+  };
+  const settings = new AiWindow({} as AiHost);
+  install(() => { throw new Error("storage unavailable"); });
+  assert.equal(settings.setCaptureTarget("角色",{name:"西斯达"}),false);
+  install(() => {});
+  assert.equal(settings.setCaptureTarget("角色",{level:25}),false);
+  assert.deepEqual(loadAi("角色"),before);
+  install((_key,data) => { value = data; });
+  assert.equal(settings.setCaptureTarget("角色",{level:25}),true);
+  assert.deepEqual(loadAi("角色"),{...before,captureMinLevel:25,captureMaxLevel:25});
 });
 
 test("the capture preset loads old saves and keeps filters separate by character", t => {

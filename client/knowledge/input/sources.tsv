@@ -752,3 +752,15 @@ STW 历史摘记	南岛龙洞与强恩洞窟	repo:/client/knowledge/input/stw-v1
 本服实现	任务宠捕获所需道具	repo:/server/internal/world/petfight.go	quest-mission-v40-007	needs-check	捕获条件为代码核对，任务完整捕获流程未验证。
 本服配置	任务奖励道具表	repo:/gamedata/item/itemset6.txt	quest-mission-v40-007,guide-gan-letter-reset-wine	needs-check	编号、名称与参数来自静态配置，实际发放未验证。
 本服实现	地图恢复道具使用	repo:/server/internal/world/itemuse.go	guide-gan-letter-reset-wine	needs-check	依据当前使用处理代码，奖励道具实际使用尚未验证。
+本服及历史情报	STW 3.0 地城路线摘记	repo:/client/knowledge/input/stw-v30-earth-notes.md	quest-mission-v30-002,quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	古瓜事件 NPC 配置	repo:/gamedata/npc/add80/eden2/fight.create	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	古瓜材料与任务配置	repo:/gamedata/npc/add80/eden2/fight/fight-kuga	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	英嘉任务配置	repo:/gamedata/npc/add80/eden2/fight/fight-engua	quest-mission-v30-002	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	盐矿 NPC 配置	repo:/gamedata/npc/add80/eden2/salt/salt.create	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	沙尔特采盐证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_01	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	盐矿守卫配置	repo:/gamedata/npc/add80/eden2/salt/salt86_03	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服及历史情报	盐商伙计兑换配置	repo:/gamedata/npc/add80/eden2/salt/salt86_04	quest-mission-v30-008	needs-check	静态配置与历史摘记，普通角色流程尚未端到端验证。
+本服配置	古瓜交付及战士铠配置	repo:/gamedata/npc/add80/eden2/fight/fight-hans	quest-mission-v30-002	needs-check	静态配置，不代表普通角色完整路线已验证。
+本服配置	古瓜交付及战士枪配置	repo:/gamedata/npc/add80/eden2/fight/fight-carf	quest-mission-v30-002	needs-check	静态配置，不代表普通角色完整路线已验证。
+本服配置	盐商事件与收证配置	repo:/gamedata/npc/add80/eden2/salt/salt86_02	quest-mission-v30-008	needs-check	静态配置，完整交付尚未验证。
+本服配置	岩盐与战士团物品表	repo:/gamedata/item/itemset6.txt	quest-mission-v30-002,quest-mission-v30-008	needs-check	物品表标价不能替代 NPC 实际兑换配置。

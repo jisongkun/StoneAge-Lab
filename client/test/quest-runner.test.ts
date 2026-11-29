@@ -36,12 +36,15 @@ assert.deepEqual(ok.replies, [[30, 510, 4, ""], "stop"]);
 
 const capture = game();
 capture.port.setAutoCapture = enabled => { capture.replies.push(enabled); return true; };
+capture.port.setCaptureTarget = target => { capture.replies.push(target); return true; };
 await runQuestSteps([
+  {kind: "assaCaptureTarget", level: 1},
+  {kind: "assaCaptureTarget", name: "西斯达"},
   {kind: "assaAutoCapture", enabled: true},
   {kind: "assaAutoCapture", enabled: true},
   {kind: "assaAutoCapture", enabled: false},
 ], capture.port, capture.controller.signal);
-assert.deepEqual(capture.replies, [true, true, false, "stop"]);
+assert.deepEqual(capture.replies, [{level:1},{name:"西斯达"},true,true,false,"stop"]);
 
 const noCapture = game();
 await assert.rejects(runQuestSteps([{kind: "assaAutoCapture", enabled: true}], noCapture.port,
