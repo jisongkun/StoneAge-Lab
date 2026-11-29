@@ -24,6 +24,8 @@ const archiveGuidesByFilename = new Map([
   ["神秘老人の找奇特石头（幻影之界1F）.sec", "quest-mission-v30-004"],
   ["§金飞航空—PC团老大§.sec", "quest-mission-v30-003"],
   ["抓贝洛宝利（萨村）.sec", "quest-mission-v182-013"],
+  ["(6.0)抓白猩猩（福村）.sec", "guide-feather-shops-jilu"],
+  ["(6.0)抓黄鲨鱼（福村）.sec", "guide-feather-shops-jilu"],
   ["黑乌力→找泰坦文件.sec", "quest-mission-v20-002"],
   ["封印1F-封印之间【修正】.sec", "quest-mission-v25-003"],
   ["封印回程【修正】.sec", "quest-mission-v25-003"],

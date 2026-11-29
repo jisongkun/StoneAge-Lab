@@ -199,7 +199,7 @@ export async function runQuestSteps(
   progress?: (index: number, step: QuestStep) => void,
   lines?: readonly number[],
   requestResume?: QuestResume,
-  resolveNearpos?: (signal: AbortSignal, phase?: "afterFeather") => Promise<number | null>,
+  resolveNearpos?: (signal: AbortSignal, phase?: "afterPrelude") => Promise<number | null>,
   deferredNearpos?: {index: number; firstWalk: number},
 ): Promise<void> {
   let npc: number | null = null;
@@ -238,7 +238,7 @@ export async function runQuestSteps(
         else if (index === deferredNearpos?.firstWalk) {
           if (!resolveNearpos) throw new Error("nearpos 尚未解析路线起点");
           currentLine = lines?.[index];
-          const target = await resolveNearpos(signal, "afterFeather");
+          const target = await resolveNearpos(signal, "afterPrelude");
           signal.throwIfAborted();
           if (target === null || !Number.isInteger(target) || target < index || target >= steps.length || steps[target].kind !== "walk") throw new Error("nearpos 路线起点无效");
           index = target;

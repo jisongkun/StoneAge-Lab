@@ -80,6 +80,24 @@ test('nearpos refuses unconfirmed and wrong-floor checkpoints', async () => {
   assert.deepEqual(walks,[]);
 });
 
+test('nearpos executes the original leading delay before planning a later checkpoint', async () => {
+  const at={floor:3000,x:93,y:97}; const {port,walks}=field(at);
+  const point={floor:3000,x:92,y:96};
+  const candidate:QuestTrial={...trial,start:null,floor:null,group:'assa',
+    nearpos:{index:0,afterDelay:true,checkpoints:[{...point,index:3}]},
+    steps:[{kind:'assaNearPos'},{kind:'delay',milliseconds:20},{kind:'walk',x:94,y:97,timeout:200},
+      {kind:'walk',x:92,y:96,timeout:200},{kind:'end'}],lines:[6,7,8,9,10]};
+  const seen:string[]=[];
+  const arrived=await runQuestTrial(candidate,port,new AbortController().signal,async()=>{
+    assert.ok(seen.some(text=>text.includes('原脚本第 7 行')));
+    assert.ok(!seen.some(text=>text.includes('原脚本第 8 行')));
+    return {t:'QuestRouteResult',request:1,ok:true,message:'',origin:at,candidate:0,
+      segments:[{kind:'walk',from:at,enter:point,to:point}]};
+  },text=>seen.push(text));
+  assert.deepEqual(walks,[[92,96]]);
+  assert.equal(arrived.x,92);
+});
+
 test('nearpos keeps staged escape enabled during approach and later script movement', async () => {
   const at={floor:200,x:12,y:12}; const {port,walks}=field(at);
   let enabled=false, stops=0;

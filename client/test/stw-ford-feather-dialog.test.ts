@@ -44,3 +44,28 @@ test("old blank lines and delays keep their physical attribution", () => {
   const delays = result.candidate.steps.flatMap((step, index) => step.kind === "delay" ? [result.candidate!.lines[index]] : []);
   assert.deepEqual(delays, [8, 14]);
 });
+
+test("Ford capture routes preserve the one-feather purchase from the original shop dialogs", () => {
+  const variants = [
+    ["对话 buy", "对话框 巫", "左按 195 139", "对话框 要", "左按 170 266", "对话框 确定", "左按 265 255"],
+    ["对话 买", "对话框 巫", "左按 189 140", "对话框 要", "左按 178 265", "对话框 确定", "左按 245 248"],
+  ];
+  for (const interaction of variants) {
+    const source = ["地图 5001", "坐标 25 15", "坐标 25 13", "人物方向 北", ...interaction, "坐标 25 15", "结束"];
+    const candidate = scanStwScript(source.join("\n")).candidate;
+    assert.ok(candidate);
+    assert.deepEqual(candidate.steps.filter(step => step.kind === "stwBuy"),
+      [{kind:"stwBuy", floor:5001, x:25, y:13, index:1, quantity:1}]);
+    assert.ok(!candidate.steps.some(step => step.kind === "say"));
+  }
+});
+
+test("capture shop dialogs require the observed location, full interaction and unconsumed result", () => {
+  const base = ["地图 5001", "坐标 25 15", "坐标 25 13", "人物方向 北", "对话 buy", "对话框 巫", "左按 195 139", "对话框 要", "左按 170 266", "对话框 确定", "左按 265 255", "坐标 25 15", "结束"];
+  for (const [index, text] of [[0,"地图 5002"],[2,"坐标 25 14"],[3,"人物方向 南"],[4,"对话 买"],[5,"对话框 少"],[6,"左按 195 140"],[8,"左按 170 265"],[10,"左按 265 254"],[11,"坐标 24 15"]] as const) {
+    const changed = [...base]; changed[index] = text;
+    assert.equal(scanStwScript(changed.join("\n")).candidate, undefined, text);
+  }
+  const branched = [...base.slice(0,11), "错误跳转 失败", "标记 失败", "结束"];
+  assert.equal(scanStwScript(branched.join("\n")).candidate, undefined);
+});

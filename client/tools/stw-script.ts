@@ -436,22 +436,32 @@ export function scanStwScript(text: string, warps?: StwWarpIndex): {
       gateLines.set(index,"stwbuy(5001,25,13,1,1)");
     }
   }
-  // Two original Ford feather routes express the same first-item, one-piece
-  // purchase as either three old window clicks or an explicit 购买 1,1.
+  // Original Ford routes express the same first-item, one-piece purchase as
+  // either three old window clicks or an explicit 购买 1,1. The capture
+  // routes use shorter shop prompts and their own exact click coordinates.
   // Match the entire interaction and keep all surrounding movement/delays.
   for (const [index, match] of commands.entries()) {
-    if (match?.[1] !== "对话" || match[2] !== "小姐我想买精灵的羽毛 9") continue;
+    if (match?.[1] !== "对话" || !["小姐我想买精灵的羽毛 9", "buy", "买"].includes(match[2] ?? "")) continue;
     const turn = previousAction(index), position = previousAction(turn);
     if (!isAction(turn, "人物方向", "北") || !isAction(position, "坐标", "25 13") || priorFloor(position) !== "5001") continue;
     const first = nextAction(index), action = nextAction(first);
     let consumed: number[] = [];
-    if (isAction(first, "对话框", ",1") && isAction(action, "购买", "1,1")) {
+    if (match[2] === "小姐我想买精灵的羽毛 9" && isAction(first, "对话框", ",1") && isAction(action, "购买", "1,1")) {
       consumed = [first, action];
-    } else if (commands[first]?.[1] === "对话框" && !commands[first][2] && isAction(action, "左按", "312 137")) {
+    } else {
       const secondDialog = nextAction(action), secondClick = nextAction(secondDialog);
       const thirdDialog = nextAction(secondClick), thirdClick = nextAction(thirdDialog);
-      if (commands[secondDialog]?.[1] === "对话框" && !commands[secondDialog][2] && isAction(secondClick, "左按", "165 266") &&
-          commands[thirdDialog]?.[1] === "对话框" && !commands[thirdDialog][2] && isAction(thirdClick, "左按", "259 250")) {
+      const sequence = [match[2], commands[first]?.[2] ?? "", commands[action]?.[2] ?? "",
+        commands[secondDialog]?.[2] ?? "", commands[secondClick]?.[2] ?? "",
+        commands[thirdDialog]?.[2] ?? "", commands[thirdClick]?.[2] ?? ""];
+      const known = [
+        ["小姐我想买精灵的羽毛 9", "", "312 137", "", "165 266", "", "259 250"],
+        ["buy", "巫", "195 139", "要", "170 266", "确定", "265 255"],
+        ["买", "巫", "189 140", "要", "178 265", "确定", "245 248"],
+      ];
+      if (known.some(pattern => pattern.every((value, i) => value === sequence[i])) &&
+          [first,secondDialog,thirdDialog].every(line => commands[line]?.[1] === "对话框") &&
+          [action,secondClick,thirdClick].every(line => commands[line]?.[1] === "左按")) {
         consumed = [first, action, secondDialog, secondClick, thirdDialog, thirdClick];
       }
     }

@@ -202,3 +202,36 @@ test('dual nearpos excludes unsafe intervening actions, branches and unverified 
   ];
   for (const [i,variant] of variants.entries()) assert.deepEqual(buildCatalog([{files:[file(`${i}.txt`,variant,'assa')]}]),[]);
 });
+
+test('leading nearpos delay retains first-floor checkpoints only with a proven unique exit', () => {
+  // 找机暴—多多(加加出发).TXT, SHA-256 a7d05f052b9ae636cf8996cb5e0feda4377a4d7cbbf12dc6b116711af26ba9c4.
+  const steps=[{kind:'assaQuickBattle',enabled:true},{kind:'assaNearPos'}, {kind:'delay',milliseconds:1000},
+    {kind:'walk',x:94,y:97,timeout:5000},{kind:'walk',x:59,y:117,timeout:5000},
+    {kind:'walk',x:56,y:119,timeout:5000},{kind:'waitmap',floor:200,timeout:5000,onTimeout:4,relative:true},
+    {kind:'walk',x:570,y:378,timeout:5000},{kind:'end'}];
+  const warp={Floor:3000,X:56,Y:119,ToFloor:200,ToX:570,ToY:378,Free:'',Source:'genout/200warp.create'};
+  const [entry]=buildCatalog([{files:[file('dodo.txt',steps,'assa')]}],[warp]);
+  assert.deepEqual(entry.nearpos,{index:1,afterDelay:true,checkpoints:[
+    {floor:3000,x:94,y:97,index:3},{floor:3000,x:59,y:117,index:4},
+  ]});
+  assert.deepEqual(entry.steps,steps);
+  assert.match(render([entry]).go,/Floor: 3000, X: 94, Y: 97/);
+  for (const warps of [[],[{...warp,Free:'condition'}],[warp,{...warp,Floor:3001}],[warp,{...warp,ToFloor:201}]]) {
+    assert.deepEqual(buildCatalog([{files:[file('dodo.txt',steps,'assa')]}],warps),[]);
+  }
+});
+
+test('leading nearpos delay rejects interleaved actions and jumps to the setup phase', () => {
+  const steps=[{kind:'assaNearPos'},{kind:'delay',milliseconds:1000},
+    {kind:'walk',x:94,y:97,timeout:5000},{kind:'walk',x:56,y:119,timeout:5000},
+    {kind:'waitmap',floor:200,timeout:5000},{kind:'end'}];
+  const warp={Floor:3000,X:56,Y:119,ToFloor:200,ToX:570,ToY:378,Free:'',Source:'test'};
+  const variants=[
+    [steps[0],steps[1],{kind:'say',text:'do not skip'},...steps.slice(2)],
+    [steps[0],steps[1],steps[2],{kind:'delay',milliseconds:50},...steps.slice(3)],
+    [...steps.slice(0,-1),{kind:'goto',target:1},{kind:'end'}],
+    [...steps.slice(0,-1),{kind:'waitmap',floor:3000,timeout:5000},{kind:'end'}],
+    [{kind:'assaBuy',index:1,quantity:1},...steps],
+  ];
+  for (const [i,variant] of variants.entries()) assert.deepEqual(buildCatalog([{files:[file(`${i}.txt`,variant,'assa')]}],[warp]),[]);
+});

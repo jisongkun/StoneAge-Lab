@@ -99,6 +99,18 @@ function nearposCheckpoints(steps, warps) {
         (Number.isInteger(step.target) && step.target <= index) ||
         (Number.isInteger(step.onTimeout) && step.onTimeout <= index))) return null;
   const first = inferredFirstFloor(steps,index,warps);
+  // Preserve the opening delay before resolving nearpos; only resume on the
+  // first floor when its unique, unconditional exit proves that floor.
+  if (steps[index+1]?.kind === 'delay') {
+    if (!first || steps[index+2]?.kind !== 'walk' || first.warpIndex <= index+2 ||
+        steps.slice(index+2,first.warpIndex).some(step => step.kind !== 'walk' ||
+          ![step.x,step.y].every(n => Number.isInteger(n) && n >= 0 && n <= 1499)) ||
+        steps.slice(index+1).some(step =>
+          (Number.isInteger(step.target) && step.target <= index+1) ||
+          (Number.isInteger(step.onTimeout) && step.onTimeout <= index+1))) return null;
+    return {index,afterDelay:true,checkpoints:steps.slice(index+2,first.warpIndex)
+      .map((step,i) => ({floor:first.floor,x:step.x,y:step.y,index:index+2+i}))};
+  }
   const checkpoints = [], firstCheckpoints = []; let floor = first?.floor ?? null;
   for (let i=index+1; i<steps.length; i++) {
     const step=steps[i];

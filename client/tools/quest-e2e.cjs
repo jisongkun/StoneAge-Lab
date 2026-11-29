@@ -118,6 +118,7 @@ const CASES = {
   'nearpos-dana-local': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],useFeather:false},
   'nearpos-dana-missing': {floor:1400,x:70,y:92,kind:'nearpos-dana-ui',bag:[],missingFeather:true},
   'nearpos-dana-entire': {floor:5106,x:16,y:17,kind:'nearpos-dana-ui',bag:[[9,13067,1]],entire:true},
+  'nearpos-dodo-after-delay': {floor:3000,x:59,y:117,kind:'nearpos-dodo-after-delay'},
   'trial-stacking': {floor:1400,x:70,y:92,kind:'trial-stacking',relogFloor:1400},
   'guide-native-progress': {floor:1000,x:56,y:123,kind:'guide-native-progress'},
   'assistant-map-route': {floor:1006,x:15,y:22,kind:'assistant-map-route',goal:{floor:1000,x:98,y:46}},
@@ -163,6 +164,7 @@ const CASES = {
   'stw-ford-feather-named': {floor:5001,x:20,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'named'},
   'stw-ford-feather-click': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'click'},
   'stw-ford-feather-buy': {floor:5001,x:25,y:13,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'buy'},
+  'stw-ford-feather-capture': {floor:5001,x:15,y:15,gold:3000,kind:'stw-buy',relogFloor:5001,archiveFeather:'capture'},
   'shop-stone-assa': { floor: 5001, x: 25, y: 13, gold: 100000, kind: 'shop-buy', stoneBranch: true },
   'warp-item': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000 },
   'warp-item-stw': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'warp-item', relogFloor: 5000, stwItemSyntax:true },
@@ -1277,7 +1279,17 @@ async function checkStwBuy(page,trace,def,opts) {
     return {denied:true,goldBefore:def.gold,goldAfter:def.gold,purchases:0};
   }
   let archive;
-  if (def.archiveFeather === 'named') {
+  if (def.archiveFeather === 'capture') {
+    const original=opts.archive?.files.find(file=>file.group==='stw' && file.sha256==='03f3198137013a1c0f3ca0c8663b3072780382b3d4f424c4edb9104e2238b3ab');
+    assert.ok(original?.candidate,'Provide the compiled white gorilla archive with --stw-report');
+    const indices=original.candidate.lines.flatMap((line,index)=>line>=9&&line<=22?[index]:[]);
+    const fragment={steps:indices.map(index=>original.candidate.steps[index]),lines:indices.map(index=>original.candidate.lines[index])};
+    assert.ok(fragment.steps.some(step=>step.kind==='stwBuy'));
+    assert.deepEqual(await executeCompiledArchive(page,fragment),fragment.lines);
+    const destination={floor:5001,x:25,y:15};
+    assert.deepEqual(await page.evaluate(()=>({floor:window.sa.field.floor,x:window.sa.field.self.x,y:window.sa.field.self.y})),destination);
+    archive={path:original.path,sha256:original.sha256,physicalSourceLines:fragment.lines,destination};
+  } else if (def.archiveFeather === 'named') {
     const original=opts.archive?.files.find(f=>f.group==='stw' && f.path.endsWith('/65级（福村--门的洞窟）.sec') &&
       f.sha256==='78d8a53e0652bdedd45270da5e0566a67a768a67a68f118c980848d167ddd0cc');
     assert.ok(original,'Provide the matching original batch report with --stw-report');
@@ -2702,6 +2714,27 @@ async function runCase(id, opts) {
       await page.close(); page=await context.newPage(); trace=traceSocket(page,errors,port);
       await login(page,url,trace,def.relogFloor);
       assert.deepEqual(slots(await trace.evt('Inventory')),[[10,1721,1],[11,1721,1]]);
+    } else if (def.kind === 'nearpos-dodo-after-delay') {
+      const title='找机暴—多多(加加出发)';
+      await page.locator('#assistant-tab-tasks').click();
+      const tasks=page.locator('#assistant-tasks');
+      await tasks.getByRole('button',{name:'试运行',exact:true}).click();
+      await tasks.getByRole('searchbox',{name:'搜索任务',exact:true}).fill(title);
+      const startedAt=Date.now();
+      await tasks.getByRole('button',{name:'试运行'+title,exact:true}).click();
+      const request=await waitFor(()=>trace.sent.find(message=>message.t==='QuestRouteReq'&&message.quest==='trial-a55eea7220fedb233fc068f6'),'Dodo checkpoint request',10000);
+      assert.ok(request.receivedAt-startedAt>=900,'The original opening delay was skipped');
+      const route=await trace.evt('QuestRouteResult',message=>message.request===request.request);
+      const origin={floor:def.floor,x:def.x,y:def.y};
+      assert.ok(route.ok,route.message);
+      assert.deepEqual(route.origin,origin);
+      assert.deepEqual(route.segments?.at(-1)?.to??route.origin,origin);
+      const landing=coordinates(await trace.evt('EnterFloor',message=>message.floor===200,30000));
+      assert.deepEqual(landing,{floor:200,x:570,y:378});
+      const stop=tasks.getByRole('button',{name:'停止任务',exact:true});
+      await stop.click();
+      await waitFor(()=>stop.isDisabled(),'Dodo route stopped after the first exit');
+      trial={title,origin,checkpoint:origin,landing,stoppedAfterExit:true};
     } else if (def.kind === 'nearpos-dana-ui') {
       const title = '找机暴—达那';
       await page.locator('#assistant-tab-tasks').click();
