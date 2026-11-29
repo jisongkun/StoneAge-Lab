@@ -5,6 +5,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { parseQuestProgram, validateQuestLineSyntax } from "../src/quest-script.ts";
 import { scanAssaScript } from "../src/quest-assa.ts";
 import { mayMatchFeather } from "../src/quest-feathers.ts";
+import { mayMatchConsumable } from "../src/quest-consumables.ts";
 import { decodeStwSecPayload } from "./stw-sec.ts";
 import { scanStwScript } from "./stw-script.ts";
 
@@ -107,7 +108,7 @@ function inspect(group: Group, root: string, path: string, out: string, encoding
     if (!reason && instruction && /^(walkpos|chmap|waitmap|waitdlg|button|delay|say|buy|useitem|end|label|goto|ifmap|ifpos|ifitem|ifstone|ifpet|chname|chpet|w|set|ll|check|moveitem)$/.test(instruction.command)) {
       try {
         validateQuestLineSyntax(source);
-        if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1))) throw new Error("No supported feather name or description matches this literal.");
+        if (instruction.command === "useitem" && !mayMatchFeather(instruction.args[0].slice(1)) && !mayMatchConsumable(instruction.args[0].slice(1))) throw new Error("No supported feather or consumable matches this literal.");
         return { line, source, status: "supported", command: instruction.command };
       }
       catch (error) { reason = String(error); }

@@ -22,13 +22,15 @@ test('batch admits only compilable useitem destinations', () => {
     writeFileSync(join(assa, 'a.txt'), 'useitem ?薩姆吉爾村\nwaitmap 1000,5\n');
     writeFileSync(join(assa, 'b.txt'), 'useitem ?村,0\nend\n');
     writeFileSync(join(assa, 'c.txt'), 'useitem ?氧气草\nend\n');
+    writeFileSync(join(assa, 'd.txt'), 'useitem ?活鳃草\nend\n');
     execFileSync(process.execPath, [cli, '--assa', assa, '--out', out]);
-    const [valid, invalid, otherItem] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
+    const [valid, invalid, supportedConsumable, otherItem] = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).files;
     assert.equal(valid.status, 'candidate');
     assert.deepEqual(valid.candidate.steps[0], {kind: 'assaUseItem', text: '薩姆吉爾村'});
     assert.equal(invalid.status, 'blocked');
     assert.equal(invalid.blockers[0].command, 'useitem');
     assert.equal(invalid.candidate, undefined);
+    assert.equal(supportedConsumable.status, 'candidate');
     assert.equal(otherItem.status, 'blocked');
     assert.equal(otherItem.blockers[0].command, 'useitem');
     assert.equal(otherItem.candidate, undefined);

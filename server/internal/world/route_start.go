@@ -111,6 +111,8 @@ func (w *World) QuestRoute(id int, client Client, request int, quest string) {
 	switch quest {
 	case "friendship":
 		goals = []data.RoutePoint{{Floor: 1006, X: 15, Y: 22}}
+	case "friendship-yayoi":
+		goals = []data.RoutePoint{{Floor: 2006, X: 20, Y: 16}}
 	case "adult":
 		goals = []data.RoutePoint{{Floor: 10202, X: 30, Y: 13}, {Floor: 10204, X: 14, Y: 7}}
 	case "yam":

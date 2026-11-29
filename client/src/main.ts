@@ -1263,8 +1263,8 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
     throw new Error("请先登录角色，并在地图上停下后运行任务");
   }
   if (!selfStatus || !inventoryReady || !questReady) throw new Error("还未收到角色状态、背包与任务记录");
-  if (friendship && selfStatus?.hometown !== friendshipQuest.hometown) {
-    throw new Error("请用萨姆吉尔村出生的角色");
+  if (friendship && selfStatus.hometown !== 0 && selfStatus.hometown !== 1) {
+    throw new Error("请用萨姆吉尔村或玛丽娜丝渔村出生的角色");
   }
   if (friendship && questLog.some(quest => quest.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
   if (manageMovement) screen.prepareQuestAutomation();
@@ -1330,6 +1330,11 @@ export function openQuestPort(friendship: boolean, { manageMovement = true, band
           || !inventoryReady || inventory !== expectedInventory || inventory.items.find(entry => entry.slot === item.slot) !== item) {
         return false;
       }
+      net.send({ t: "ItemUse", slot: item.slot, target: 0 });
+      return true;
+    },
+    useConsumableItem(expected, item) {
+      if (!currentQuestScreen() || !inventoryReady || inventory !== expected || inventory.items.find(entry => entry.slot === item.slot) !== item) return false;
       net.send({ t: "ItemUse", slot: item.slot, target: 0 });
       return true;
     },
@@ -1461,10 +1466,11 @@ const questPanel = mountQuestPanel(assistant.panes.tasks, {
     } finally { off(); }
   },
   verifyAdult: signal => verifyLocalQuest(signal, () => adultQuestComplete(localQuestState())),
-  verifyFriendship: signal => verifyLocalQuest(signal, () =>
+  friendshipFromYayoi: () => selfStatus?.hometown === 1,
+  verifyFriendship: (signal, fromYayoi) => verifyLocalQuest(signal, () =>
     questLog.some(quest => quest.id === friendshipQuest.id && quest.state === "已完成")
-    && inventory.items.some(item => item.id === friendshipQuest.reward)
-    && !inventory.items.some(item => item.id === friendshipQuest.delivery)),
+    && inventory.items.some(item => item.id === (fromYayoi ? friendshipQuest.delivery : friendshipQuest.reward))
+    && !inventory.items.some(item => item.id === (fromYayoi ? friendshipQuest.reward : friendshipQuest.delivery))),
   verifyYam: signal => verifyLocalQuest(signal, () => yamQuestComplete(localQuestState())),
   verifyHerb: signal => verifyLocalQuest(signal, () => herbQuestComplete(localQuestState())),
   verifyTaskState: verifyLocalQuest,

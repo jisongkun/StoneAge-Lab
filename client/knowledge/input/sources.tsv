@@ -348,3 +348,7 @@ STW 历史情报	STW 3.0 水城水怪路线摘记	repo:/client/knowledge/input/s
 本服	水怪任务 NPC 位置	repo:/gamedata/npc/add80/eden2/kraken/kraken88.create	quest-mission-v30-006	ready
 本服	水怪任务委托与奖励配置	repo:/gamedata/npc/add80/eden2/kraken/kraken88_01	quest-mission-v30-006	ready
 本服	水怪任务交宠配置	repo:/gamedata/npc/add80/eden2/kraken/kraken88_03	quest-mission-v30-006	ready
+STW 历史情报	STW 伊甸游乐场与蜜蜂技能摘记	repo:/client/knowledge/input/stw-eden-bee-notes.md	guide-stw-eden-park,guide-stw-bee-skill	needs-check	历史规则、坐标和任务流程未经本服端到端验证。
+本服原生配置	游乐场 NPC 位置	repo:/gamedata/npc/add80/genout/eden_casino.create	guide-stw-eden-park	needs-check	配置可定位欢迎 NPC，不能证明游乐场功能开放。
+本服原生配置	游乐场欢迎语	repo:/gamedata/npc/add80/genout/msg_7002_32_32	guide-stw-eden-park	needs-check	只有欢迎语，不证明游戏或兑换功能。
+本服原生配置	宠物技能表	repo:/gamedata/battle/petskill2.txt	guide-stw-bee-skill	needs-check	技能记录存在不代表学习任务已开放。

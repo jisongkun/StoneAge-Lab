@@ -43,7 +43,7 @@ const travelGoals = Object.fromEntries(
 
 export type QuestPreset = "friendship" | "adult" | "yam" | "herb" | "scenic" | "cucumber-juice" | "geya" | "lumber" | "fishing" | "bandit" | TravelPreset;
 type GeyaRoute = "geya-shell" | "geya-merchant" | "geya-letter" | "geya-flower" | "geya-urimi";
-type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
+type QuestRouteKey = Exclude<QuestPreset, "geya" | "lumber" | "fishing" | "bandit"> | "friendship-yayoi" | GeyaRoute | LumberRoute | FishingRoute | BanditRoute;
 
 const fishingSpots = {
   rod: { label: "杰洛磨树", tiles: [{ floor: 200, x: 390, y: 273 }, { floor: 200, x: 391, y: 273 }], enemies: [{ name: "杰洛磨树", sprite: 100468 }] },
@@ -59,7 +59,7 @@ export interface RunnableTask {
 export const runnableTasks = [
   { id: "friendship", title: "弥生与日美子的友谊", action: "运行友谊任务", name: "友谊任务", category: "南北岛",
     aliases: ["友谊任务", "弥生与日美子", "送花", "送贝壳"], locations: ["萨姆吉尔村", "玛丽娜丝渔村", "萨村", "渔村"], rewards: ["不可思议的贝壳", "贝壳"],
-    summary: "萨姆吉尔出生且尚未接取任务；完成后获得不可思议的贝壳。" },
+    summary: "萨姆吉尔或玛丽娜丝出生且尚未接取时可运行。送花换贝壳，或送贝壳换花。" },
   { id: "adult", title: "成人仪式", action: "运行成人仪式", name: "成人仪式", category: "北岛",
     aliases: ["成人礼", "成人任务"], locations: ["柯奥村", "海底隧道"], rewards: ["仪之兜"],
     summary: "需要单人、30 级和 15 个背包空位；完成后获得仪之兜。" },
@@ -171,17 +171,20 @@ export const friendshipQuest = {
   reward: 2414,
   delivery: 2415,
   startFloor: 1006,
-  hometown: 0,
 };
+const yayoiStart = { floor: 2006, x: 20, y: 16 };
 
 const travelToHimiko = [
   [10, 21, 1000], [83, 68], [59, 92], [51, 116], [56, 123],
 ];
-const travelToYayoi = [
-  [49, 119, 100], [613, 518], [589, 538], [565, 562], [541, 586], [517, 576],
+const friendshipIslandPath = [
+  [613, 518], [589, 538], [565, 562], [541, 586], [517, 576],
   [493, 552], [469, 528], [445, 504], [421, 480], [397, 463], [373, 486],
   [349, 505], [325, 527], [301, 546], [277, 570], [253, 594], [229, 615],
-  [205, 633], [181, 629], [157, 647], [133, 662], [113, 663, 2000],
+  [205, 633], [181, 629], [157, 647], [133, 662],
+];
+const travelToYayoi = [
+  [49, 119, 100], ...friendshipIslandPath, [113, 663, 2000],
   [83, 97], [59, 96], [56, 93],
 ];
 
@@ -204,6 +207,22 @@ export const friendshipScript = [
   'waitdlg("日美子要你交给我")',
   'button("YES")',
   'waitdlg("这个贝壳")',
+  'button("OK")',
+].join("\n");
+
+export const yayoiFriendshipScript = [
+  `waitmap(${yayoiStart.floor})`,
+  ...walk([[20, 21, 2000], [56, 93]]),
+  "dir(55, 92)",
+  'waitdlg("有点事情想拜托你")',
+  'button("YES")',
+  'waitdlg("希望你能帮我把这个贝壳")',
+  'button("OK")',
+  ...walk([[59, 96], [83, 97], [108, 82, 100], ...friendshipIslandPath.slice().reverse(), [638, 494, 1000], [56, 123]]),
+  "dir(57, 124)",
+  'waitdlg("弥生要给我")',
+  'button("YES")',
+  'waitdlg("这朵花作为谢礼")',
   'button("OK")',
 ].join("\n");
 
@@ -236,7 +255,8 @@ export interface QuestPanelHost {
   };
   waitForFishingDay(signal: AbortSignal, notice: (message: string) => void): Promise<void>;
   verifyAdult(signal: AbortSignal): Promise<boolean>;
-  verifyFriendship(signal: AbortSignal): Promise<boolean>;
+  friendshipFromYayoi?(): boolean;
+  verifyFriendship(signal: AbortSignal, fromYayoi: boolean): Promise<boolean>;
   verifyYam(signal: AbortSignal): Promise<boolean>;
   verifyHerb(signal: AbortSignal): Promise<boolean>;
 }
@@ -274,6 +294,7 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
   const companionTasks = runnableTasks.map(({ id, title }) => ({ id, title }));
   const goals = {
     friendship: [{ floor: 1006, x: 15, y: 22 }],
+    "friendship-yayoi": [yayoiStart],
     adult: [{ floor: 10202, x: 30, y: 13 }, { floor: 10204, x: 14, y: 7 }],
     yam: [{ floor: yamQuest.startFloor, x: yamQuest.startX, y: yamQuest.startY }],
     herb: [{ floor: herbQuest.startFloor, x: herbQuest.startX, y: herbQuest.startY }],
@@ -375,7 +396,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
     stop.disabled = false;
     try {
       let program;
-      if (quest === "friendship") program = parseQuestProgram(friendshipScript);
+      const fromYayoi = quest === "friendship" && host.friendshipFromYayoi?.() === true;
+      if (quest === "friendship") program = parseQuestProgram(fromYayoi ? yayoiFriendshipScript : friendshipScript);
       if (quest === "scenic") program = parseQuestProgram(scenicScript);
       const traffic = Object.hasOwn(travelPresets, quest) ? travelPresets[quest as TravelPreset] : null;
       const solo = () => { if (quest === "adult" && host.inParty()) throw new Error("成人仪式需要单人，请先离开队伍"); };
@@ -498,7 +520,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         return;
       }
       if (!canCookHere) {
-        const candidate = await visit(quest, goals[quest], () => {
+        const entrance = fromYayoi ? "friendship-yayoi" : quest;
+        const candidate = await visit(entrance, goals[entrance], () => {
           const state = host.adultState();
           if (!state) throw new Error("还未收到角色状态");
           if (quest === "friendship" && state.quests.some(q => q.id === friendshipQuest.id)) throw new Error("该角色已接取或完成友谊任务");
@@ -539,8 +562,8 @@ export function mountQuestPanel(parent: HTMLElement, host: QuestPanelHost) {
         status.textContent = "成人仪式已完成，已收到仪之兜";
       } else if (quest === "friendship") {
         status.textContent = "正在向服务器核对任务状态与奖励…";
-        if (!await host.verifyFriendship(controller.signal)) throw new Error("没有收到任务完成状态和贝壳奖励");
-        status.textContent = "任务已完成，已收到不可思议的贝壳";
+        if (!await host.verifyFriendship(controller.signal, fromYayoi)) throw new Error("没有收到任务完成状态和奖励");
+        status.textContent = `任务已完成，已收到${fromYayoi ? "仙尼亚的花" : "不可思议的贝壳"}`;
       } else if (quest === "yam") {
         status.textContent = "正在向服务器核对任务状态与奖励…";
         if (!await host.verifyYam(controller.signal)) throw new Error("服务器尚未确认已收回家书并获得亚姆亚姆的斧头");

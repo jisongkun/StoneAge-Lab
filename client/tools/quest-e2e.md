@@ -33,6 +33,8 @@ Every case starts its own loopback-only server, fresh SQLite database, generated
 
 - `chat-color-stw`: 普通角色运行彩色、默认、零号色三条 STW 发话。发送消息与服务器回执的颜色分别应为 6、4、0，存储的默认颜色仍为 4。
 - `friendship`: start at the original Samgir spawn, verify the three map transitions, event 2 and reward 2414 with flower 2415 consumed. Reopen to confirm the event and reward persist. Check the item name condition at spawn and after relogging with the reward.
+- `friendship-yayoi`: 从玛丽娜丝自然出生点开始，在同一个任务入口执行反向交付。核对楼层顺序、事件 2、扣除 2414、得到 2415 和重登回读。
+- `consumable-assa`: 普通角色实际使用智慧之果 20579 和鱼鳃草 1721，核对原生效果消息和背包分别扣 1、扣 3。服务端拒绝重复水草后脚本停止，重登核对剩余物资。
 - `adult`: start one tile from the gate on floor 10202 with the minimum eligible level. Verify entrance to 10204, event 4 and reward 2418 with jade 2417 consumed. Reopen to confirm the event and reward persist.
 - `herb`: complete the real task and check event 1, herb consumption and amulet 2427.
 - `axe`, `letter`: stop after a real intermediate item, relog and resume; check events 3 and 5 and reward 2448 without restarting the first exchange.

@@ -13,8 +13,10 @@ const { planStwProbes } = require('./stw-native-cases.cjs');
 
 // One entry per supported preset/scenario. Archive syntax candidates are a separate inventory.
 const CASES = {
-  friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2],
+  friendship: { title: '运行友谊任务', floor: 1006, x: 15, y: 22, naturalStart: true, kind: 'complete', reward: 2414, consumed: [2415], events: [2], rewardText: '不可思议的贝壳',
     expected: '任务已完成，已收到不可思议的贝壳', minMoves: 640, floorSequence: [1006, 1000, 100, 2000], relogFloor: 2000 },
+  'friendship-yayoi': { title: '运行友谊任务', floor: 2006, x: 20, y: 16, hometown: 1, naturalStart: true, kind: 'complete', reward: 2415, consumed: [2414], events: [2], rewardText: '仙尼亚的花',
+    expected: '任务已完成，已收到仙尼亚的花', minMoves: 524, floorSequence: [2006, 2000, 100, 1000], relogFloor: 1000 },
   adult: { title: '运行成人仪式', floor: 10202, x: 29, y: 13, level: 30, kind: 'complete', reward: 2418, consumed: [2417], events: [4],
     expected: '成人仪式已完成，已收到仪之兜', minMoves: 200, floorSequence: [10202, 10204], relogFloor: 10204 },
   herb: { title: '运行塔姆塔姆的药草', floor: 3110, x: 15, y: 17, kind: 'complete', reward: 2427, consumed: [2401], events: [1], expected: '任务已完成，已收到老爷爷的护身符', minMoves: 550 },
@@ -26,6 +28,7 @@ const CASES = {
   'pet-batch': { floor: 1400, x: 70, y: 92, kind: 'pet-batch', relogFloor: 1400 },
   'turn-assa': { floor: 1400, x: 70, y: 92, kind: 'turn-assa' },
   'moveitem-assa': { floor: 1400, x: 70, y: 92, kind: 'moveitem-assa', relogFloor: 1400 },
+  'consumable-assa': { floor: 1400, x: 70, y: 92, kind: 'consumable-assa', relogFloor: 1400 },
   'chat-color-stw': { floor: 1400, x: 70, y: 92, kind: 'chat-color-stw' },
   'shop-say': { floor: 5001, x: 25, y: 13, kind: 'shop-say' },
   'shop-buy': { floor: 5001, x: 25, y: 13, gold: 3000, kind: 'shop-buy' },
@@ -66,7 +69,7 @@ const CASES = {
   'kakara-manor': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4000, x: 67, y: 58, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 128, floorSequence: [4000,200,4030] },
   'kakara-manor-last': { title: '运行卡村到卡庄', alias: '卡村→卡庄', floor: 4030, x: 60, y: 34, kind: 'travel', end: {floor:4030,x:49,y:34}, expected: '已到达卡庄（49,34）', minMoves: 2, floorSequence: [4030], entry: {candidate:2, goal:{floor:4030,x:61,y:34}} },
 };
-const DEFAULT_CASES = ['friendship', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
+const DEFAULT_CASES = ['friendship', 'friendship-yayoi', 'adult', 'herb', 'axe', 'letter', 'battle', 'scenic', 'hotel-katan', 'samgir-manor', 'samgir-marinas', 'kakara-manor', 'marinas-manor',
   'jaja-tamtam', 'samgir-love-tree', 'samgir-white-wolf', 'wind-manor', 'sig-eden', 'jaja-manor', 'water-manor', 'wind-copper', 'earth-thunder', 'cucumber-juice', 'geya', 'lumber', 'fishing', 'bandit'];
 const stwBatchCase = 'stw-candidates';
 const questStatus = '#assistant-tasks > section:has(input[aria-label="搜索任务"]) > p.assistant-tool-message[role=status]';
@@ -185,7 +188,7 @@ async function stopGame(proc) {
     proc.once('exit', () => { clearTimeout(timer); resolveDone(); }); proc.kill('SIGINT');
   });
 }
-async function seedCharacter(url, identity = user) {
+async function seedCharacter(url, identity = user, hometown = 0) {
   const socket = new WebSocket(url.replace('http:', 'ws:') + '/ws'), messages = [];
   socket.addEventListener('message', event => messages.push(JSON.parse(event.data)));
   const recv = async type => { const m = await waitFor(() => messages.find(m => m.t === type), type); assert.equal(m.ok ?? true, true, m.message); return m; };
@@ -193,7 +196,7 @@ async function seedCharacter(url, identity = user) {
     await recv('Hello'); socket.send(JSON.stringify({t:'Register', account:identity.account, password:md5(password), secret:md5(secret)}));
     await recv('AuthResult'); const list = await recv('ServerList');
     socket.send(JSON.stringify({t:'SelectLine', id:list.groups[0].lines[0].id})); await recv('LineSelected');
-    socket.send(JSON.stringify({t:'CharCreate', name:identity.name, sprite:100000, face:30007, vital:10, str:10, tgh:0, dex:0, earth:10, water:0, fire:0, wind:0, hometown:0}));
+    socket.send(JSON.stringify({t:'CharCreate', name:identity.name, sprite:100000, face:30007, vital:10, str:10, tgh:0, dex:0, earth:10, water:0, fire:0, wind:0, hometown}));
     return (await recv('CharCreateResult')).id;
   } finally { socket.close(); }
 }
@@ -301,6 +304,23 @@ async function checkStwProbe(page, trace, probe) {
 }
 
 const movedSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id]).sort((a,b) => a[0]-b[0]);
+const consumableSlots = inventory => (inventory.items ?? []).map(item => [item.slot,item.id,item.pile]).sort((a,b) => a[0]-b[0]);
+const consumableRemaining = [[9,20579,1],[11,1723,1]];
+async function checkAssaConsumables(page, trace) {
+  assert.deepEqual(consumableSlots(await trace.evt('Inventory')), [[9,20579,2],[10,1721,3],[11,1723,1]]);
+  const script = 'useitem ?智慧之果2\nuseitem ?鱼鳃草\nend';
+  assert.deepEqual(await executeFixtureScript(page, script), [1,2,3]);
+  await trace.evt('ChatMsg', m => /学习经验的能力提升了100％/.test(m.text));
+  await trace.evt('ChatMsg', m => /水中呼吸时间增加60分/.test(m.text));
+  const confirmed = await trace.evt('Inventory', m => JSON.stringify(consumableSlots(m)) === JSON.stringify(consumableRemaining));
+  assert.deepEqual(consumableSlots(confirmed), consumableRemaining);
+  await assert.rejects(executeFixtureScript(page,'useitem ?氧气草\nuseitem ?智慧之果2'), /等待道具消耗结果超时/);
+  await trace.evt('ChatMsg', m => m.text.includes('水中呼吸时间不得累积'));
+  assert.deepEqual(trace.sent.filter(m => m.t === 'ItemUse').map(m => [m.slot,m.target ?? 0]), [[9,0],[10,0],[11,0]]);
+  assert.deepEqual(consumableSlots(trace.received.findLast(m => m.t === 'Inventory')), consumableRemaining);
+  return {fruit:20579, herb:1721, consumed:[1,3], stoppedAfterRejectedHerb:true};
+}
+
 const movedItemResult = [[10,11863],[22,11807],[23,13065]];
 async function checkAssaMoveItem(page, trace) {
   assert.deepEqual(movedSlots(await trace.evt('Inventory')), [[9,13065],[10,11807],[22,11863]]);
@@ -773,14 +793,19 @@ async function runCase(id, opts) {
   const def = probe ? {...probe.start,kind:'archive-stw-probe',relogFloor:probe.end.floor} : CASES[id];
   const dir = join(opts.runDir, id); mkdirSync(dir, {recursive:true});
   const started = Date.now(), port = await freePort(), url = `http://127.0.0.1:${port}`, errors = [];
-  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, archiveStw, chatColor, initialMoves = null, resumedMoves = null;
+  let proc, browser, page, trace, shop, npc, purchase, petScript, petBatch, turn, mix, geya, lumber, fishing, bandit, inventoryMove, consumable, archiveStw, chatColor, initialMoves = null, resumedMoves = null;
   try {
     proc = await launchGame(opts, def, dir, port);
-    const charId = await seedCharacter(url);
+    const charId = await seedCharacter(url,user,def.hometown);
     let petSql = '', itemSql = '';
     if (def.kind === 'moveitem-assa') {
       const bag = Array(54).fill(null);
       for (const [slot,id] of [[9,13065],[10,11807],[22,11863]]) bag[slot] = {id,n:1};
+      itemSql = `,items='${JSON.stringify(bag)}'`;
+    }
+    if (def.kind === 'consumable-assa') {
+      const bag = Array(54).fill(null);
+      for (const [slot,id,n] of [[9,20579,2],[10,1721,3],[11,1723,1]]) bag[slot] = {id,n};
       itemSql = `,items='${JSON.stringify(bag)}'`;
     }
     if (def.kind === 'cucumber-juice') {
@@ -834,7 +859,7 @@ async function runCase(id, opts) {
     await login(page,url,trace,def.floor,user,gather ? 65 : 87);
     const initial = await trace.evt('Status'); assert.equal(initial.level,def.level ?? 1);
     assert.ok(!trace.received.some(m => m.t === 'GmMenu'));
-    if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', false);
+    if (def.rewardText) await checkItemBranch(page, def.rewardText, false);
     if (def.kind === 'archive-stw-probe') {
       archiveStw = await checkStwProbe(page, trace, probe);
       initialMoves = archiveStw.moves;
@@ -850,6 +875,12 @@ async function runCase(id, opts) {
       page = await context.newPage(); trace = traceSocket(page, errors, port);
       await login(page, url, trace, def.relogFloor);
       assert.deepEqual(movedSlots(await trace.evt('Inventory')), movedItemResult);
+    } else if (def.kind === 'consumable-assa') {
+      consumable = await checkAssaConsumables(page, trace);
+      await page.close();
+      page = await context.newPage(); trace = traceSocket(page, errors, port);
+      await login(page, url, trace, def.relogFloor);
+      assert.deepEqual(consumableSlots(await trace.evt('Inventory')), consumableRemaining);
     } else if (def.kind === 'chat-color-stw') {
       chatColor = await checkStwChatColor(page, trace);
     } else if (def.kind === 'shop-say') {
@@ -1067,7 +1098,7 @@ async function runCase(id, opts) {
           page = await context.newPage(); trace = traceSocket(page, errors, port);
           await login(page, url, trace, def.relogFloor);
           await checkComplete(trace, def);
-          if (id === 'friendship') await checkItemBranch(page, '不可思议的贝壳', true);
+          if (def.rewardText) await checkItemBranch(page, def.rewardText, true);
         }
       }
     }
@@ -1082,7 +1113,7 @@ async function runCase(id, opts) {
         : def.kind === 'battle' ? 'controlled first-step encounter' : 'disabled', initialSessionMoves:initialMoves ?? trace.sent.filter(m => m.t === 'Move').length,
       ...(resumedMoves !== null ? {resumedSessionMoves:resumedMoves} : {}),
       ...(def.relogFloor ? {verifiedAfterRelog:true} : {}),
-      ...(id === 'friendship' ? {verifiedNameBranch:true} : {}),
+      ...(def.rewardText ? {verifiedNameBranch:true} : {}),
       ...(shop ? {shop} : {}),
       ...(npc ? {npc} : {}),
       ...(purchase ? {purchase} : {}),
@@ -1095,6 +1126,7 @@ async function runCase(id, opts) {
       ...(fishing ? {fishing} : {}),
       ...(bandit ? {bandit} : {}),
       ...(inventoryMove ? {inventoryMove} : {}),
+      ...(consumable ? {consumable} : {}),
       ...(archiveStw ? {archiveStw} : {}),
       ...(chatColor ? {chatColor} : {}),
       ...(def.end ? {destination:def.end} : {}),

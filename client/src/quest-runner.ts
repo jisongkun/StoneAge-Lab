@@ -4,6 +4,7 @@ import { simplified, simplifyCharacters } from "./localization.ts";
 import { isPlainAssaItemText, isPlainAssaPetName, isPlainAssaPetText, isPlainAssaSay } from "./quest-assa.ts";
 import { EQUIP_SLOTS } from "./items.ts";
 import { featherDestinations } from "./quest-feathers.ts";
+import { consumableMode, mayMatchConsumable } from "./quest-consumables.ts";
 
 export interface QuestView {
   floor: number;
@@ -31,6 +32,7 @@ export interface QuestPort {
   say?(text: string, color?: number): boolean;
   buy?(window: S2CShopWindow, index: number, quantity: number): boolean;
   useWarpItem?(inventory: S2CInventory, item: InvItem): boolean;
+  useConsumableItem?(inventory: S2CInventory, item: InvItem): boolean;
   closeShop?(window: S2CShopWindow): boolean;
   renamePet?(pets: S2CPets, slot: number, name: string): boolean;
   setBattlePet?(pets: S2CPets, slot: number): boolean;
@@ -65,6 +67,9 @@ function checkedPetSkill(pets: S2CPets | null | undefined, petSlot: number, skil
 }
 function idleForPet(view: QuestView): boolean { return !view.moving && !view.fighting && !view.dialog && !view.shop; }
 
+const canonicalItem = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
+const inventoryItemList = (items: InvItem[]) => JSON.stringify(items.map(canonicalItem).sort());
+
 // A single newly marked item must explain the entire inventory delta after
 // consuming one from every selected slot. An unmarked stack is ambiguous.
 export function confirmedMixProduct(before: S2CInventory, after: S2CInventory, slots: readonly number[]): InvItem | undefined {
@@ -73,13 +78,11 @@ export function confirmedMixProduct(before: S2CInventory, after: S2CInventory, s
   const expected = before.items.flatMap(item => selected.has(item.slot)
     ? item.pile === 1 ? [] : [{...item, pile: item.pile - 1}]
     : [item]);
-  const canonical = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
-  const remaining = (items: InvItem[]) => items.map(canonical).sort();
-  const expectedText = JSON.stringify(remaining(expected));
+  const expectedText = inventoryItemList(expected);
   return after.items.find((item, index) => {
     const old = before.items.find(entry => entry.slot === item.slot);
     return item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 45 && item.merged === true && item.pile === 1 &&
-      (!old || canonical(old) !== canonical(item)) && JSON.stringify(remaining(after.items.filter((_, i) => i !== index))) === expectedText;
+      (!old || canonicalItem(old) !== canonicalItem(item)) && inventoryItemList(after.items.filter((_, i) => i !== index)) === expectedText;
   });
 }
 
@@ -96,10 +99,9 @@ function confirmedItemMove(before: S2CInventory, after: S2CInventory, from: numb
   if (after.t !== "Inventory" || !validInventory(after) || (after.gold ?? 0) !== (before.gold ?? 0)) return false;
   const source = before.items.find(item => item.slot === from), target = before.items.find(item => item.slot === to);
   if (!source) return false;
-  const canonical = (item: InvItem) => JSON.stringify(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)));
-  const same = (a: InvItem | undefined, b: InvItem | undefined) => !a || !b ? a === b : canonical(a) === canonical(b);
-  const elsewhere = (inventory: S2CInventory) => inventory.items.filter(item => item.slot !== from && item.slot !== to).map(canonical).sort();
-  if (JSON.stringify(elsewhere(before)) !== JSON.stringify(elsewhere(after))) return false;
+  const same = (a: InvItem | undefined, b: InvItem | undefined) => !a || !b ? a === b : canonicalItem(a) === canonicalItem(b);
+  const elsewhere = (inventory: S2CInventory) => inventoryItemList(inventory.items.filter(item => item.slot !== from && item.slot !== to));
+  if (elsewhere(before) !== elsewhere(after)) return false;
   const resultFrom = after.items.find(item => item.slot === from), resultTo = after.items.find(item => item.slot === to);
   if (same(resultFrom, target && {...target, slot: from}) && same(resultTo, {...source, slot: to})) return true;
   if (!target || source.id !== target.id || !resultTo) return false;
@@ -505,12 +507,33 @@ export async function runQuestSteps(
         case "assaUseItem": {
           if (!isPlainAssaItemText(step.text)) throw new Error("useitem 文字无效");
           const current = view(), before = current.inventory;
-          if (!before || current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) throw new Error("使用羽毛需要背包和空闲角色");
+          if (!before || current.moving || current.fighting || current.dialog || current.shop || !Number.isSafeInteger(current.floorRevision)) throw new Error("使用道具需要背包和空闲角色");
           const text = simplifyCharacters(step.text);
-          const matches = before.items.filter(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
+          const matches = (before.items ?? []).filter(item => item.slot >= EQUIP_SLOTS && item.slot < EQUIP_SLOTS + 15 &&
             (simplifyCharacters(item.name ?? "").includes(text) || simplifyCharacters(item.memo ?? "").includes(text)));
           if (matches.length !== 1) throw new Error("背包中没有唯一匹配的道具");
-          const item = matches[0], destination = featherDestinations[item.id];
+          const item = matches[0];
+          if (mayMatchConsumable(step.text)) {
+            const mode = consumableMode(item.id, item.name ?? "", step.text);
+            if (before.t !== "Inventory" || !validInventory(before) || !mode || !item.usable || item.type !== (mode === "one" ? 20 : 16) || (item.field ?? 0) !== 0 || (item.target ?? 0) !== 0 || item.equip !== -1) throw new Error("匹配的道具不是受支持的消耗品");
+            const position = anchor(current);
+            const expected = inventoryItemList(before.items.flatMap(entry => {
+              if (entry.slot !== item.slot) return [entry];
+              if (mode === "stack" || item.pile === 1) return [];
+              return [{...item, pile: item.pile - 1}];
+            }));
+            if (!port.useConsumableItem || !port.useConsumableItem(before, item)) throw new Error("使用消耗品不可用或背包已变化");
+            await wait(() => {
+              const next = view();
+              if (!stable(next, position) || next.dialog || next.shop) throw new Error("使用道具期间角色或窗口已变化");
+              if (!next.inventory || next.inventory === before) return undefined;
+              const updated = {...next.inventory, items: next.inventory.items ?? []};
+              if (updated.t !== "Inventory" || !validInventory(updated) || (updated.gold ?? 0) !== (before.gold ?? 0) || inventoryItemList(updated.items) !== expected) throw new Error("道具消耗结果不符");
+              return true;
+            }, 5000, "等待道具消耗结果超时", signal);
+            break;
+          }
+          const destination = featherDestinations[item.id];
           if (!destination || !item.usable || item.type !== 16 || item.field !== 2 || (item.target ?? 0) !== 0 || item.equip !== -1 ||
               !Number.isSafeInteger(item.pile) || item.pile < 1 || before.items.filter(other => other.slot === item.slot).length !== 1) throw new Error("匹配的道具不是可用的单人传送羽毛");
           const [floor, x, y] = destination, revision = current.floorRevision!, pile = item.pile, slot = item.slot, id = item.id;
